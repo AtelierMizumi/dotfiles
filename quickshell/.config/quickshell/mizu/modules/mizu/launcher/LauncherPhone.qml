@@ -109,6 +109,8 @@ Scope {
                 root.quickPanel.close()
             exitDelay.stop()
             exitAnim.stop()
+            if (root.source)
+                root.source.sync()
             face.reset()
             root.shown = true
             // Coming up from nothing starts fully out of sight; coming back mid-way through leaving carries on from

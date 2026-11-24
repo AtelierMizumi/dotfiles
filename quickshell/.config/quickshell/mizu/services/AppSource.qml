@@ -1,5 +1,8 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
+import qs.modules.common
+import "AppFrecency.js" as Frecency
 
 // The system side of the App Launcher — every installed .desktop
 // application, via Quickshell's own DesktopEntries index (no shelling
@@ -29,9 +32,16 @@ Scope {
     // a property from inside a binding that read it is a binding loop. Changing
     // the *fields* of this one object notifies nobody.
     readonly property var _cache: ({
-        rankKey: "", rankVal: [],
-        iconSrc: null, icons: ({})
+        rankKey: "", rankSrc: null, rankRev: -1, rankVal: [],
+        iconSrc: null, icons: ({}),
+        usage: Frecency.emptyState(),
+        pendingUsage: Frecency.emptyState(),
+        orderNowMs: Date.now()
     })
+
+    readonly property string _usageScript: Directories.script("state/app-usage-state.sh")
+    property bool _usageLoaded: false
+    property int _usageRev: 0
 
     // Every non-hidden, non-NoDisplay application on the system
     // (DesktopEntries.applications already filters those out), name-sorted
@@ -47,9 +57,16 @@ Scope {
     // make this binding run again when `sync()` finds the apps differ from the ones
     // the list was last built from.
     property int _rev: 0
-    readonly property var entries: {
+    readonly property var _baseEntries: {
         root._rev
         return root.buildEntries(DesktopEntries.applications.values)
+    }
+
+    // Default launcher order: frequently + recently used apps first (balanced
+    // frecency), followed by unused apps in alphabetical A-Z order.
+    readonly property var entries: {
+        root._usageRev
+        return Frecency.sortEntries(root._baseEntries, root._cache.usage, root._cache.orderNowMs)
     }
 
     // The apps (their desktop ids, in the model's order) the list was last built
@@ -63,11 +80,17 @@ Scope {
 
     // Re-reads the system's apps and rebuilds `entries` if they are not the ones it
     // was built from. Cheap when nothing changed (one pass over the ids); no rebuild
-    // and no new objects then, so the grid keeps its tiles.
+    // and no new objects then, so the grid keeps its tiles. Also refreshes recency
+    // decay when at least a minute has passed since the last sort timestamp.
     function sync() {
         const sig = root.signatureOf(DesktopEntries.applications.values)
         if (sig !== root._cache.sig)
             root._rev++
+        const now = Date.now()
+        if (now - root._cache.orderNowMs >= 60000) {
+            root._cache.orderNowMs = now
+            root._usageRev++
+        }
     }
 
     // The model says its apps changed: make sure the list followed. Deferred a beat so
@@ -133,21 +156,26 @@ Scope {
         const needle = (q || "").toLowerCase().trim()
         if (needle === "")
             return []
-        const list = root.entries
+        const list = root._baseEntries
         const c = root._cache
-        if (c.rankSrc === list && c.rankKey === needle)
+        if (c.rankSrc === list && c.rankKey === needle && c.rankRev === root._usageRev)
             return c.rankVal
+        const nowMs = Date.now()
         const scored = []
         for (let i = 0; i < list.length; i++) {
             const s = root.scoreEntry(list[i], needle)
             if (s > 0)
                 scored.push({ e: list[i], s: s })
         }
-        // Ties keep the name order (idx), the same order the apps are sorted in.
-        scored.sort((a, b) => b.s - a.s || a.e.idx - b.e.idx)
+        // Match strength leads; balanced frecency breaks ties, then A-Z idx.
+        scored.sort((a, b) =>
+            b.s - a.s
+            || Frecency.scoreOf(c.usage, b.e.key, nowMs) - Frecency.scoreOf(c.usage, a.e.key, nowMs)
+            || a.e.idx - b.e.idx)
         const out = scored.map(x => x.e)
         c.rankSrc = list
         c.rankKey = needle
+        c.rankRev = root._usageRev
         c.rankVal = out
         return out
     }
@@ -204,11 +232,84 @@ Scope {
         return p
     }
 
-    // Runs the app. Quickshell resolves the desktop entry's Exec line
-    // (terminal wrapper, working directory, field codes) itself — see
-    // DesktopEntry.execute() — so there's nothing to shell out to here.
+    function _keyForApp(app) {
+        if (!app)
+            return ""
+        const list = root._baseEntries
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].app === app)
+                return list[i].key
+        }
+        return app.id || ((app.name || "") + "\u0001" + (app.icon || ""))
+    }
+
+    function _restoreUsage(raw) {
+        const now = Date.now()
+        const disk = Frecency.parse(raw)
+        const pending = root._cache.pendingUsage
+        const hasPending = pending && pending.apps && Object.keys(pending.apps).length > 0
+        root._cache.usage = hasPending ? Frecency.mergeStates(disk, pending, now) : Frecency.prune(disk, now)
+        root._cache.pendingUsage = Frecency.emptyState()
+        root._cache.orderNowMs = now
+        root._usageLoaded = true
+        root._usageRev++
+        if (hasPending)
+            usageSaver.save(Frecency.serialize(root._cache.usage))
+    }
+
+    function recordLaunch(app) {
+        const key = root._keyForApp(app)
+        if (!key)
+            return
+        const now = Date.now()
+        root._cache.usage = Frecency.record(root._cache.usage, key, now)
+        if (!root._usageLoaded)
+            root._cache.pendingUsage = Frecency.record(root._cache.pendingUsage, key, now)
+        root._cache.orderNowMs = now
+        root._usageRev++
+        if (root._usageLoaded)
+            usageSaver.save(Frecency.serialize(root._cache.usage))
+    }
+
+    // Runs once, at startup.
+    Process {
+        running: true
+        command: ["sh", root._usageScript, "load"]
+        stdout: StdioCollector {
+            onStreamFinished: root._restoreUsage(text)
+        }
+    }
+
+    // Fire-and-forget save, queuing at most one pending snapshot behind an in-flight save.
+    Process {
+        id: usageSaver
+
+        property var pending: null
+
+        function save(json) {
+            if (usageSaver.running) {
+                usageSaver.pending = json
+                return
+            }
+            usageSaver.pending = null
+            usageSaver.exec(["sh", root._usageScript, "save", json])
+        }
+
+        onExited: {
+            if (usageSaver.pending !== null) {
+                const json = usageSaver.pending
+                usageSaver.pending = null
+                usageSaver.exec(["sh", root._usageScript, "save", json])
+            }
+        }
+    }
+
+    // Runs the app and records the launch for frecency ranking. Quickshell resolves
+    // the desktop entry's Exec line itself — see DesktopEntry.execute().
     function launch(app) {
-        if (app)
-            app.execute()
+        if (!app)
+            return
+        root.recordLaunch(app)
+        app.execute()
     }
 }

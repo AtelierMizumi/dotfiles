@@ -10,7 +10,7 @@ bảng các phím quan trọng ngay trên màn hình.
 | Mở terminal (ghostty) | `Super+T` hoặc `Super+Return` |
 | Mở app / tìm file / chạy lệnh | `Super+D` |
 | Đổi bộ gõ (Anh → Việt → Nhật → Anh) | `Super+Backspace` |
-| Mở trình duyệt, file manager, VS Code | `Super+B`, `Super+E`, `Super+C` |
+| Mở file manager | `Super+E` |
 | Đóng cửa sổ | `Super+Q` |
 | Chuyển sang cột bên trái / phải | `Super+H`, `Super+L` |
 | Xem tất cả cửa sổ (overview) | `Super+O` |
@@ -36,9 +36,7 @@ Super là phím Windows trên laptop, và là **phím ngón cái trái** (`LGUI`
 | Phím | Việc |
 |---|---|
 | `Super+T`, `Super+Return` | terminal (ghostty) |
-| `Super+B` | trình duyệt (zen) |
 | `Super+E` | file manager (dolphin) |
-| `Super+C` | VS Code |
 
 ### Desktop shell (mizu / Noctalia)
 
@@ -123,11 +121,11 @@ tách cửa sổ vào cột), `Super+[` và `Super+]`, các biến thể `Super+
 | Chuyển cột sang màn hình khác | `Super+Shift+Ctrl+H/J/K/L` (4 phím) | `Super+Shift+Tab` hoặc `Super+Alt+mũi tên` |
 | Focus màn hình bằng `H/J/K/L` | `Super+Shift+H/J/K/L` | mũi tên, hoặc `Super+Tab` (`H/J/K/L` nay là di chuyển) |
 
-Đã bỏ: các bind 4 phím (`Super+Shift+Ctrl+...` và cuộn chuột `Super+Ctrl+Shift`), và bind bật Orca screen reader.
+Đã bỏ: các bind 4 phím (`Super+Shift+Ctrl+...` và cuộn chuột `Super+Ctrl+Shift`), bind bật Orca screen reader, `Super+B` (trình duyệt), và `Super+C` (VS Code).
 
 ## Làm việc hằng ngày khi code
 
-- **Bố cục:** niri xếp cửa sổ thành các **cột** cuộn ngang. Mở terminal (`Super+T`) cạnh editor (`Super+C`): VS Code
+- **Bố cục:** niri xếp cửa sổ thành các **cột** cuộn ngang. Mở terminal (`Super+T`) cạnh editor (mở qua `Super+D`): VS Code
   mở full width, nên cuộn bằng `Super+H` / `Super+L` giữa chúng, hoặc `Super+R` để chia cột theo tỷ lệ.
 - **Nhiều terminal trong một cột:** `Super+,` đưa cửa sổ bên phải vào cột hiện tại; `Super+W` đổi sang dạng tab.
 - **Mỗi dự án một workspace:** `Super+1..9` để chuyển, `Super+Shift+1..9` để đưa cửa sổ sang. `Super+O` để nhìn tổng

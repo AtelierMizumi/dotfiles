@@ -171,11 +171,18 @@ t_no_bind_needs_more_than_three_keys() {
 
 t_app_binds() {
   local pair combo text
-  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+B|spawn "zen-browser"' 'Mod+E|spawn "nautilus"' 'Mod+C|spawn "code"'; do
+  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+E|spawn "nautilus"'; do
     combo=${pair%%|*}
     text=${pair#*|}
     has_bind "$combo" "$text" || fail "$combo does not run $text"
   done
+}
+
+t_disabled_app_binds_stay_unbound() {
+  local active
+  active=$(active_lines "$CONFIG") || fail "config unreadable"
+  ! grep -qE '^[[:space:]]*Mod\+B[[:space:]]' <<<"$active" || fail "Mod+B should remain unbound"
+  ! grep -qE '^[[:space:]]*Mod\+C[[:space:]]' <<<"$active" || fail "Mod+C should remain unbound"
 }
 
 t_shell_binds() {
