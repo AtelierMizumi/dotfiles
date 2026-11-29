@@ -9,7 +9,12 @@
 # only freshly opened popups still work). The process never exits, so the exit-code check above can't see it; the
 # shell's output is watched for that line instead and the shell is stopped, so the loop below starts a fresh one.
 #
-# MIZU_RESTART_DELAY (seconds, default 1) and MIZU_STABLE_SECONDS (default 30) exist for the tests.
+# When niri started this script it sits in its app scope (app.slice/app-niri-shell\x2dstart-N.scope). The shell is then
+# moved into session.slice before it starts, so the apps it launches (each in its own niri scope now) are not raised or
+# squeezed along with it. A failed move is only a warning: the shell starts in its current scope.
+#
+# MIZU_RESTART_DELAY (seconds, default 1), MIZU_STABLE_SECONDS (default 30) and MIZU_CGROUP_FILE (default
+# /proc/self/cgroup) exist for the tests.
 set -euo pipefail
 
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -40,6 +45,47 @@ fi
 # QT_QPA_PLATFORMTHEME defaults to kde so Quickshell and apps launched from it resolve Breeze icons properly under niri.
 dbus-update-activation-environment --systemd QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}" 2>/dev/null || true
 "${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/sync-theme" 2>/dev/null || true
+
+# This script's cgroup path (the 0:: line of the cgroup file), or nothing when the file cannot be read.
+current_cgroup() {
+  local cgroup_file="${MIZU_CGROUP_FILE:-/proc/self/cgroup}" line cgroup=""
+  [[ -r "$cgroup_file" ]] || return 1
+  while IFS= read -r line; do
+    if [[ "$line" == 0::* ]]; then
+      cgroup=${line#0::}
+    fi
+  done <"$cgroup_file"
+  printf '%s\n' "$cgroup"
+}
+
+is_niri_shell_scope() {
+  [[ "$1" =~ /app\.slice/app-niri-shell\\x2dstart-[0-9]+\.scope$ ]]
+}
+
+# Moves this script (and so the shell it is about to start) from niri's app scope into session.slice. In any other
+# cgroup it does nothing. systemd finishes the move after busctl has returned, so this waits (up to 2 s) until the
+# cgroup has changed: the shell must fork from session.slice, or its apps would start in the app scope again.
+move_to_session_slice() {
+  local cgroup i
+  cgroup=$(current_cgroup || true)
+  is_niri_shell_scope "$cgroup" || return 0
+  if ! command -v busctl >/dev/null 2>&1 || ! busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+    org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' "mizu-shell-$$.scope" fail 2 \
+    PIDs au 1 "$$" Slice s session.slice 0 >/dev/null 2>&1; then
+    echo "shell-start: could not move into session.slice; the shell stays in $cgroup" >&2
+    return 0
+  fi
+  for ((i = 0; i < 20; i++)); do
+    cgroup=$(current_cgroup || true)
+    if ! is_niri_shell_scope "$cgroup"; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  echo "shell-start: could not move into session.slice; the shell stays in $cgroup" >&2
+}
+
+move_to_session_slice
 
 child=0
 trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; exit 0' TERM INT HUP

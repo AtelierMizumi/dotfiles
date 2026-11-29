@@ -5,6 +5,7 @@ import QtQuick
 import qs.services
 import "NetworkHistory.js" as NetworkHistory
 import "../modules/common/functions/QuickTiles.js" as QT
+import "AppLaunch.js" as Launch
 import qs.modules.common
 
 // The system side of the Quick Panel — what MediaSource.qml is to the
@@ -878,12 +879,18 @@ Scope {
 
     // The popups' "Advanced" button: the full Wi-Fi / Bluetooth settings app
     // (nm-connection-editor / blueman, or the first of a few alternatives, see the script).
+    // Settings apps start through niri too, so they get their own scope (see AppLaunch.js).
+    function openSettingsApp(kind) {
+        const argv = ["sh", Directories.script("system/open-settings-app.sh"), kind]
+        Quickshell.execDetached(Launch.niriSpawnArgv(argv, Quickshell.env("NIRI_SOCKET")) ?? argv)
+    }
+
     function openNetworkSettings() {
-        Quickshell.execDetached(["sh", Directories.script("system/open-settings-app.sh"), "wifi"])
+        openSettingsApp("wifi")
     }
 
     function openBluetoothSettings() {
-        Quickshell.execDetached(["sh", Directories.script("system/open-settings-app.sh"), "bluetooth"])
+        openSettingsApp("bluetooth")
     }
 
     function scanBluetooth(manual) {

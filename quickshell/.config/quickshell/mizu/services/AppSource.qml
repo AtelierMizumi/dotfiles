@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import qs.modules.common
 import "AppFrecency.js" as Frecency
+import "AppLaunch.js" as Launch
 
 // The system side of the App Launcher — every installed .desktop
 // application, via Quickshell's own DesktopEntries index (no shelling
@@ -304,12 +305,19 @@ Scope {
         }
     }
 
-    // Runs the app and records the launch for frecency ranking. Quickshell resolves
-    // the desktop entry's Exec line itself — see DesktopEntry.execute().
+    // Runs the app and records the launch for frecency ranking. The app goes through
+    // `niri msg action spawn --` so niri gives it its own app-niri-*.scope in app.slice,
+    // not the shell's scope (see AppLaunch.js). DesktopEntry.command holds the Exec line
+    // split into arguments with field codes removed. Without niri, or for a runInTerminal
+    // entry, Quickshell's own DesktopEntry.execute() does the launch.
     function launch(app) {
         if (!app)
             return
         root.recordLaunch(app)
-        app.execute()
+        const argv = Launch.appSpawnArgv(app, Quickshell.env("NIRI_SOCKET"))
+        if (argv)
+            Quickshell.execDetached(argv)
+        else
+            app.execute()
     }
 }

@@ -3,6 +3,7 @@ import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import "../../../services/AppLaunch.js" as Launch
 
 // Niri: what the compositor tells the shell, read only. The outputs and their
 // scale, the workspaces on each of them, which output has the focus, and the
@@ -230,7 +231,10 @@ SettingsPage {
             icon: "description"
             label: "Open config.kdl"
             detail: "With the app xdg-open picks"
-            onActivated: Quickshell.execDetached(["xdg-open", page.configPath])
+            onActivated: {
+                const argv = ["xdg-open", page.configPath]
+                Quickshell.execDetached(Launch.niriSpawnArgv(argv, Quickshell.env("NIRI_SOCKET")) ?? argv)
+            }
         }
     }
 }
