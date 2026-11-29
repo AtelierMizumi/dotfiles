@@ -133,6 +133,16 @@ workspace "games" {
     open-on-output "HDMI-A-1"
 }
 
+// Second laptop workspace (system monitor, extra browser) and the Steam workspace. Named so the generated
+// layout rules (scripts/niri-layout-rules) can target them. Declaration order = order on each output.
+workspace "monitor" {
+    open-on-output "eDP-1"
+}
+
+workspace "steam" {
+    open-on-output "HDMI-A-1"
+}
+
 // Same cursor as Plasma (kcminputrc: size 36, breeze_cursors).
 cursor {
     xcursor-theme "breeze_cursors"
@@ -301,6 +311,16 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
+// Environment variables for processes spawned directly by niri (keybinds, autostart, and child apps).
+// QT_QPA_PLATFORMTHEME="kde" loads KDEPlasmaPlatformTheme6 (read-only against Plasma's existing kdeglobals) so
+// Qt/KDE apps like Dolphin (Mod+E) render Breeze icons and the dark text palette identically to apps launched
+// from the shell. Scoped to the niri session; Plasma is unaffected.
+environment {
+    QT_QPA_PLATFORMTHEME "kde"
+    // Prevent blank Java AWT windows under xwayland-satellite.
+    _JAVA_AWT_WM_NONREPARENTING "1"
+}
+
 // Active shell (mizu or Noctalia, configured in ~/.config/niri/shell).
 // LC_TIME is set for the shell process only, so the clock shows Japanese weekday names and Plasma is unaffected. Note that apps it launches from its launcher inherit LC_TIME too.
 spawn-at-startup "~/.config/niri/scripts/shell-start"
@@ -391,6 +411,15 @@ window-rule {
     open-floating true
 }
 
+// Persona 5 Royal (Steam app 8181241): open tiled and fullscreen on the external games workspace, so it does not
+// spawn on the laptop panel or float without snapping.
+window-rule {
+    match app-id=r#"^steam_app_8181241$"#
+    open-on-workspace "games"
+    open-floating false
+    open-fullscreen true
+}
+
 // Example: block out two password managers from screen capture.
 // (This example rule is commented out with a "/-" in front.)
 /-window-rule {
@@ -466,7 +495,7 @@ binds {
     // Apps.
     Mod+T hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
     Mod+Return hotkey-overlay-title=null { spawn "ghostty"; }
-    Mod+E hotkey-overlay-title="Open the File Manager: nautilus" { spawn "nautilus"; }
+    Mod+E hotkey-overlay-title="Open the File Manager: Dolphin" { spawn "dolphin"; }
 
     // Typing language. Super+BackSpace cycles every engine of the fcitx5 group in profile order (keyboard-us ->
     // lotus -> anthy -> keyboard-us) through scripts/fcitx5-cycle; `fcitx5-remote -t` only toggled to the last used
@@ -489,6 +518,8 @@ binds {
 
     // Screenshot with an interactive selection (Print does the same on a laptop keyboard).
     Mod+Shift+S hotkey-overlay-title="Screenshot: select an area" { screenshot; }
+    Mod+Shift+G hotkey-overlay-title="Window layout: save current" { spawn-sh "~/.config/niri/scripts/niri-layout-save"; }
+    Mod+Shift+Y hotkey-overlay-title="Window layout: restore saved" { spawn-sh "~/.config/niri/scripts/niri-layout-restore"; }
 
     // Brightness for keyboards without brightness keys (the Sofle): the thumb keys Minus and Equal.
     Mod+Alt+Minus allow-when-locked=true hotkey-overlay-title="Brightness down" { spawn-sh "~/.config/niri/scripts/shell-ipc brightness-down"; }
@@ -764,3 +795,9 @@ debug {
 // Focus-ring colors from the wallpaper palette, rendered by Noctalia's niri-colors user template. Includes are
 // positional, so this stays after the layout block; optional because the file only exists after the first render.
 include optional=true "colors.kdl"
+
+// GPU render override for osu! A/B tests. Managed by scripts/niri-render-gpu; optional, so a missing file changes nothing.
+include optional=true "gpu.kdl"
+
+// Per-app workspace and size rules generated from the saved layout (niri-layout-save); later rules win.
+include optional=true "layout-rules.kdl"

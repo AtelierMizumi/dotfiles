@@ -22,6 +22,8 @@ deploy() {
   mkdir -p "$TMP/real" "$TMP/link"
   cp "$CONFIG" "$TMP/real/config.kdl"
   ln -s ../real/config.kdl "$TMP/link/config.kdl"
+  # Only colors.kdl varies in this fixture; other optional includes are present and empty.
+  touch "$TMP/link/gpu.kdl" "$TMP/link/layout-rules.kdl"
 }
 
 validate() {

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Autostarts the daily apps in the order browser -> coding -> entertainment: zen first, then Antigravity and
-# ZCode, then Discord, Zalo, Steam and Waydroid. The window rules in config.kdl send each window to its named
+# ZCode, then Discord, Zalo, Steam and Waydroid. Waydroid waits for its system service, and the ALAS Docker
+# container starts only after the Waydroid session is up, because ALAS
+# talks to Waydroid over host-network adb. The window rules in config.kdl send each window to its named
 # workspace, and each workspace's open-on-output in config.kdl decides the monitor. Without the external monitor
 # those workspaces fall back to the laptop panel, so a single monitor still ends with browser, coding and games.
 # On a single monitor this script also moves Antigravity onto the coding workspace once its window appears. It is a
 # safety net, kept until single-monitor placement is verified live.
+# If ~/.local/state/niri/layout.json exists (saved with niri-layout-save / Mod+Shift+G), it is restored in the
+# background after the apps launch, so startup reproduces the saved workspaces, monitors and window sizes.
 #
 # A missing or failing app is logged and skipped, so one broken app cannot block the rest. Output goes to
 # ~/.local/state/niri/apps-start.log instead of niri's journal.
@@ -12,6 +16,7 @@ set -uo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/niri"
 log_file="$state_dir/apps-start.log"
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$state_dir"
 
 say() { echo "apps-start: $*" >>"$log_file"; }
@@ -54,29 +59,64 @@ if command -v zcode >/dev/null 2>&1; then
 else
   start zcode /opt/ZCode/zcode
 fi
-start discord discord
+start discord-phoenix "$HOME/.local/share/sunbird/sunbird"
 start zalo zalo
 start steam steam
 
-# Waydroid needs its session before the window can open; the container is a system service, so if it is down the
-# app is skipped rather than started without root.
-if waydroid status 2>/dev/null | grep -q 'Container: RUNNING'; then
-  if ! waydroid status 2>/dev/null | grep -q 'Session: RUNNING'; then
-    say "waydroid: starting the session"
-    waydroid session start >>"$log_file" 2>&1 &
-    for _ in $(seq 1 15); do
-      waydroid status 2>/dev/null | grep -q 'Session: RUNNING' && break
-      sleep 1
-    done
+waydroid_ready() {
+  local status
+  status=$(waydroid status 2>/dev/null) || return 1
+  grep -qE '^Session:[[:space:]]+RUNNING[[:space:]]*$' <<<"$status" &&
+    grep -qE '^Container:[[:space:]]+RUNNING[[:space:]]*$' <<<"$status"
+}
+
+container_service_ready() {
+  systemctl is-active --quiet waydroid-container.service
+}
+
+# Test immediately and after each second, including the end of the wait.
+wait_until() {
+  local seconds="$1" check="$2"
+  [[ "$seconds" =~ ^[0-9]{1,6}$ ]] || return 1
+  seconds=$((10#$seconds))
+  until "$check"; do
+    (( seconds > 0 )) || return 1
+    sleep 1
+    (( seconds -= 1 ))
+  done
+  return 0
+}
+
+start_waydroid() {
+  if ! command -v waydroid >/dev/null 2>&1; then
+    say 'waydroid: waydroid not found, skipped'
+    return
   fi
-  if waydroid status 2>/dev/null | grep -q 'Session: RUNNING'; then
-    start waydroid waydroid show-full-ui
+  if ! waydroid_ready; then
+    # `waydroid status` may omit Container altogether before a session starts.
+    if ! container_service_ready; then
+      say 'waydroid: requesting waydroid-container.service start'
+      if ! systemctl --no-block --no-ask-password start waydroid-container.service >>"$log_file" 2>&1 ||
+        ! wait_until "${WAYDROID_WAIT_SECONDS:-20}" container_service_ready; then
+        say 'waydroid: container not running, skipped'
+        return
+      fi
+    fi
+    start waydroid-session waydroid session start
+    if ! wait_until "${WAYDROID_SESSION_WAIT_SECONDS:-30}" waydroid_ready; then
+      say 'waydroid: session did not start in time, skipped'
+      return
+    fi
+  fi
+  start waydroid waydroid show-full-ui
+  local alas_dir="${ALAS_DIR:-$HOME/Projects/Tools/azurlane-daily-tools/AzurLaneAutoScript}"
+  if command -v docker >/dev/null 2>&1 && [[ -f "$alas_dir/docker-compose.yml" ]]; then
+    start alas docker compose -f "$alas_dir/docker-compose.yml" -p alas up -d
   else
-    say "waydroid: session did not start in time, skipped"
+    say "alas: docker or $alas_dir/docker-compose.yml not found, skipped"
   fi
-else
-  say "waydroid: container not running, skipped"
-fi
+}
+start_waydroid
 
 # Single monitor: pull Antigravity onto the coding workspace once its window maps. With the external monitor
 # connected, the coding workspace already lives there and the window lands on it.
@@ -89,6 +129,12 @@ if (( antigravity_started )) && [[ "$(output_count)" -eq 1 ]]; then
   else
     say "antigravity: no window appeared in time, left where it opened"
   fi
+fi
+
+# Restore the saved window layout (workspaces, monitors, floating state, sizes) once app windows appear.
+if [[ -f "$state_dir/layout.json" ]]; then
+  say "layout: restoring saved layout from $state_dir/layout.json"
+  "$script_dir/niri-layout-restore" >>"$log_file" 2>&1 &
 fi
 
 # End on the browser workspace whatever happened above.

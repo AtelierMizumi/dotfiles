@@ -171,7 +171,7 @@ t_no_bind_needs_more_than_three_keys() {
 
 t_app_binds() {
   local pair combo text
-  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+E|spawn "nautilus"'; do
+  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+E|spawn "dolphin"'; do
     combo=${pair%%|*}
     text=${pair#*|}
     has_bind "$combo" "$text" || fail "$combo does not run $text"
@@ -183,6 +183,11 @@ t_disabled_app_binds_stay_unbound() {
   active=$(active_lines "$CONFIG") || fail "config unreadable"
   ! grep -qE '^[[:space:]]*Mod\+B[[:space:]]' <<<"$active" || fail "Mod+B should remain unbound"
   ! grep -qE '^[[:space:]]*Mod\+C[[:space:]]' <<<"$active" || fail "Mod+C should remain unbound"
+}
+
+t_niri_directory_default_matches_the_file_manager_bind() {
+  grep -qxF 'inode/directory=org.kde.dolphin.desktop' "$ROOT/niri/.config/niri-mimeapps.list" ||
+    fail "Niri directory links do not open with Dolphin"
 }
 
 t_shell_binds() {
@@ -338,11 +343,28 @@ t_steam_windows_float_and_notifications_corner() {
   grep -qF 'exclude title=r#"^Steam$"#' <<<"$active" || fail "steam popups not floating"
 }
 
+t_persona5_royal_opens_tiled_fullscreen_on_games_workspace() {
+  # Steam app 8181241 is Persona 5 Royal: it must open on the external games workspace, not floating,
+  # and fullscreen, so it does not spawn on the laptop panel or need manual fullscreen.
+  window_rule_has 'app-id=r#"^steam_app_8181241$"#' 'open-on-workspace "games"' 'open-floating false' 'open-fullscreen true' ||
+    fail "Persona 5 Royal (steam_app_8181241) is not opened tiled fullscreen on the games workspace"
+}
+
+t_qt_platformtheme_is_kde_in_environment() {
+  local block
+  block=$(active_lines "$CONFIG" | awk '/^environment[[:space:]]*\{/{inb=1} inb{print} inb && /^\}/{exit}')
+  [[ -n "$block" ]] || fail "no active environment block"
+  grep -qE '^[[:space:]]*QT_QPA_PLATFORMTHEME[[:space:]]+"kde"[[:space:]]*$' <<<"$block" ||
+    fail 'environment block does not set QT_QPA_PLATFORMTHEME "kde"'
+}
+
 t_no_env_leak() {
-  local active count
+  local active count bad_qt
   [[ -f "$CONFIG" ]] || fail "config missing"
-  ! grep -q 'QT_QPA_PLATFORMTHEME' "$CONFIG" || fail "QT_QPA_PLATFORMTHEME is set"
   active=$(active_lines "$CONFIG")
+  bad_qt=$(grep -E 'QT_QPA_PLATFORMTHEME' <<<"$active" | grep -vE '^[[:space:]]*QT_QPA_PLATFORMTHEME[[:space:]]+"kde"[[:space:]]*$' || true)
+  [[ -z "$bad_qt" ]] || fail "unexpected QT_QPA_PLATFORMTHEME override: $bad_qt"
+  ! grep -qE 'qt5ct|qt6ct' <<<"$active" || fail "qt5ct/qt6ct leaked into niri config"
   count=$(grep -c 'LC_TIME' <<<"$active")
   [[ "$count" -eq 0 ]] || fail "LC_TIME appears on $count active lines; environment variables should not leak into niri config"
 }

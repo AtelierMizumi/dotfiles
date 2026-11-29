@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Saves the current niri window layout (workspace, output, floating state, size, floating position)
+# to ~/.local/state/niri/layout.json. Run it from inside niri, e.g. via the Mod+Shift+G bind.
+# apps-start restores this layout at startup with niri-layout-restore.
+set -euo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/niri"
+layout_file="$state_dir/layout.json"
+mkdir -p "$state_dir"
+
+tmp=$(mktemp -d "$state_dir/.layout.XXXXXX")
+trap 'rm -f "$tmp/windows" "$tmp/workspaces" "$tmp/layout.json"; rmdir "$tmp"' EXIT
+
+niri msg --json windows >"$tmp/windows" 2>/dev/null || { echo "niri-layout-save: cannot query windows (are you inside niri?)" >&2; exit 1; }
+niri msg --json workspaces >"$tmp/workspaces" 2>/dev/null || { echo "niri-layout-save: cannot query workspaces" >&2; exit 1; }
+
+jq -n \
+  --slurpfile w "$tmp/windows" \
+  --slurpfile ws "$tmp/workspaces" \
+  'if ($w[0] | type) != "array" or ($ws[0] | type) != "array" then
+     error("expected arrays from niri")
+   else {
+     version: 1,
+     saved_at: (now | todate),
+     windows: ($w[0] | map(
+       . as $win |
+       ($ws[0] | map(select(.id == $win.workspace_id)) | .[0] // {}) as $wsent |
+       {
+         app_id: $win.app_id,
+         title: $win.title,
+         workspace: ($wsent.name // null),
+         workspace_index: ($wsent.idx // null),
+         output: ($wsent.output // null),
+         is_floating: $win.is_floating,
+         width: ($win.layout.window_size[0] // $win.layout.tile_size[0] // null),
+         height: ($win.layout.window_size[1] // $win.layout.tile_size[1] // null),
+         x: ($win.layout.tile_pos_in_workspace_view[0] // null),
+         y: ($win.layout.tile_pos_in_workspace_view[1] // null)
+       }
+     ))
+   } end' >"$tmp/layout.json"
+
+count=$(jq '.windows | length' "$tmp/layout.json")
+mv -T "$tmp/layout.json" "$layout_file"
+echo "niri-layout-save: saved $count window(s) to $layout_file"
+
+# Regenerate the spawn-time window rules so apps open in place next time.
+"$(dirname "${BASH_SOURCE[0]}")/niri-layout-rules" || echo "niri-layout-save: rule generation failed" >&2

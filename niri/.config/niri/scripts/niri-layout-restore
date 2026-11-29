@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Restores the layout saved by niri-layout-save (~/.local/state/niri/layout.json):
+# for each saved window, once a matching window appears, move it to the saved workspace/output,
+# set floating/tiling, then set the exact width/height (and floating position when floating).
+# Run in the background from apps-start; waits for app windows to map.
+set -uo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/niri"
+log_file="$state_dir/apps-start.log"
+layout_file="$state_dir/layout.json"
+
+say() { echo "layout-restore: $*" >>"$log_file"; }
+
+[[ -f "$layout_file" ]] || exit 0
+
+niri() { command niri msg "$@"; }
+
+# Overall deadline for app windows to appear (seconds).
+timeout=${LAYOUT_RESTORE_TIMEOUT:-90}
+[[ "$timeout" =~ ^[0-9]{1,6}$ ]] || { say 'invalid layout timeout'; exit 1; }
+deadline=$((SECONDS + 10#$timeout))
+used='[]'
+
+current_pos() {
+  # current [x, y] of a window id, for floating-position delta
+  niri --json windows 2>/dev/null | jq -r --argjson id "$1" \
+    '[.[] | select(.id == $id)][0].layout.tile_pos_in_workspace_view | if . then "\(.[0]) \(.[1])" else empty end'
+}
+
+find_window() {
+  jq -r --argjson row "$1" --argjson used "$used" '
+    [.[] | select(.app_id == $row.app_id and (.id as $wid | ($used | contains([$wid]) | not)))] as $cands |
+    ($cands | map(select(.title == $row.title)) | .[0].id) // ($cands | .[0].id) // empty' <<<"$windows"
+}
+
+restore_window() {
+  local row="$1" id="$2" workspace workspace_index output floating width height x y is_floating cx cy dx dy
+  workspace=$(jq -r '.workspace // "null"' <<<"$row")
+  workspace_index=$(jq -r '.workspace_index // "null"' <<<"$row")
+  output=$(jq -r '.output // "null"' <<<"$row")
+  floating=$(jq -r '.is_floating // false' <<<"$row")
+  width=$(jq -r '.width | if type == "number" and . >= 1 then round else "null" end' <<<"$row")
+  height=$(jq -r '.height | if type == "number" and . >= 1 then round else "null" end' <<<"$row")
+  x=$(jq -r '.x // "null"' <<<"$row")
+  y=$(jq -r '.y // "null"' <<<"$row")
+  say "restoring window id=$id"
+
+  # Monitor first, then the workspace: an unnamed workspace is only meaningful as an index on its monitor.
+  # A named workspace is referenced by its name, an unnamed one by its numeric index (niri does not accept "idxN").
+  [[ "$output" != "null" ]] && \
+    niri action move-window-to-monitor "$output" --id "$id" >>"$log_file" 2>&1 || true
+  if [[ "$workspace" != "null" ]]; then
+    niri action move-window-to-workspace "$workspace" --window-id "$id" --focus false >>"$log_file" 2>&1 || true
+  elif [[ "$workspace_index" != "null" ]]; then
+    niri action move-window-to-workspace "$workspace_index" --window-id "$id" --focus false >>"$log_file" 2>&1 || true
+  fi
+
+  is_floating=$(niri --json windows 2>/dev/null | jq -r --argjson id "$id" '[.[] | select(.id == $id)][0].is_floating')
+  if [[ "$floating" == "true" && "$is_floating" != "true" ]]; then
+    niri action move-window-to-floating --id "$id" >>"$log_file" 2>&1 || true
+  elif [[ "$floating" == "false" && "$is_floating" == "true" ]]; then
+    niri action move-window-to-tiling --id "$id" >>"$log_file" 2>&1 || true
+  fi
+
+  # Exact size (plain number = fixed logical pixels).
+  [[ "$width" != "null" && -n "$width" ]] && \
+    niri action set-window-width "$width" --id "$id" >>"$log_file" 2>&1 || true
+  [[ "$height" != "null" && -n "$height" ]] && \
+    niri action set-window-height "$height" --id "$id" >>"$log_file" 2>&1 || true
+
+  # Floating windows: move to the saved position by delta.
+  if [[ "$floating" == "true" && "$x" != "null" && "$y" != "null" ]]; then
+    read -r cx cy <<<"$(current_pos "$id")"
+    if [[ ${x%.*} =~ ^-?[0-9]+$ && ${y%.*} =~ ^-?[0-9]+$ && ${cx%.*} =~ ^-?[0-9]+$ && ${cy%.*} =~ ^-?[0-9]+$ ]]; then
+      printf -v dx '%+d' "$(( ${x%.*} - ${cx%.*} ))"
+      printf -v dy '%+d' "$(( ${y%.*} - ${cy%.*} ))"
+      niri action move-floating-window --id "$id" --x="$dx" --y="$dy" >>"$log_file" 2>&1 || true
+    fi
+  fi
+}
+
+rows=$(jq -c 'if .version == 1 and (.windows | type) == "array" then
+    .windows[] | select((.app_id | type) == "string" and .app_id != "")
+  else error("invalid layout snapshot") end' "$layout_file" 2>>"$log_file") || exit 1
+pending=()
+[[ -z "$rows" ]] || mapfile -t pending <<<"$rows"
+while (( ${#pending[@]} )); do
+  windows=$(niri --json windows 2>/dev/null) || windows='[]'
+  remaining=()
+  for row in "${pending[@]}"; do
+    id=$(find_window "$row")
+    if [[ -n "$id" ]]; then
+      used=$(jq -c --argjson id "$id" '. + [$id]' <<<"$used")
+      restore_window "$row" "$id"
+    else
+      remaining+=("$row")
+    fi
+  done
+  pending=("${remaining[@]}")
+  (( ${#pending[@]} && SECONDS < deadline )) || break
+  sleep 1
+done
+(( ${#pending[@]} == 0 )) || say "${#pending[@]} window(s) did not appear, skipped"
+
+say "done"

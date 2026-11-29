@@ -98,6 +98,8 @@ Chi tiết và cách xử lý khi gõ không ra tiếng Việt: xem mục "Gõ t
 | Phím | Việc |
 |---|---|
 | `Super+Shift+S` | chụp một vùng (laptop: `Print` cũng được) |
+| `Super+Shift+G` | lưu layout cửa sổ hiện tại (workspace, màn hình, nổi/xếp, kích thước, vị trí nổi) |
+| `Super+Shift+Y` | khôi phục layout đã lưu bằng `Super+Shift+G` |
 | `Super+Alt+-`, `Super+Alt+=` | giảm / tăng độ sáng (cho Sofle, không có phím độ sáng) |
 | `XF86MonBrightnessDown`, `XF86MonBrightnessUp` | phím độ sáng của laptop |
 | `XF86AudioLowerVolume`, `XF86AudioRaiseVolume`, `XF86AudioMute`, `XF86AudioMicMute` | âm lượng và micro (phím laptop, núm xoay Sofle) |
@@ -192,8 +194,23 @@ của `noctalia/.config/noctalia/config.toml`; Noctalia tự nạp lại khi lư
 
 ## Tự khởi động app
 
-Khi niri khởi động, `scripts/apps-start` mở lần lượt zen-browser, Antigravity, ZCode, Discord, Zalo, Steam, rồi
-Waydroid (chỉ khi container Waydroid đang chạy). Mỗi nhóm nằm trên một workspace riêng:
+Khi niri khởi động, `scripts/apps-start` chạy theo thứ tự:
+
+1. Các app thường: zen-browser, Antigravity, ZCode, Discord, Zalo, Steam.
+2. **Waydroid** — nếu đã cài, script đợi `waydroid-container.service` và session sẵn sàng rồi mở
+   `waydroid show-full-ui`. Nếu service chưa chạy, script yêu cầu systemd khởi động mà không hỏi mật khẩu;
+   nếu không đủ quyền thì bỏ qua và ghi log. Có thể bật service sẵn bằng `sudo systemctl enable --now
+   waydroid-container.service`. Giới hạn chờ mặc định: `WAYDROID_WAIT_SECONDS=20` và
+   `WAYDROID_SESSION_WAIT_SECONDS=30`.
+3. **ALAS trong Docker** — `docker compose -f "$ALAS_DIR/docker-compose.yml" -p alas up -d`, chỉ khi Waydroid
+   đã báo cả session lẫn container `RUNNING`. `ALAS_DIR` mặc định là
+   `~/Projects/Tools/azurlane-daily-tools/AzurLaneAutoScript`.
+4. **Khôi phục layout cửa sổ** — nếu có `~/.local/state/niri/layout.json` (được lưu bằng `Super+Shift+G` hoặc
+   `~/.config/niri/scripts/niri-layout-save`), `niri-layout-restore` chờ từng cửa sổ xuất hiện rồi chuyển về đúng
+   workspace/màn hình, bật nổi hay xếp, và set lại đúng kích thước (`set-window-width/height`) cùng vị trí nổi.
+   Timeout chờ tối đa `LAYOUT_RESTORE_TIMEOUT` (mặc định 90 giây).
+
+Mỗi nhóm app nằm trên một workspace riêng:
 
 | Workspace | Màn hình | App |
 |---|---|---|
@@ -206,6 +223,9 @@ Waydroid (chỉ khi container Waydroid đang chạy). Mỗi nhóm nằm trên m�
   `coding` khi nó xuất hiện, như lớp dự phòng cho đến khi kiểm chứng trên máy thật.
 - App lỗi hoặc chưa cài thì được ghi log và bỏ qua, các app còn lại vẫn mở. Log: `~/.local/state/niri/apps-start.log`.
 - Discord là bản thường (`discord`), không phải Vesktop.
+- Chọn GPU render của Niri để thử hiệu năng: xem [hướng dẫn niri-render-gpu](niri-render-gpu.md).
+- Kiểm tra vị trí dữ liệu Waydroid: `scripts/check-waydroid-location.sh` chỉ đọc. Mã thoát `0` nếu cả hai đường dẫn
+  nằm ngoài các mount `/mnt/`, `2` nếu phát hiện dữ liệu trên mount `/mnt/`, và `3` nếu không xác định được vị trí.
 
 ## Khi có sự cố
 
