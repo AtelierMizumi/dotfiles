@@ -498,6 +498,9 @@ PanelWindow {
             memPercent: resourceSource.memPercent
             memUsedLabel: resourceSource.memUsedLabel
             memTotalLabel: resourceSource.memTotalLabel
+            networkHistory: win.networkSource.networkHistory
+            downloadBps: win.networkSource.downloadBps
+            uploadBps: win.networkSource.uploadBps
         }
     }
 

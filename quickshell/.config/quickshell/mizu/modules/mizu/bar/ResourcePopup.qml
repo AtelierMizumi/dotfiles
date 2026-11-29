@@ -24,6 +24,9 @@ import qs.modules.common.widgets
 PopupFrame {
     id: root
 
+    property var networkHistory: []
+    property real downloadBps: 0
+    property real uploadBps: 0
     property real cpuPercent: 0
     property real memPercent: 0
     property string memUsedLabel: "--"
@@ -168,6 +171,13 @@ PopupFrame {
             hot: root.memHot
             wave: root.fillWave
             shake: root.memHot ? root.shakeX : 0
+        }
+
+        NetworkGraph {
+            width: root.innerW
+            samples: root.networkHistory
+            downloadBps: root.downloadBps
+            uploadBps: root.uploadBps
         }
 
         // ===== the memory in use, on two keycaps =====

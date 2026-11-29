@@ -1,0 +1,13 @@
+const assert = require('assert');
+const graph = require('../../../quickshell/.config/quickshell/mizu/services/NetworkHistory.js');
+let samples = [];
+samples = graph.append(samples, 100, 20, 3);
+samples = graph.append(samples, 0, 300, 3);
+assert.deepStrictEqual(samples, [{down: 100, up: 20}, {down: 0, up: 300}]);
+assert.strictEqual(graph.peak(samples), 300);
+samples = graph.append(samples, -10, NaN, 3);
+samples = graph.append(samples, 10, 5, 3);
+assert.strictEqual(samples.length, 3);
+assert.deepStrictEqual(samples[1], {down: 0, up: 0});
+assert.strictEqual(graph.peak([]), 1);
+console.log('network history passed');

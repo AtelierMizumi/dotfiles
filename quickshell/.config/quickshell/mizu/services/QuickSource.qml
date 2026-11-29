@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import QtQuick
 import qs.services
+import "NetworkHistory.js" as NetworkHistory
 import "../modules/common/functions/QuickTiles.js" as QT
 import qs.modules.common
 
@@ -240,8 +241,10 @@ Scope {
         netLastTx = -1
         downloadBps = 0
         uploadBps = 0
+        networkHistory = []
     }
 
+    property var networkHistory: []
     property real downloadBps: 0
     property real uploadBps: 0
     property real netLastRx: -1
@@ -286,6 +289,7 @@ Scope {
             // max(0, ...): an interface disappearing drops the sum
             downloadBps = Math.max(0, rx - netLastRx) / dt
             uploadBps = Math.max(0, tx - netLastTx) / dt
+            networkHistory = NetworkHistory.append(networkHistory, downloadBps, uploadBps, 60)
         }
         netLastRx = rx
         netLastTx = tx
