@@ -234,6 +234,15 @@ t_cli_errors_cleanly_on_missing_node_and_bad_args() {
   rm -rf "$tmp"
 }
 
+t_ab_recordings_use_a_private_directory() {
+  # A fixed /tmp path lets another local user plant a symlink that rm -f / pw-record would follow.
+  if grep -qE '"/tmp/clean-voice-mic-test"' "$SCRIPT"; then
+    fail "test recordings still go to a fixed, world-writable /tmp path"
+  fi
+  grep -q 'XDG_RUNTIME_DIR' "$SCRIPT" || fail "test recordings should live under XDG_RUNTIME_DIR"
+  grep -q 'mktemp -d' "$SCRIPT" || fail "no private mktemp fallback when XDG_RUNTIME_DIR is unset"
+}
+
 passed=0
 failed=0
 for name in $(compgen -A function | grep '^t_' | sort); do

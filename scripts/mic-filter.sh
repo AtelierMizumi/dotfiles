@@ -214,8 +214,16 @@ cmd_test() {
   hw_source=$(get_default_hw_source)
   [[ -n "$hw_source" ]] || die "could not find a physical hardware Audio/Source"
 
-  local out_dir="/tmp/clean-voice-mic-test"
-  mkdir -p "$out_dir"
+  # Private per-user directory: XDG_RUNTIME_DIR is 0700 and owned by us; a fixed /tmp path would let another
+  # local user plant a symlink that rm -f / pw-record follow.
+  local out_dir
+  if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR" && -O "$XDG_RUNTIME_DIR" ]]; then
+    out_dir="$XDG_RUNTIME_DIR/clean-voice-mic-test"
+    [[ ! -L "$out_dir" ]] || die "$out_dir is a symlink, refusing to write there"
+    mkdir -p -m 700 "$out_dir"
+  else
+    out_dir=$(mktemp -d "${TMPDIR:-/tmp}/clean-voice-mic-test.XXXXXX")
+  fi
   local raw_wav="$out_dir/raw.wav"
   local clean_wav="$out_dir/clean.wav"
   rm -f "$raw_wav" "$clean_wav"
