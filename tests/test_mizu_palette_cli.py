@@ -256,6 +256,9 @@ class NiriFileTest(unittest.TestCase):
         link_dir.mkdir()
         (link_dir / "config.kdl").symlink_to(CONFIG)
         shutil.copy(env.niri, link_dir / "colors.kdl")
+        # Supply the unrelated optional includes so a missing colors.kdl still trips the warning check.
+        for name in ("gpu.kdl", "layout-rules.kdl"):
+            (link_dir / name).touch()
         result = subprocess.run(["niri", "validate", "-c", str(link_dir / "config.kdl")], capture_output=True,
                                 text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -341,6 +344,35 @@ class AdaptersTest(unittest.TestCase):
         env = Env(self)
         with self.assertRaises(adapters.ImageError):
             adapters.read_grid(env.wallpaper)
+
+
+    def test_read_grid_falls_back_to_pillow_without_magick(self):
+        from unittest import mock
+        env = Env(self)
+        from PIL import Image
+        image = env.dir / "red.png"
+        Image.new("RGB", (320, 200), (255, 0, 0)).save(image)
+        with mock.patch.object(adapters.subprocess, "run", side_effect=FileNotFoundError("magick")):
+            grid = adapters.read_grid(image)
+        self.assertEqual((grid.width, grid.height, len(grid.pixels)), (96, 54, 96 * 54))
+        self.assertAlmostEqual(grid.pixels[0][0], 1.0, places=2)
+
+    def test_read_grid_pillow_fallback_composites_alpha_on_white(self):
+        from PIL import Image
+
+        env = Env(self)
+        image = env.dir / "translucent.png"
+        Image.new("RGBA", (96, 54), (255, 0, 0, 128)).save(image)
+        with mock.patch.object(adapters.subprocess, "run", side_effect=FileNotFoundError("magick")):
+            grid = adapters.read_grid(image)
+        self.assertEqual(grid.pixels[0], (1.0, 127 / 255, 127 / 255))
+
+    def test_read_grid_pillow_fallback_raises_image_error_for_a_non_image(self):
+        from unittest import mock
+        env = Env(self)
+        with mock.patch.object(adapters.subprocess, "run", side_effect=FileNotFoundError("magick")):
+            with self.assertRaises(adapters.ImageError):
+                adapters.read_grid(env.wallpaper)
 
 
 if __name__ == "__main__":
