@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Measure a touchpad's report rate, still-finger jitter, finger count and palm reports.
+
+Reads evdev events straight from the device (the user must be in the `input` group),
+or from a recorded raw event file with --input. Prints a summary, or JSON with --json.
+
+  scripts/touchpad-probe                 # guided: countdown + one recording per step
+  scripts/touchpad-probe --seconds 30    # free recording, one combined result
+  scripts/touchpad-probe --input dump.evdev --resolution 12 --json
+"""
+
+import argparse
+import fcntl
+import json
+import math
+import os
+import select
+import statistics
+import struct
+import sys
+import time
+from pathlib import Path
+
+EVENT = struct.Struct("qqHHi")  # struct input_event, 64-bit timeval
+EV_SYN, EV_ABS = 0, 3
+SYN_REPORT = 0
+ABS_MT_SLOT, ABS_MT_POSITION_X, ABS_MT_POSITION_Y = 0x2F, 0x35, 0x36
+ABS_MT_TOOL_TYPE, ABS_MT_TRACKING_ID = 0x37, 0x39
+MT_TOOL_PALM = 2
+MAX_FRAME_GAP_US = 100_000  # longer gaps mean the finger was lifted, not a slow report
+JITTER_WINDOW = 9  # centred moving average; odd so the window has a middle frame
+
+
+def find_touchpad():
+    for name_file in sorted(Path("/sys/class/input").glob("event*/device/name")):
+        if "touchpad" in name_file.read_text().lower():
+            return Path("/dev/input") / name_file.parent.parent.name, name_file.read_text().strip()
+    return None, None
+
+
+def abs_resolution(fd, code):
+    buf = bytearray(24)
+    fcntl.ioctl(fd, 0x80184540 + code, buf)  # EVIOCGABS(code)
+    return struct.unpack("6i", buf)[5]
+
+
+def read_device(path, seconds):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        resolution = abs_resolution(fd, ABS_MT_POSITION_X)
+        data = bytearray()
+        deadline = time.monotonic() + seconds
+        while (left := deadline - time.monotonic()) > 0:
+            ready, _, _ = select.select([fd], [], [], left)
+            if ready:
+                data += os.read(fd, EVENT.size * 256)
+        return bytes(data), resolution
+    finally:
+        os.close(fd)
+
+
+def analyse(data, resolution):
+    slots = {}  # slot -> {"id", "x", "y"}
+    slot = 0
+    palm_ids = set()
+    frame_times = []  # timestamps of SYN_REPORTs with at least one finger down
+    max_fingers = 0
+    tracks = []  # single-finger position runs used for jitter
+    run = []
+
+    usable = len(data) - len(data) % EVENT.size
+    for sec, usec, etype, code, value in EVENT.iter_unpack(data[:usable]):
+        if etype == EV_ABS:
+            if code == ABS_MT_SLOT:
+                slot = value
+            elif code == ABS_MT_TRACKING_ID:
+                if value < 0:
+                    slots.pop(slot, None)
+                else:
+                    slots[slot] = {"id": value, "x": None, "y": None}
+            elif slot in slots:
+                if code == ABS_MT_POSITION_X:
+                    slots[slot]["x"] = value
+                elif code == ABS_MT_POSITION_Y:
+                    slots[slot]["y"] = value
+                elif code == ABS_MT_TOOL_TYPE and value == MT_TOOL_PALM:
+                    palm_ids.add(slots[slot]["id"])
+        elif etype == EV_SYN and code == SYN_REPORT:
+            fingers = len(slots)
+            max_fingers = max(max_fingers, fingers)
+            if fingers:
+                frame_times.append(sec * 1_000_000 + usec)
+            touch = next(iter(slots.values())) if fingers == 1 else None
+            if touch and touch["x"] is not None and touch["y"] is not None:
+                run.append((touch["x"], touch["y"]))
+            elif run:
+                tracks.append(run)
+                run = []
+    if run:
+        tracks.append(run)
+
+    intervals = [b - a for a, b in zip(frame_times, frame_times[1:]) if 0 < b - a <= MAX_FRAME_GAP_US]
+    rate = round(1_000_000 / statistics.median(intervals), 1) if intervals else None
+    p95 = sorted(intervals)[int(0.95 * (len(intervals) - 1))] / 1000 if intervals else None
+
+    half = JITTER_WINDOW // 2
+    residuals = []
+    for track in tracks:
+        for i in range(half, len(track) - half):
+            window = track[i - half:i + half + 1]
+            mx = sum(p[0] for p in window) / JITTER_WINDOW
+            my = sum(p[1] for p in window) / JITTER_WINDOW
+            residuals.append((track[i][0] - mx) ** 2 + (track[i][1] - my) ** 2)
+    jitter = None
+    if residuals and resolution:
+        # Residuals from a centred mean shrink white noise by (1 - 1/N); undo that, and
+        # halve the 2D variance so the result is the per-axis standard deviation.
+        per_axis = sum(residuals) / len(residuals) / 2 / (1 - 1 / JITTER_WINDOW)
+        jitter = round(math.sqrt(per_axis) / resolution, 3)
+
+    return {
+        "contact_frames": len(frame_times),
+        "report_rate_hz": rate,
+        "frame_interval_p95_ms": p95,
+        "still_jitter_mm": jitter,
+        "max_fingers": max_fingers,
+        "palm_touches": len(palm_ids),
+        "resolution_units_per_mm": resolution,
+    }
+
+
+MIN_RATE_HZ = 100.0
+MAX_P95_RATIO = 1.5  # p95 frame interval above 1.5x the median interval counts as uneven
+MAX_STILL_JITTER_MM = 0.1
+
+# (phase key, instruction, seconds to record)
+PHASES = [
+    ("still", "Rest ONE finger on the pad and keep it completely still.", 5),
+    ("move", "Draw slow circles with ONE finger.", 5),
+    ("palm", "Lay your PALM flat on the pad.", 4),
+    ("two_fingers", "Scroll up and down with TWO fingers.", 4),
+]
+
+
+def has_touch(data):
+    usable = len(data) - len(data) % EVENT.size
+    return any(
+        etype == EV_ABS and code == ABS_MT_TRACKING_ID and value >= 0
+        for _, _, etype, code, value in EVENT.iter_unpack(data[:usable])
+    )
+
+
+def verdicts(phases):
+    lines = []
+    for key, _, _ in PHASES:
+        if phases.get(key, {}).get("contact_frames", 0) == 0:
+            lines.append(f"{key}: no touch recorded, repeat this step")
+
+    move = phases.get("move", {})
+    if move.get("contact_frames"):
+        rate, p95 = move["report_rate_hz"], move["frame_interval_p95_ms"]
+        if rate < MIN_RATE_HZ or p95 > MAX_P95_RATIO * 1000 / rate:
+            lines.append(f"report rate {rate} Hz, p95 interval {p95} ms is slow or uneven: "
+                         "check I2C power management (i2c_hid) before tuning anything else")
+        else:
+            lines.append(f"report rate {rate} Hz with steady frames: hardware timing is fine")
+
+    still = phases.get("still", {})
+    if still.get("contact_frames") and still.get("still_jitter_mm") is not None:
+        jitter = still["still_jitter_mm"]
+        if jitter > MAX_STILL_JITTER_MM:
+            lines.append(f"still-finger jitter {jitter} mm > {MAX_STILL_JITTER_MM} mm: "
+                         "a niri-only Lua plugin smoothing ABS_MT_POSITION is worth trying")
+        else:
+            lines.append(f"still-finger jitter {jitter} mm is low: keep libinput's default hysteresis")
+
+    palm = phases.get("palm", {})
+    if palm.get("contact_frames"):
+        if palm["palm_touches"]:
+            lines.append("firmware flags palms (MT_TOOL_PALM): libinput palm rejection can use it")
+        else:
+            lines.append("firmware did not flag the palm: rely on dwt and edge palm zones")
+
+    two = phases.get("two_fingers", {})
+    if two.get("contact_frames") and two["max_fingers"] < 2:
+        lines.append(f"two_fingers: only {two['max_fingers']} finger(s) seen at once")
+
+    lines.append("tune the feel with accel-speed and scroll-factor in niri's touchpad block")
+    return lines
+
+
+def bell(text):
+    print(f"\a{text}", flush=True)
+
+
+def wait_for_touch(device, timeout):
+    fd = os.open(device, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        deadline = time.monotonic() + timeout
+        while (left := deadline - time.monotonic()) > 0:
+            ready, _, _ = select.select([fd], [], [], left)
+            if ready and has_touch(os.read(fd, EVENT.size * 256)):
+                return True
+        return False
+    finally:
+        os.close(fd)
+
+
+def record_with_countdown(device, seconds):
+    fd = os.open(device, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        resolution = abs_resolution(fd, ABS_MT_POSITION_X)
+        data = bytearray()
+        start = time.monotonic()
+        shown = None
+        while (left := seconds - (time.monotonic() - start)) > 0:
+            remaining = math.ceil(left)
+            if remaining != shown:
+                print(f"\r   recording... {remaining} s ", end="", flush=True)
+                shown = remaining
+            ready, _, _ = select.select([fd], [], [], min(left, 0.2))
+            if ready:
+                data += os.read(fd, EVENT.size * 256)
+        print("\r" + " " * 30 + "\r", end="")
+        return bytes(data), resolution
+    finally:
+        os.close(fd)
+
+
+def run_guided(device, name, as_json):
+    out = sys.stderr if as_json else sys.stdout
+    print(f"touchpad-probe: {name}", file=out)
+    print("Touch the pad once to start (waiting 10 s)...", file=out, flush=True)
+    if not wait_for_touch(device, 10):
+        print("No touch arrived. The touchpad may be switched off by its hotkey (Fn+F7 on Acer); "
+              "check that the cursor moves, then run again.", file=sys.stderr)
+        return 1
+    time.sleep(1.0)  # let the starting tap end before the first phase
+
+    phases = {}
+    for index, (key, instruction, seconds) in enumerate(PHASES, 1):
+        print(f"\nStep {index}/{len(PHASES)}: {instruction}", file=out)
+        for n in (3, 2, 1):
+            print(f"   {n}...", file=out, flush=True)
+            time.sleep(1)
+        bell("   GO")
+        data, resolution = record_with_countdown(device, seconds)
+        bell("   STOP - lift your fingers")
+        phases[key] = analyse(data, resolution)
+        time.sleep(1.5)
+
+    lines = verdicts(phases)
+    if as_json:
+        print(json.dumps({"phases": phases, "verdicts": lines}))
+        return 0
+    print("\nResults")
+    for key, result in phases.items():
+        print(f"  {key}")
+        for field, value in result.items():
+            print(f"    {field:26} {value}")
+    print("\nWhat it means")
+    for line in lines:
+        print(f"  - {line}")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--device", help="evdev node, default: first device named *touchpad*")
+    parser.add_argument("--seconds", type=float, help="free recording of N seconds instead of the guided steps")
+    parser.add_argument("--input", help="analyse a raw evdev dump instead of a live device")
+    parser.add_argument("--resolution", type=int, help="units per mm (needed with --input)")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+
+    if args.input:
+        data = Path(args.input).read_bytes()
+        resolution = args.resolution
+        name = args.input
+    else:
+        device, name = (args.device, args.device) if args.device else find_touchpad()
+        if not device:
+            print("touchpad-probe: no touchpad found under /sys/class/input", file=sys.stderr)
+            return 1
+        if args.seconds is None:
+            return run_guided(device, name, args.json)
+        if not args.json:
+            print(f"Recording {name} for {args.seconds:g} s:")
+            print("  1) rest one finger still for ~3 s, lift")
+            print("  2) move one finger slowly in circles for ~5 s, lift")
+            print("  3) put your palm on the pad for ~2 s, lift")
+            sys.stdout.flush()
+        data, resolution = read_device(device, args.seconds)
+        resolution = args.resolution or resolution
+
+    result = analyse(data, resolution)
+    if args.json:
+        print(json.dumps(result))
+    else:
+        for key, value in result.items():
+            print(f"{key:26} {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
