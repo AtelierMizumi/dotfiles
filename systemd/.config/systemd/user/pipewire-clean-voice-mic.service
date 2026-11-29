@@ -1,0 +1,19 @@
+[Unit]
+Description=PipeWire Clean Voice Mic filter-chain (isolated process)
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+PartOf=pipewire.service
+
+[Service]
+Type=simple
+Slice=session.slice
+CPUAffinity=0-7
+ExecStart=/usr/bin/pipewire -c filter-chain.conf
+Restart=on-failure
+RestartSec=2
+Nice=-11
+# Separate process, so pipewire.service.d/10-no-swap.conf does not cover it; a page-in on its RT data thread is an xrun.
+MemorySwapMax=0
+
+[Install]
+WantedBy=pipewire.service
