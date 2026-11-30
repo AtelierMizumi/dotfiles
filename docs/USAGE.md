@@ -46,6 +46,7 @@ Super là phím Windows trên laptop, và là **phím ngón cái trái** (`LGUI`
 | `Super+S` | control center (quick panel) |
 | `Super+Alt+S` | settings của shell |
 | `Super+Shift+V` | lịch sử clipboard |
+| `Super+P`, `XF86Display` | chọn chế độ màn hình: chỉ laptop / mở rộng / nhân đôi / chỉ màn ngoài (phone Display của mizu; Noctalia dùng menu zenity). "Chỉ laptop" cũng dọn output ma sau khi rút cáp; nhân đôi cần `wl-mirror` |
 | `Super+N` | bật/tắt Do Not Disturb |
 | `Super+Alt+W` | chuyển hình nền kế tiếp (palette tự đổi theo) |
 | `Super+Esc`, `Super+Alt+L` | khóa màn hình |

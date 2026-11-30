@@ -523,6 +523,10 @@ binds {
     Mod+Shift+G hotkey-overlay-title="Window layout: save current" { spawn-sh "~/.config/niri/scripts/niri-layout-save"; }
     Mod+Shift+Y hotkey-overlay-title="Window layout: restore saved" { spawn-sh "~/.config/niri/scripts/niri-layout-restore"; }
 
+    // Display mode (Windows+P style): PC only / Extend / Duplicate / Second only. XF86Display is the laptop's Fn key.
+    Mod+P hotkey-overlay-title="Display mode: PC / extend / duplicate / second" { spawn-sh "~/.config/niri/scripts/shell-ipc display"; }
+    XF86Display { spawn-sh "~/.config/niri/scripts/shell-ipc display"; }
+
     // Brightness for keyboards without brightness keys (the Sofle): the thumb keys Minus and Equal.
     Mod+Alt+Minus allow-when-locked=true hotkey-overlay-title="Brightness down" { spawn-sh "~/.config/niri/scripts/shell-ipc brightness-down"; }
     Mod+Alt+Equal allow-when-locked=true hotkey-overlay-title="Brightness up" { spawn-sh "~/.config/niri/scripts/shell-ipc brightness-up"; }

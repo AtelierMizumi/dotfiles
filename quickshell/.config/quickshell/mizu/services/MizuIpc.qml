@@ -8,6 +8,7 @@ Item {
 
     property var launcher: null
     property var quickPanel: null
+    property var displayPhone: null
 
     IpcHandler {
         target: "mizu"
@@ -73,6 +74,11 @@ Item {
             } else {
                 root.launcher.openOn(Compositor.focusedScreen())
             }
+        }
+
+        function display(): void {
+            if (!root.displayPhone) return
+            root.displayPhone.toggleOn(Compositor.focusedScreen())
         }
 
         function quick(): void {

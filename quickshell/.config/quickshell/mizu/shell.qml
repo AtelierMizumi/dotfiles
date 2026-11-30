@@ -7,6 +7,7 @@ import qs.modules.common
 import qs.modules.mizu.background
 import qs.modules.mizu.bar
 import qs.modules.mizu.desktopWidgets
+import qs.modules.mizu.display
 import qs.modules.mizu.launcher
 import qs.modules.mizu.lock
 import qs.modules.mizu.notificationPopup
@@ -135,6 +136,12 @@ ShellRoot {
         launcher: launcherPhone
     }
 
+    DisplayPhone {
+        id: displayPhone
+        quickPanel: panel
+        launcher: launcherPhone
+    }
+
     QtObject {
         id: wallpaperEntry
 
@@ -151,13 +158,26 @@ ShellRoot {
         target: panel
 
         function onOpenChanged() {
-            if (panel.open)
+            if (panel.open) {
                 launcherPhone.close()
+                displayPhone.close()
+            }
         }
 
         function onSettingsOpenChanged() {
-            if (panel.settingsOpen)
+            if (panel.settingsOpen) {
                 launcherPhone.close()
+                displayPhone.close()
+            }
+        }
+    }
+
+    Connections {
+        target: launcherPhone
+
+        function onOpenChanged() {
+            if (launcherPhone.open)
+                displayPhone.close()
         }
     }
 
@@ -214,6 +234,7 @@ ShellRoot {
     MizuIpc {
         launcher: launcherPhone
         quickPanel: panel
+        displayPhone: displayPhone
     }
 
     // Desktop Widgets: staggered lifecycle and lock sleep support

@@ -42,6 +42,14 @@ case "$action" in
       exec noctalia msg settings-toggle
     fi
     ;;
+  display)
+    if [[ "$shell" == "mizu" ]]; then
+      exec "$qs_cmd" -c mizu ipc call mizu display
+    else
+      # Noctalia has no display phone: the zenity menu of niri-display-mode stands in.
+      exec "${NIRI_DISPLAY_MODE:-$(dirname "$(readlink -f "$0")")/niri-display-mode}" menu
+    fi
+    ;;
   clipboard)
     if [[ "$shell" == "mizu" ]]; then
       exec "$qs_cmd" -c mizu ipc call mizu clipboard

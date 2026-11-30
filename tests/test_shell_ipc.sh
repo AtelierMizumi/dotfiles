@@ -59,6 +59,13 @@ EOF
 echo "wpctl: args: \$*" >>"$LOG"
 EOF
   chmod +x "$TMP/bin/wpctl"
+
+  # Stands in for niri-display-mode, which the noctalia shell falls back to (it has no display phone).
+  cat >"$TMP/bin/display-mode" <<EOF
+#!/usr/bin/env bash
+echo "display-mode: args: \$*" >>"$LOG"
+EOF
+  chmod +x "$TMP/bin/display-mode"
 }
 
 t_scripts_exist_and_are_executable() {
@@ -116,13 +123,15 @@ t_shell_ipc_dispatches_noctalia() {
     "media-next|noctalia:.*args: msg media next"
     "media-prev|noctalia:.*args: msg media previous"
     "wallpaper-next|noctalia:.*args: msg wallpaper-random"
+    "display|display-mode: args: menu"
   )
 
   for item in "${actions[@]}"; do
     local action="${item%%|*}"
     local pattern="${item#*|}"
     : >"$LOG"
-    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" bash "$SHELL_IPC" "$action"
+    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" NIRI_DISPLAY_MODE="$TMP/bin/display-mode" \
+      bash "$SHELL_IPC" "$action"
     grep -qE "$pattern" "$LOG" || fail "$action did not match: $pattern (got: $(cat "$LOG"))"
   done
 }
@@ -137,6 +146,7 @@ t_shell_ipc_dispatches_mizu() {
     "quick|qs:.*args: -c mizu ipc call mizu quick"
     "settings|qs:.*args: -c mizu ipc call mizu settings"
     "clipboard|qs:.*args: -c mizu ipc call mizu clipboard"
+    "display|qs:.*args: -c mizu ipc call mizu display"
     "dnd|qs:.*args: -c mizu ipc call mizu dnd"
     "lock|qs:.*args: -c mizu ipc call mizu lock"
     "volume-up|qs:.*args: -c mizu ipc call mizu volumeUp"
