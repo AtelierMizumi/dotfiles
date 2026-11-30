@@ -220,7 +220,8 @@ cmd_test() {
   if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR" && -O "$XDG_RUNTIME_DIR" ]]; then
     out_dir="$XDG_RUNTIME_DIR/clean-voice-mic-test"
     [[ ! -L "$out_dir" ]] || die "$out_dir is a symlink, refusing to write there"
-    mkdir -p -m 700 "$out_dir"
+    mkdir -p "$out_dir"
+    chmod 700 "$out_dir"
   else
     out_dir=$(mktemp -d "${TMPDIR:-/tmp}/clean-voice-mic-test.XXXXXX")
   fi
