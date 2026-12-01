@@ -3,17 +3,20 @@
 set -euo pipefail
 
 FILTER_NODE_NAME="clean_voice_mic"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PVAD_PROFILE_DEFAULT="${CLEAN_VOICE_PVAD_PROFILE:-${HOME}/.local/state/clean-voice-mic/pvad-profile.bin}"
 
 usage() {
   cat <<'EOF'
 Usage: mic-filter.sh <command>
 
 Commands:
-  status          Show Clean Voice Mic node state, smart filter flag, default source, and links
-  on              Enable Clean Voice Mic smart filter live (without restarting PipeWire)
-  off             Disable (bypass) Clean Voice Mic smart filter live
-  toggle          Toggle Clean Voice Mic smart filter on/off
-  test [seconds]  Record raw physical mic and Clean Voice Mic simultaneously for A/B comparison (default: 6s)
+  status                    Show Clean Voice Mic node state, smart filter flag, PVAD profile, default source, and links
+  on                        Enable Clean Voice Mic smart filter live (without restarting PipeWire)
+  off                       Disable (bypass) Clean Voice Mic smart filter live
+  toggle                    Toggle Clean Voice Mic smart filter on/off
+  test [seconds]            Record raw physical mic and Clean Voice Mic simultaneously for A/B comparison (default: 6s)
+  enroll <wav> [--bg <wav>] Build/update Personal VAD speaker + background profile and reload filter service
 EOF
 }
 
@@ -105,6 +108,11 @@ cmd_status() {
     echo "Filter:     ENABLED (smart=$smart_name, targetable=$targetable)"
   fi
   echo "HW Source:  ${hw_source:-unknown}"
+  if [[ -f "$PVAD_PROFILE_DEFAULT" ]]; then
+    echo "Profile:    loaded ($PVAD_PROFILE_DEFAULT)"
+  else
+    echo "Profile:    missing ($PVAD_PROFILE_DEFAULT — passthrough fallback)"
+  fi
 
   if command -v pw-link >/dev/null 2>&1; then
     links=$(pw-link -l 2>/dev/null | grep -B 1 -A 1 -E 'clean_voice_mic' | grep -v '^--$' || true)
@@ -259,6 +267,35 @@ cmd_test() {
   echo "  pw-play $clean_wav"
 }
 
+cmd_enroll() {
+  local enroll_wav="${1:-}"
+  [[ -n "$enroll_wav" ]] || die "usage: mic-filter.sh enroll <wav> [--bg <bg_wav>]"
+  shift
+  local bg_args=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --bg)
+        [[ -n "${2:-}" ]] || die "--bg requires a WAV file path"
+        bg_args=(--bg "$2")
+        shift 2
+        ;;
+      *)
+        die "unknown enroll option: $1"
+        ;;
+    esac
+  done
+  require_cmd python3
+  local enroll_script="$SCRIPT_DIR/clean-voice-enroll.py"
+  [[ -f "$enroll_script" ]] || die "missing enroll script: $enroll_script"
+  python3 "$enroll_script" --enroll "$enroll_wav" "${bg_args[@]}" --out "$PVAD_PROFILE_DEFAULT"
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet pipewire-clean-voice-mic.service 2>/dev/null; then
+    systemctl --user restart pipewire-clean-voice-mic.service
+    echo "Restarted pipewire-clean-voice-mic.service with updated profile."
+  else
+    echo "Profile updated; restart pipewire-clean-voice-mic.service to load it."
+  fi
+}
+
 main() {
   local cmd="${1:-status}"
   case "$cmd" in
@@ -281,6 +318,9 @@ main() {
     test)
       [[ $# -le 2 ]] || die "usage: mic-filter.sh test [seconds]"
       cmd_test "${2:-6}"
+      ;;
+    enroll)
+      cmd_enroll "${@:2}"
       ;;
     -h|--help|help)
       usage

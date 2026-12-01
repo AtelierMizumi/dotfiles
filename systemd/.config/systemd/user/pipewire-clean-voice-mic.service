@@ -8,6 +8,8 @@ PartOf=pipewire.service
 Type=simple
 Slice=session.slice
 CPUAffinity=0-7
+Environment=LADSPA_PATH=%h/.local/lib/ladspa:/usr/lib/ladspa
+Environment=CLEAN_VOICE_PVAD_PROFILE=%h/.local/state/clean-voice-mic/pvad-profile.bin
 ExecStart=/usr/bin/pipewire -c filter-chain.conf
 Restart=on-failure
 RestartSec=2

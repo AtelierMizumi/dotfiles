@@ -25,37 +25,38 @@ t_config_contains_required_safety_and_smart_props() {
   ! grep -q 'filter\.smart\.target[[:space:]]*=' "$CONF" || fail "filter.smart.target must stay unset for dynamic mic switching"
 }
 
-# DeepFilterNet's LADSPA run() blocks the RT thread until its worker has filled
-# a whole quantum. It starts with 1 frame (480 samples) of slack, adds a frame on
-# every underrun, and panics on each underrun once the slack reaches 1 s. Only
-# "Min Processing Buffer (frames)" keeps the slack from shrinking back. The floor
-# must cover a full quantum plus the up-to-479-sample remainder that 1024 leaves
-# over 480-sample frames, or every cycle waits on in-cycle inference again.
-t_config_deepfilter_buffer_covers_quantum() {
+t_config_pvad_gate_controls_within_bounds() {
   python3 -I -B - "$CONF" <<'PY'
 import re
 import sys
 
 text = open(sys.argv[1], encoding="utf-8").read()
-hop = 480
-lat = re.search(r'node\.latency\s*=\s*"(\d+)/48000"', text)
-assert lat, "missing node.latency"
-quantum = int(lat.group(1))
-m = re.search(r'"Min Processing Buffer \(frames\)"\s*=\s*(\d+)', text)
-assert m, "deepfilter must set 'Min Processing Buffer (frames)'"
-frames = int(m.group(1))
-need = -(-(quantum + hop - 1) // hop)
-assert frames >= need, (
-    f"Min Processing Buffer = {frames} frames ({frames * hop} samples) cannot cover "
-    f"quantum {quantum} + {hop - 1} remainder; need >= {need}"
+assert "libclean_voice_pvad" in text, "missing libclean_voice_pvad plugin"
+assert "clean_voice_pvad_mono" in text, "missing clean_voice_pvad_mono label"
+
+def get_val(name):
+    m = re.search(rf'"{re.escape(name)}"\s*=\s*([0-9.-]+)', text)
+    assert m, f"missing pvad_gate control: {name}"
+    return float(m.group(1))
+
+open_th = get_val("Open Threshold")
+close_th = get_val("Close Threshold")
+hold_ms = get_val("Hold (ms)")
+floor_db = get_val("Floor (dB)")
+
+assert 0.0 < close_th < open_th < 1.0, (
+    f"expected 0 < Close Threshold ({close_th}) < Open Threshold ({open_th}) < 1"
 )
-assert frames <= 10, f"Min Processing Buffer = {frames} adds over 100 ms of latency"
+assert 50.0 <= hold_ms <= 1000.0, f"Hold (ms) = {hold_ms} out of [50, 1000]"
+assert -40.0 <= floor_db <= -10.0, f"Floor (dB) = {floor_db} out of [-40, -10]"
 PY
 }
 
 # The filter runs in its own pipewire process, so pipewire.service.d/10-no-swap.conf does not reach it.
 t_service_keeps_the_filter_out_of_swap() {
   grep -qx 'MemorySwapMax=0' "$SERVICE" || fail "pipewire-clean-voice-mic.service must set MemorySwapMax=0"
+  grep -q 'Environment=LADSPA_PATH=' "$SERVICE" || fail "pipewire-clean-voice-mic.service must set LADSPA_PATH"
+  grep -q 'Environment=CLEAN_VOICE_PVAD_PROFILE=' "$SERVICE" || fail "pipewire-clean-voice-mic.service must set CLEAN_VOICE_PVAD_PROFILE"
 }
 
 t_config_dsp_nodes_and_linear_gain_bounds() {
@@ -68,8 +69,8 @@ with open(sys.argv[1], "r", encoding="utf-8") as fh:
 
 required_plugins = [
     "bq_highpass",
-    "/usr/lib/ladspa/libdeep_filter_ladspa.so",
-    "deep_filter_mono",
+    "libclean_voice_pvad",
+    "clean_voice_pvad_mono",
     "http://lsp-plug.in/plugins/lv2/expander_mono",
     "http://lsp-plug.in/plugins/lv2/compressor_mono",
     "http://lsp-plug.in/plugins/lv2/limiter_mono",
@@ -91,8 +92,8 @@ for key in ("al", "kn", "th"):
 
 # Verify full linear chain linkage across all 7 nodes
 expected_links = [
-    ("hpf:Out", "deepfilter:Audio In"),
-    ("deepfilter:Audio Out", "expander:in"),
+    ("hpf:Out", "pvad_gate:Audio In"),
+    ("pvad_gate:Audio Out", "expander:in"),
     ("expander:out", "eq_mud:In"),
     ("eq_mud:Out", "eq_presence:In"),
     ("eq_presence:Out", "compressor:in"),

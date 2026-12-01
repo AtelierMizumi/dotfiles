@@ -21,6 +21,8 @@ __pycache__/
 *.log
 *.bak
 *.swp
+pipewire/clean-voice-pvad/*.so
+pipewire/clean-voice-pvad/*.o
 *SESSION-LIMIT*
 .DS_Store
 quickshell/.config/quickshell/mizu-user/
