@@ -454,24 +454,40 @@ window-rule {
     default-column-width { proportion 1.0; }
 }
 
-// Autostarted apps go to the workspace of their group: browser, coding, then games (see the workspace nodes above).
+// Autostarted apps go to the workspace of their group (see the workspace nodes above).
+// External workspaces (coding, games, steam) are dynamically moved by apps-start to whichever
+// external monitor is connected (home HDMI-A-1 or office DP-x), falling back to eDP-1 when solo.
 window-rule {
-    match app-id=r#"^zen$"#
+    match app-id=r#"^com\.discord\.libdiscord$"#
+    match app-id=r#"^discord$"#
+    match app-id=r#"^ctdozlite$"#
+    match title=r#"^ctdozlite$"#
     open-on-workspace "browser"
 }
 
 window-rule {
-    match app-id=r#"^antigravity$"#
-    match app-id=r#"^zcode$"#
+    match app-id=r#"^Waydroid$"#
+    match app-id=r#"^com\.mitchellh\.ghostty$"#
+    open-on-workspace "monitor"
+}
+
+window-rule {
+    match app-id=r#"^zen$"#
+    match app-id=r#"^io\.missioncenter\.MissionCenter$"#
     open-on-workspace "coding"
 }
 
 window-rule {
-    match app-id=r#"^discord$"#
-    match app-id=r#"^zalo$"#
-    match app-id=r#"^Waydroid$"#
-    match app-id=r#"^steam$"# title=r#"^Steam$"#
+    match app-id=r#"^antigravity$"#
+    match app-id=r#"^com\.microsoft\.VSCode$"#
+    match app-id=r#"^code$"#
+    match app-id=r#"^zcode$"#
     open-on-workspace "games"
+}
+
+window-rule {
+    match app-id=r#"^steam$"# title=r#"^Steam$"#
+    open-on-workspace "steam"
 }
 
 binds {

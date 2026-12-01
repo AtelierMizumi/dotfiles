@@ -35,6 +35,13 @@ echo "\$*" >>"$CALLS"
 case "\$*" in
   "msg --json windows") cat "$TMP/windows.json" ;;
   "msg --json workspaces") cat "$TMP/workspaces.json" ;;
+  "msg --json outputs")
+    if [[ -f "$TMP/outputs.json" ]]; then
+      cat "$TMP/outputs.json"
+    else
+      echo '{"eDP-1":{"name":"eDP-1"},"HDMI-A-1":{"name":"HDMI-A-1"}}'
+    fi
+    ;;
   *) exit 0 ;;
 esac
 EOF
@@ -154,6 +161,70 @@ t_generated_rules_escape_app_and_workspace_and_round_sizes() {
   if command -v niri >/dev/null 2>&1; then
     niri validate -c "$rules" || fail 'niri rejected generated rules'
   fi
+}
+
+t_save_records_output_role_for_internal_and_external() {
+  make_env "$WINDOW_ZEN" "$NAMED_WS_HDMI"
+  trap cleanup_env EXIT
+  run_script "$SAVE" >/dev/null 2>&1 || fail 'save failed'
+  [[ "$(jq -r '.windows[0].output_role' "$STATE/niri/layout.json")" == "external" ]] ||
+    fail "expected output_role=external, got $(jq -r '.windows[0].output_role' "$STATE/niri/layout.json")"
+}
+
+t_restore_maps_external_output_dynamically_for_office_monitor() {
+  make_env "$WINDOW_ZEN" '[{"id":7,"idx":1,"name":"coding","output":"DP-2"}]'
+  trap cleanup_env EXIT
+  echo '{"eDP-1":{"name":"eDP-1"},"DP-2":{"name":"DP-2"}}' >"$TMP/outputs.json"
+  cat >"$STATE/niri/layout.json" <<'JSON'
+{"version":1,"windows":[{"app_id":"zen","title":"Alas","workspace":"coding","workspace_index":1,"output":"HDMI-A-1","output_role":"external","is_floating":false}]}
+JSON
+  run_script "$RESTORE" >/dev/null 2>&1 || fail 'restore failed'
+  grep -q 'move-workspace-to-monitor --reference coding DP-2' "$CALLS" ||
+    { cat "$CALLS" >&2; fail "named external workspace was not moved to connected DP-2"; }
+  grep -q 'move-window-to-monitor DP-2 --id 5' "$CALLS" ||
+    { cat "$CALLS" >&2; fail "external window was not moved to connected DP-2"; }
+}
+
+t_restore_falls_back_to_internal_when_external_unplugged() {
+  make_env "$WINDOW_ZEN" '[{"id":7,"idx":1,"name":"coding","output":"eDP-1"}]'
+  trap cleanup_env EXIT
+  echo '{"eDP-1":{"name":"eDP-1"}}' >"$TMP/outputs.json"
+  cat >"$STATE/niri/layout.json" <<'JSON'
+{"version":1,"windows":[{"app_id":"zen","title":"Alas","workspace":"coding","workspace_index":1,"output":"HDMI-A-1","output_role":"external","is_floating":false}]}
+JSON
+  run_script "$RESTORE" >/dev/null 2>&1 || fail 'restore failed'
+  grep -q 'move-window-to-monitor eDP-1 --id 5' "$CALLS" ||
+    { cat "$CALLS" >&2; fail "external window did not fall back to eDP-1 when unplugged"; }
+}
+
+t_restore_and_rules_support_title_match_when_app_id_is_null() {
+  make_env '[{"id":16,"app_id":null,"title":"ctdozlite","workspace_id":1,"is_floating":false,"layout":{"window_size":[942,1010]}}]' '[{"id":1,"idx":1,"name":"browser","output":"eDP-1"}]'
+  trap cleanup_env EXIT
+  run_script "$SAVE" >/dev/null 2>&1 || fail 'save failed'
+  local rules="$TMP/layout-rules.kdl"
+  grep -qF 'match title="^ctdozlite$"' "$rules" ||
+    { cat "$rules" >&2; fail 'null app_id window did not get a title match rule'; }
+  grep -qF 'open-on-workspace "browser"' "$rules" || fail 'ctdozlite rule missing workspace browser'
+  : >"$CALLS"
+  run_script "$RESTORE" >/dev/null 2>&1 || fail 'restore failed'
+  grep -q 'move-window-to-workspace browser --window-id 16' "$CALLS" ||
+    { cat "$CALLS" >&2; fail 'null app_id window (ctdozlite) was not restored by title'; }
+}
+
+t_restore_prioritizes_exact_title_matches_across_same_app_id() {
+  make_env '[{"id":7,"app_id":"zen","title":"Alas — Zen Browser","workspace_id":2,"is_floating":false,"layout":{}},{"id":6,"app_id":"zen","title":"New Tab — Zen Browser","workspace_id":2,"is_floating":false,"layout":{}}]' '[{"id":2,"idx":1,"name":"coding","output":"HDMI-A-1"},{"id":4,"idx":2,"name":"monitor","output":"eDP-1"}]'
+  trap cleanup_env EXIT
+  cat >"$STATE/niri/layout.json" <<'JSON'
+{"version":1,"windows":[
+  {"app_id":"zen","title":"Facebook — Zen Browser","workspace":"coding","output":"HDMI-A-1","output_role":"external","is_floating":false},
+  {"app_id":"zen","title":"Alas — Zen Browser","workspace":"monitor","output":"eDP-1","output_role":"internal","is_floating":false}
+]}
+JSON
+  run_script "$RESTORE" >/dev/null 2>&1 || fail 'restore failed'
+  grep -q 'move-window-to-workspace monitor --window-id 7' "$CALLS" ||
+    { cat "$CALLS" >&2; fail 'Alas Zen window (id 7) was not matched to monitor workspace'; }
+  grep -q 'move-window-to-workspace coding --window-id 6' "$CALLS" ||
+    { cat "$CALLS" >&2; fail 'other Zen window (id 6) was not matched to coding workspace'; }
 }
 
 passed=0

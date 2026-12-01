@@ -38,7 +38,7 @@ run_apps_start() {
   for tool in bash jq grep sleep seq mkdir cat dirname; do
     ln -s "$(command -v "$tool")" "$bin/$tool"
   done
-  for app in zen-browser antigravity zcode zalo steam; do
+  for app in zen-browser missioncenter code antigravity zcode ctdozlite steam ghostty; do
     [[ " ${MISSING_APPS:-} " == *" $app "* ]] && continue
     printf '#!/usr/bin/env bash\nexit 0\n' >"$bin/$app"
     chmod +x "$bin/$app"
@@ -56,6 +56,14 @@ run_apps_start() {
 echo "niri $*" >>"$FAKE_CALLS"
 if [[ "$1 $2" == "msg outputs" ]]; then
   for ((i = 1; i <= FAKE_OUTPUTS; i++)); do echo "Output \"OUT$i\" (fake)"; done
+elif [[ "$1 $2 $3" == "msg --json outputs" ]]; then
+  if [[ -n "${FAKE_OUTPUTS_JSON:-}" ]]; then
+    echo "$FAKE_OUTPUTS_JSON"
+  elif (( FAKE_OUTPUTS >= 2 )); then
+    echo '{"eDP-1":{"name":"eDP-1","logical":{"width":1920}},"HDMI-A-1":{"name":"HDMI-A-1","logical":{"width":1920}}}'
+  else
+    echo '{"eDP-1":{"name":"eDP-1","logical":{"width":1920}}}'
+  fi
 elif [[ "$1 $2 $3" == "msg --json windows" ]]; then
   if [[ -n "$FAKE_WINDOW" ]]; then
     echo "[{\"id\": $FAKE_WINDOW, \"app_id\": \"antigravity\"}]"
@@ -121,8 +129,11 @@ t_script_exists_and_is_executable() {
 t_apps_launch_in_browser_coding_entertainment_order() {
   run_apps_start
   [[ $CODE -eq 0 ]] || fail "exit code $CODE"
-  [[ "$(started_apps)" == "zen-browser antigravity zcode discord-phoenix zalo steam " ]] ||
+  [[ "$(started_apps)" == "zen-browser missioncenter code antigravity zcode discord-phoenix ctdozlite steam ghostty-agy-swap ghostty-fish " ]] ||
     fail "launch order was '$(started_apps)'"
+  grep -q 'apps-start: ctdozlite: starting ctdozlite --gui' "$LOG" || fail "ctdozlite was not started with --gui"
+  grep -q 'apps-start: ghostty-agy-swap: starting ghostty .*agy-swap' "$LOG" || fail "ghostty-agy-swap did not run agy-swap"
+  ! grep -q 'apps-start: zalo:' "$LOG" || fail "legacy zalo electron is still started"
 }
 
 t_missing_app_is_skipped_and_the_rest_still_start() {
@@ -131,7 +142,16 @@ t_missing_app_is_skipped_and_the_rest_still_start() {
   [[ $CODE -eq 0 ]] || fail "exit code $CODE"
   grep -qxF "apps-start: discord-phoenix: $HOME_DIR/.local/share/sunbird/sunbird not found, skipped" "$LOG" ||
     fail "missing discord-phoenix was not logged as skipped"
-  [[ "$(started_apps)" == "zen-browser antigravity zcode zalo steam " ]] || fail "apps after the missing one did not start: '$(started_apps)'"
+  [[ "$(started_apps)" == "zen-browser missioncenter code antigravity zcode ctdozlite steam ghostty-agy-swap ghostty-fish " ]] || fail "apps after the missing one did not start: '$(started_apps)'"
+}
+
+t_external_workspaces_align_to_any_connected_external_monitor() {
+  export FAKE_OUTPUTS=2
+  export FAKE_OUTPUTS_JSON='{"eDP-1":{"name":"eDP-1","logical":{"width":1920}},"DP-2":{"name":"DP-2","logical":{"width":2560}}}'
+  run_apps_start
+  grep -qxF 'niri msg action move-workspace-to-monitor --reference coding DP-2' "$CALLS" || fail "coding workspace was not moved to DP-2"
+  grep -qxF 'niri msg action move-workspace-to-monitor --reference games DP-2' "$CALLS" || fail "games workspace was not moved to DP-2"
+  grep -qxF 'niri msg action move-workspace-to-monitor --reference steam DP-2' "$CALLS" || fail "steam workspace was not moved to DP-2"
 }
 
 t_waydroid_is_skipped_when_its_container_is_stopped() {

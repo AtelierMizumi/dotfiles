@@ -27,8 +27,8 @@ active_lines() {
 window_rule_has() {
   local patterns
   patterns=$(printf '%s\n' "$@")
-  active_lines "$CONFIG" | awk -v wanted="$patterns" '
-    BEGIN { n = split(wanted, pats, "\n") }
+  WANTED="$patterns" active_lines "$CONFIG" | awk '
+    BEGIN { n = split(ENVIRON["WANTED"], pats, "\n") }
     /^[[:space:]]*window-rule[[:space:]]*\{/ { inblk = 1; for (i = 1; i <= n; i++) hit[i] = 0 }
     inblk { for (i = 1; i <= n; i++) if (index($0, pats[i]) > 0) hit[i] = 1 }
     inblk && /^[[:space:]]*\}/ {
@@ -323,15 +323,19 @@ t_apps_start_runs_after_shell_start() {
   [[ -n "$shell_at" && "$apps_at" -gt "$shell_at" ]] || fail "apps-start is not spawned after shell-start"
 }
 
-# Each autostarted app goes to its workspace by app-id; the workspace's open-on-output decides the monitor.
+# Each autostarted app goes to its workspace by app-id/title; the workspace's open-on-output decides the monitor.
 t_app_windows_open_on_their_workspace() {
-  window_rule_has 'app-id=r#"^zen$"#' 'open-on-workspace "browser"' || fail "zen does not open on the browser workspace"
-  window_rule_has 'app-id=r#"^antigravity$"#' 'open-on-workspace "coding"' || fail "Antigravity does not open on the coding workspace"
-  window_rule_has 'app-id=r#"^zcode$"#' 'open-on-workspace "coding"' || fail "ZCode does not open on the coding workspace"
-  window_rule_has 'app-id=r#"^discord$"#' 'open-on-workspace "games"' || fail "Discord does not open on the games workspace"
-  window_rule_has 'app-id=r#"^zalo$"#' 'open-on-workspace "games"' || fail "Zalo does not open on the games workspace"
-  window_rule_has 'app-id=r#"^Waydroid$"#' 'open-on-workspace "games"' || fail "Waydroid does not open on the games workspace"
-  window_rule_has 'app-id=r#"^steam$"#' 'title=r#"^Steam$"#' 'open-on-workspace "games"' || fail "the Steam main window does not open on the games workspace"
+  window_rule_has 'app-id=r#"^zen$"#' 'open-on-workspace "coding"' || fail "zen does not open on the coding workspace"
+  window_rule_has 'app-id=r#"^io\.missioncenter\.MissionCenter$"#' 'open-on-workspace "coding"' || fail "Mission Center does not open on the coding workspace"
+  window_rule_has 'app-id=r#"^antigravity$"#' 'open-on-workspace "games"' || fail "Antigravity does not open on the games workspace"
+  window_rule_has 'app-id=r#"^com\.microsoft\.VSCode$"#' 'open-on-workspace "games"' || fail "VS Code does not open on the games workspace"
+  window_rule_has 'app-id=r#"^zcode$"#' 'open-on-workspace "games"' || fail "ZCode does not open on the games workspace"
+  window_rule_has 'app-id=r#"^com\.discord\.libdiscord$"#' 'open-on-workspace "browser"' || fail "Discord does not open on the browser workspace"
+  window_rule_has 'title=r#"^ctdozlite$"#' 'open-on-workspace "browser"' || fail "ctdozlite does not open on the browser workspace"
+  ! grep -q 'app-id=r#"^zalo$"#' "$CONFIG" || fail "legacy zalo electron window rule is still present"
+  window_rule_has 'app-id=r#"^Waydroid$"#' 'open-on-workspace "monitor"' || fail "Waydroid does not open on the monitor workspace"
+  window_rule_has 'app-id=r#"^com\.mitchellh\.ghostty$"#' 'open-on-workspace "monitor"' || fail "Ghostty does not open on the monitor workspace"
+  window_rule_has 'app-id=r#"^steam$"#' 'title=r#"^Steam$"#' 'open-on-workspace "steam"' || fail "the Steam main window does not open on the steam workspace"
 }
 
 t_steam_windows_float_and_notifications_corner() {

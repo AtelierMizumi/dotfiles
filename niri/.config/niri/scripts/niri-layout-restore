@@ -21,6 +21,49 @@ timeout=${LAYOUT_RESTORE_TIMEOUT:-90}
 deadline=$((SECONDS + 10#$timeout))
 used='[]'
 
+# Discover currently connected internal and external outputs so layouts saved at home
+# (e.g. HDMI-A-1) map cleanly to any office external monitor (e.g. DP-1/DP-2) or fall back
+# to the laptop panel when unplugged.
+outputs_json=$(niri --json outputs 2>/dev/null) || outputs_json='{}'
+internal_output=$(jq -r 'if type == "object" then [keys[] | select(test("^(eDP|LVDS|DSI)"))][0] // "" else "" end' <<<"$outputs_json" 2>/dev/null || true)
+external_output=$(jq -r 'if type == "object" then [keys[] | select(test("^(eDP|LVDS|DSI)") | not)][0] // "" else "" end' <<<"$outputs_json" 2>/dev/null || true)
+
+output_exists() {
+  local name="$1"
+  [[ -n "$name" && "$name" != "null" ]] || return 1
+  jq -e --arg n "$name" 'type == "object" and has($n)' <<<"$outputs_json" >/dev/null 2>&1
+}
+
+resolve_output() {
+  local saved_out="$1" role="$2"
+  if output_exists "$saved_out"; then
+    printf '%s' "$saved_out"
+    return 0
+  fi
+  if [[ "$role" == "null" || -z "$role" ]]; then
+    if [[ "$saved_out" =~ ^(eDP|LVDS|DSI) ]]; then
+      role="internal"
+    elif [[ "$saved_out" != "null" && -n "$saved_out" ]]; then
+      role="external"
+    fi
+  fi
+  if [[ "$role" == "external" ]]; then
+    if [[ -n "$external_output" ]]; then
+      printf '%s' "$external_output"
+    elif [[ -n "$internal_output" ]]; then
+      printf '%s' "$internal_output"
+    elif [[ "$saved_out" != "null" ]]; then
+      printf '%s' "$saved_out"
+    fi
+  elif [[ "$role" == "internal" ]]; then
+    if [[ -n "$internal_output" ]]; then
+      printf '%s' "$internal_output"
+    elif [[ "$saved_out" != "null" ]]; then
+      printf '%s' "$saved_out"
+    fi
+  fi
+}
+
 current_pos() {
   # current [x, y] of a window id, for floating-position delta
   niri --json windows 2>/dev/null | jq -r --argjson id "$1" \
@@ -28,16 +71,27 @@ current_pos() {
 }
 
 find_window() {
-  jq -r --argjson row "$1" --argjson used "$used" '
-    [.[] | select(.app_id == $row.app_id and (.id as $wid | ($used | contains([$wid]) | not)))] as $cands |
-    ($cands | map(select(.title == $row.title)) | .[0].id) // ($cands | .[0].id) // empty' <<<"$windows"
+  local row="$1" exact_only="${2:-0}"
+  jq -r --argjson row "$row" --argjson used "$used" --argjson exact "$exact_only" '
+    def unused: .id as $wid | ($used | contains([$wid]) | not);
+    if ($row.app_id | type) == "string" and ($row.app_id | length) > 0 then
+      [.[] | select(.app_id == $row.app_id and unused)] as $cands |
+      ($cands | map(select(.title == $row.title)) | .[0].id)
+      // (if $exact == 1 then empty else ($cands | .[0].id) // empty end)
+    elif ($row.title | type) == "string" and ($row.title | length) > 0 then
+      [.[] | select(.title == $row.title and unused)] | .[0].id // empty
+    else
+      empty
+    end' <<<"$windows"
 }
 
 restore_window() {
-  local row="$1" id="$2" workspace workspace_index output floating width height x y is_floating cx cy dx dy
+  local row="$1" id="$2" workspace workspace_index output output_role target_output floating width height x y is_floating cx cy dx dy
   workspace=$(jq -r '.workspace // "null"' <<<"$row")
   workspace_index=$(jq -r '.workspace_index // "null"' <<<"$row")
   output=$(jq -r '.output // "null"' <<<"$row")
+  output_role=$(jq -r '.output_role // "null"' <<<"$row")
+  target_output=$(resolve_output "$output" "$output_role")
   floating=$(jq -r '.is_floating // false' <<<"$row")
   width=$(jq -r '.width | if type == "number" and . >= 1 then round else "null" end' <<<"$row")
   height=$(jq -r '.height | if type == "number" and . >= 1 then round else "null" end' <<<"$row")
@@ -45,10 +99,16 @@ restore_window() {
   y=$(jq -r '.y // "null"' <<<"$row")
   say "restoring window id=$id"
 
+  # Ensure named workspaces live on the resolved monitor (important when the external monitor
+  # connector name differs between home HDMI-A-1 and office DP-x).
+  if [[ "$workspace" != "null" && -n "$target_output" ]]; then
+    niri action move-workspace-to-monitor --reference "$workspace" "$target_output" >>"$log_file" 2>&1 || true
+  fi
+
   # Monitor first, then the workspace: an unnamed workspace is only meaningful as an index on its monitor.
   # A named workspace is referenced by its name, an unnamed one by its numeric index (niri does not accept "idxN").
-  [[ "$output" != "null" ]] && \
-    niri action move-window-to-monitor "$output" --id "$id" >>"$log_file" 2>&1 || true
+  [[ -n "$target_output" ]] && \
+    niri action move-window-to-monitor "$target_output" --id "$id" >>"$log_file" 2>&1 || true
   if [[ "$workspace" != "null" ]]; then
     niri action move-window-to-workspace "$workspace" --window-id "$id" --focus false >>"$log_file" 2>&1 || true
   elif [[ "$workspace_index" != "null" ]]; then
@@ -80,15 +140,31 @@ restore_window() {
 }
 
 rows=$(jq -c 'if .version == 1 and (.windows | type) == "array" then
-    .windows[] | select((.app_id | type) == "string" and .app_id != "")
+    .windows[] | select(
+      ((.app_id | type) == "string" and .app_id != "") or
+      ((.title | type) == "string" and .title != "")
+    )
   else error("invalid layout snapshot") end' "$layout_file" 2>>"$log_file") || exit 1
 pending=()
 [[ -z "$rows" ]] || mapfile -t pending <<<"$rows"
 while (( ${#pending[@]} )); do
   windows=$(niri --json windows 2>/dev/null) || windows='[]'
-  remaining=()
+  # Pass 1: exact title matches first so multi-window apps (e.g. Zen Alas vs main Zen,
+  # Ghostty agy-swap vs fish) claim their exact window before fallback app_id matching.
+  after_exact=()
   for row in "${pending[@]}"; do
-    id=$(find_window "$row")
+    id=$(find_window "$row" 1)
+    if [[ -n "$id" ]]; then
+      used=$(jq -c --argjson id "$id" '. + [$id]' <<<"$used")
+      restore_window "$row" "$id"
+    else
+      after_exact+=("$row")
+    fi
+  done
+  # Pass 2: fallback app_id match for windows whose title changes (e.g. browser tabs).
+  remaining=()
+  for row in "${after_exact[@]}"; do
+    id=$(find_window "$row" 0)
     if [[ -n "$id" ]]; then
       used=$(jq -c --argjson id "$id" '. + [$id]' <<<"$used")
       restore_window "$row" "$id"

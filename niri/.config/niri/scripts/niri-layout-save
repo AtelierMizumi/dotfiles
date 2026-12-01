@@ -31,6 +31,12 @@ jq -n \
          workspace: ($wsent.name // null),
          workspace_index: ($wsent.idx // null),
          output: ($wsent.output // null),
+         output_role: (
+           if ($wsent.output | type) != "string" then null
+           elif ($wsent.output | test("^(eDP|LVDS|DSI)")) then "internal"
+           else "external"
+           end
+         ),
          is_floating: $win.is_floating,
          width: ($win.layout.window_size[0] // $win.layout.tile_size[0] // null),
          height: ($win.layout.window_size[1] // $win.layout.tile_size[1] // null),

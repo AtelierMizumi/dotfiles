@@ -38,6 +38,24 @@ output_count() {
   niri msg outputs 2>/dev/null | grep -c '^Output "'
 }
 
+# Align external workspaces (coding, games, steam) to whichever external monitor is connected
+# (HDMI-A-1 at home, DP-* / HDMI-A-* at the office), and position it to the right of eDP-1.
+align_external_workspaces() {
+  local outputs_json internal ext internal_w ws
+  outputs_json=$(niri msg --json outputs 2>/dev/null) || return 0
+  internal=$(jq -r 'if type == "object" then [keys[] | select(test("^(eDP|LVDS|DSI)"))][0] // "" else "" end' <<<"$outputs_json" 2>/dev/null || true)
+  ext=$(jq -r 'if type == "object" then [keys[] | select(test("^(eDP|LVDS|DSI)") | not)][0] // "" else "" end' <<<"$outputs_json" 2>/dev/null || true)
+  [[ -n "$ext" ]] || return 0
+  if [[ -n "$internal" ]]; then
+    internal_w=$(jq -r --arg n "$internal" '.[$n].logical.width // 1920' <<<"$outputs_json" 2>/dev/null || echo 1920)
+    niri msg output "$internal" position set 0 0 >>"$log_file" 2>&1 || true
+    niri msg output "$ext" position set "$internal_w" 0 >>"$log_file" 2>&1 || true
+  fi
+  for ws in coding games steam; do
+    niri msg action move-workspace-to-monitor --reference "$ws" "$ext" >>"$log_file" 2>&1 || true
+  done
+}
+
 # wait_for_window <app-id> [timeout-seconds]: Electron apps take seconds to map a window.
 wait_for_window() {
   local app_id="$1"
@@ -51,7 +69,11 @@ wait_for_window() {
   return 1
 }
 
+align_external_workspaces
+
 start zen-browser zen-browser
+start missioncenter missioncenter
+start code code
 antigravity_started=0
 start antigravity antigravity && antigravity_started=1
 if command -v zcode >/dev/null 2>&1; then
@@ -60,8 +82,10 @@ else
   start zcode /opt/ZCode/zcode
 fi
 start discord-phoenix "$HOME/.local/share/sunbird/sunbird"
-start zalo zalo
+start ctdozlite ctdozlite --gui
 start steam steam
+start ghostty-agy-swap ghostty --title="agy-swap" -e fish -c "agy-swap; exec fish"
+start ghostty-fish ghostty
 
 waydroid_ready() {
   local status
