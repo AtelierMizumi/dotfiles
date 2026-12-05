@@ -153,6 +153,7 @@ so a Plasma login in between makes `compare` report false positives you cannot t
 3. **Packages.**
    If sync database is stale, run `sudo pacman -Syu` (never `pacman -Sy` alone). Then:
    `sudo pacman -S stow noctalia xwayland-satellite xdg-desktop-portal-gnome`, followed by `scripts/check-plasma-intact.sh packages`.
+   Optional, user-level (no sudo): anime terminal client `uv tool install "fastanime[standard]"` (needs `mpv`, already in the repo set). Then the user logs in to AniList with `fastanime anilist auth`; never enter that password through an agent.
 4. **Stow both packages, then gate.**
    ```sh
    mv ~/.config/niri/config.kdl ~/.config/niri/config.kdl.bak.$(date +%F)
