@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic Cloudflare WARP split tunnel IP sync
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

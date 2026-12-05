@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync Cloudflare WARP IP split tunnel exclusions from domains.conf
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/warp-split-sync
