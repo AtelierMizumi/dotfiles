@@ -190,6 +190,26 @@ t_niri_directory_default_matches_the_file_manager_bind() {
     fail "Niri directory links do not open with Dolphin"
 }
 
+t_office_documents_default_to_wps_not_libreoffice() {
+  local file pair mime app
+  file="$ROOT/niri/.config/niri-mimeapps.list"
+  for pair in \
+    'application/msword|wps-office-wps.desktop' \
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document|wps-office-wps.desktop' \
+    'application/vnd.oasis.opendocument.text|wps-office-wps.desktop' \
+    'application/vnd.ms-excel|wps-office-et.desktop' \
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet|wps-office-et.desktop' \
+    'application/vnd.oasis.opendocument.spreadsheet|wps-office-et.desktop' \
+    'application/vnd.ms-powerpoint|wps-office-wpp.desktop' \
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation|wps-office-wpp.desktop' \
+    'application/vnd.oasis.opendocument.presentation|wps-office-wpp.desktop'; do
+    mime=${pair%%|*}
+    app=${pair#*|}
+    grep -qxF "$mime=$app;" "$file" || fail "$mime does not open with $app"
+  done
+  ! grep -qi 'libreoffice\|onlyoffice' "$file" || fail "niri-mimeapps must not reference LibreOffice or ONLYOFFICE"
+}
+
 t_shell_binds() {
   local pair combo text
   for pair in 'Mod+Shift+V|shell-ipc clipboard' 'Mod+N|shell-ipc dnd' 'Mod+Alt+W|shell-ipc wallpaper-next' \
