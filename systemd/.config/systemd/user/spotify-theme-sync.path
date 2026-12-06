@@ -1,0 +1,9 @@
+[Unit]
+Description=Re-theme Spotify when the Mizu palette changes
+
+[Path]
+PathChanged=%h/.cache/mizu/tokens.json
+Unit=spotify-theme-sync.service
+
+[Install]
+WantedBy=default.target

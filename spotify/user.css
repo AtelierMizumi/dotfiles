@@ -1,0 +1,40 @@
+/* Mizu theme for Spicetify. Colors come from color.ini, which scripts/spotify-theme-sync.py regenerates from
+   ~/.cache/mizu/tokens.json, so Spotify follows the shell palette. Only stable --spice-* variables and a few
+   long-lived class names are used; the rest is left to Spotify. */
+:root {
+  --mizu-radius: 18px;
+  --mizu-border: color-mix(in srgb, var(--spice-text) 10%, transparent);
+}
+
+body, .Root__top-container { font-family: "Noto Sans", sans-serif !important; }
+
+/* Floating rounded panels like the shell widgets. */
+.Root__top-container { gap: 8px; padding: 8px; background: var(--spice-sidebar) !important; }
+.Root__nav-bar, .main-yourLibraryX-libraryContainer, .Root__main-view,
+.Root__right-sidebar, .main-view-container {
+  border-radius: var(--mizu-radius) !important;
+}
+.Root__main-view, .Root__nav-bar, .Root__right-sidebar {
+  background: var(--spice-main) !important;
+  box-shadow: 0 0 0 1px var(--mizu-border);
+}
+.main-topBar-background { background: var(--spice-main) !important; }
+.main-nowPlayingBar-nowPlayingBar, .Root__now-playing-bar {
+  background: var(--spice-player) !important;
+  border-radius: var(--mizu-radius);
+}
+
+/* Cards and hover. */
+.main-card-card, .main-shelf-shelf .main-card-card { border-radius: calc(var(--mizu-radius) - 4px) !important; }
+.main-card-card:hover { background: var(--spice-main-elevated) !important; }
+.main-trackList-trackListRow:hover { background: var(--spice-main-elevated) !important; }
+.main-trackList-selected { background: var(--spice-highlight-elevated) !important; }
+
+/* Accent: play button, progress, active nav link. */
+.main-playButton-PlayButton, .main-playPauseButton-button { background-color: var(--spice-button) !important; color: var(--spice-main) !important; }
+.progress-bar { --fg-color: var(--spice-button); }
+.main-navBar-navBarLinkActive, .main-navBar-navBarLinkActive:focus { color: var(--spice-button) !important; }
+
+/* Slim, tinted scrollbars. */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--spice-highlight-elevated); border-radius: 8px; }
