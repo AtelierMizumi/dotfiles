@@ -50,6 +50,10 @@ run_apps_start() {
     printf '#!/usr/bin/env bash\nexit 0\n' >"$HOME_DIR/.local/share/sunbird/sunbird"
     chmod +x "$HOME_DIR/.local/share/sunbird/sunbird"
   fi
+  if [[ "${WITH_OBSIDIAN_PRISM:-0}" == "1" ]]; then
+    mkdir -p "$HOME_DIR/.gemini/config/plugins/obsidian-prism"
+    printf '{"name":"obsidian-prism"}\n' >"$HOME_DIR/.gemini/config/plugins/obsidian-prism/plugin.json"
+  fi
 
   cat >"$bin/niri" <<'EOF'
 #!/usr/bin/env bash
@@ -230,6 +234,20 @@ t_script_ends_by_focusing_the_browser_workspace() {
   [[ $CODE -eq 0 ]] || fail "exit code $CODE"
   [[ "$(tail -n 1 "$CALLS")" == "niri msg action focus-workspace browser" ]] ||
     fail "last niri call was '$(tail -n 1 "$CALLS")', expected focus-workspace browser"
+}
+
+t_antigravity_gets_cdp_flag_when_obsidian_prism_installed() {
+  WITH_OBSIDIAN_PRISM=1 run_apps_start
+  [[ $CODE -eq 0 ]] || fail "exit code $CODE"
+  grep -qxF 'apps-start: antigravity: starting antigravity --remote-debugging-port=0' "$LOG" ||
+    fail "antigravity did not receive --remote-debugging-port=0 when obsidian-prism is installed"
+}
+
+t_antigravity_has_no_cdp_flag_without_obsidian_prism() {
+  WITH_OBSIDIAN_PRISM=0 run_apps_start
+  [[ $CODE -eq 0 ]] || fail "exit code $CODE"
+  grep -qxF 'apps-start: antigravity: starting antigravity' "$LOG" ||
+    fail "antigravity did not start cleanly without --remote-debugging-port=0"
 }
 
 passed=0

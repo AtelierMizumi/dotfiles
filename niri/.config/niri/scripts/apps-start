@@ -75,7 +75,11 @@ start zen-browser zen-browser
 start missioncenter missioncenter
 start code code
 antigravity_started=0
-start antigravity antigravity && antigravity_started=1
+if [[ -f "$HOME/.gemini/config/plugins/obsidian-prism/plugin.json" ]]; then
+  start antigravity antigravity --remote-debugging-port=0 && antigravity_started=1
+else
+  start antigravity antigravity && antigravity_started=1
+fi
 if command -v zcode >/dev/null 2>&1; then
   start zcode zcode
 else
