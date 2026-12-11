@@ -50,7 +50,11 @@ EOF
 #!/usr/bin/env bash
 exit 0
 EOF
-  chmod +x "$TMP/bin/qs" "$TMP/bin/dbus-update-activation-environment"
+  cat >"$TMP/bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+  chmod +x "$TMP/bin/qs" "$TMP/bin/dbus-update-activation-environment" "$TMP/bin/systemctl"
 }
 
 run_supervisor() {
@@ -76,6 +80,23 @@ t_a_healthy_shell_is_not_restarted() {
   [[ $(wc -l <"$RUNS") -eq 1 ]] || fail "healthy shell restarted (runs: $(wc -l <"$RUNS"))"
 }
 
+t_releases_mako_before_starting_mizu() {
+  setup_sandbox
+  trap 'rm -rf "$TMP"' EXIT
+  cat >"$TMP/bin/systemctl" <<EOF
+#!/usr/bin/env bash
+if [[ \$* == '--user is-active --quiet mako.service' ]]; then
+  exit 0
+fi
+if [[ \$* == '--user stop mako.service' ]]; then
+  echo stopped >>"$RUNS"
+fi
+EOF
+  chmod +x "$TMP/bin/systemctl"
+  run_supervisor
+  [[ $(head -n 1 "$RUNS") == stopped ]] || fail "mako kept the D-Bus name when Mizu started"
+}
+
 # The shell logs media titles ("DEBUG qml: [media] <title>"); a title must not be able to restart the shell.
 t_a_media_title_cannot_trigger_a_restart() {
   setup_sandbox
@@ -88,6 +109,7 @@ t_a_media_title_cannot_trigger_a_restart() {
 run_test t_restarts_the_shell_when_the_graphics_device_is_lost
 run_test t_a_media_title_cannot_trigger_a_restart
 run_test t_a_healthy_shell_is_not_restarted
+run_test t_releases_mako_before_starting_mizu
 
 echo "RESULT passed=$passed failed=$failed skipped=0"
 [[ $failed -eq 0 ]]

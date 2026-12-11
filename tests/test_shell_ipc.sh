@@ -54,6 +54,12 @@ echo "quickshell: LC_TIME=\${LC_TIME-} args: \$*" >>"$LOG"
 EOF
   chmod +x "$TMP/bin/quickshell"
 
+  cat >"$TMP/bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+  chmod +x "$TMP/bin/systemctl"
+
   cat >"$TMP/bin/wpctl" <<EOF
 #!/usr/bin/env bash
 echo "wpctl: args: \$*" >>"$LOG"

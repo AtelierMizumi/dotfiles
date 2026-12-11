@@ -87,6 +87,11 @@ move_to_session_slice() {
 
 move_to_session_slice
 
+# D-Bus can auto-start mako before Mizu, preventing Mizu from receiving app notifications.
+if [[ "$shell" == "mizu" ]] && systemctl --user is-active --quiet mako.service 2>/dev/null; then
+  systemctl --user stop mako.service || echo "shell-start: could not stop mako.service" >&2
+fi
+
 child=0
 trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; exit 0' TERM INT HUP
 
