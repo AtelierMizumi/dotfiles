@@ -1,0 +1,3 @@
+# JCally JM80E / ESS ES9280 USB DAC: pin hardware PCM volume to 100% on every add (plug/replug/boot).
+# Install (root): see the install steps in the final report; script is scripts/dac-pin-volume.sh.
+SUBSYSTEM=="sound", KERNEL=="card[0-9]*", ACTION=="add", ATTRS{idVendor}=="3302", ATTRS{idProduct}=="90c1", RUN+="/usr/local/bin/dac-pin-volume %n"
