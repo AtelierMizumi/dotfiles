@@ -405,6 +405,13 @@ window-rule {
     open-focused false
 }
 
+// Chrome windows opened or driven by Claude browser control must not take niri focus or switch workspace/monitor.
+// Revert: delete this block (backup of the previous config is kept in ~/.local/state/agent-artifacts/niri-focus/).
+window-rule {
+    match app-id=r#"^google-chrome$"#
+    open-focused false
+}
+
 // Float other Steam popup dialogs (friends list, chat, settings) freely, leaving the main library tiled.
 // The app-id regex is anchored so games ("steam_app_<id>") tile instead of floating.
 window-rule {
