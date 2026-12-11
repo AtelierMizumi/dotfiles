@@ -55,6 +55,19 @@ function setOne(monitors, name, value) {
     }))
 }
 
+// Firmware-controlled panels can have their backlight outside the DRM GPU tree.
+function matchBacklights(connectors, devices) {
+    const firmware = connectors.length === 1 ? devices.find(b => b.device === "nvidia_wmi_ec_backlight") : undefined
+    const matches = []
+    for (const connector of connectors) {
+        const gpu = connector.gpu.replace(/\/drm\/card[0-9]+$/, "")
+        const backlight = devices.find(b => b.path.startsWith(gpu + "/backlight/")) || firmware
+        if (backlight)
+            matches.push({ connector: connector.name, device: backlight.device })
+    }
+    return matches
+}
+
 // node tests can require() this file; QML's engine has no `module`.
 if (typeof module !== "undefined")
-    module.exports = { globalPercent: globalPercent, scaleAll: scaleAll, stepAll: stepAll, setOne: setOne }
+    module.exports = { globalPercent, scaleAll, stepAll, setOne, matchBacklights }

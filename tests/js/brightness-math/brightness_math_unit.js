@@ -7,6 +7,23 @@ const BM = require(require("../lib/locate.js")("modules/common/functions/Brightn
 
 const two = [{ name: "eDP-1", percent: 100 }, { name: "HDMI-A-1", percent: 50 }]
 
+const panel = { name: "eDP-1", gpu: "/sys/devices/pci0000:00/0000:00:02.0/drm/card1" }
+const firmware = {
+    device: "nvidia_wmi_ec_backlight",
+    path: "/sys/devices/pci0000:00/PNP0C14:01/wmi_bus/backlight/nvidia_wmi_ec_backlight"
+}
+const native = { device: "intel_backlight", path: "/sys/devices/pci0000:00/0000:00:02.0/backlight/intel_backlight" }
+const unrelated = { device: "acpi_video0", path: "/sys/devices/pci0000:00/0000:01:00.0/backlight/acpi_video0" }
+assert.deepStrictEqual(BM.matchBacklights([panel], [firmware, unrelated]), [
+    { connector: "eDP-1", device: "nvidia_wmi_ec_backlight" }
+], "the laptop's firmware backlight can sit outside the GPU tree")
+assert.deepStrictEqual(BM.matchBacklights([panel], [firmware, native]), [
+    { connector: "eDP-1", device: "intel_backlight" }
+], "a GPU-local match still takes priority")
+assert.deepStrictEqual(BM.matchBacklights([panel], [unrelated]), [], "skip an unrelated GPU backlight")
+assert.deepStrictEqual(BM.matchBacklights([panel, { ...panel, name: "eDP-2" }], [firmware]), [],
+    "do not assign one ambiguous firmware backlight to multiple panels")
+
 // ===== globalPercent =====
 assert.strictEqual(BM.globalPercent(two), 100, "global = brightest monitor")
 assert.strictEqual(BM.globalPercent([]), 0, "no monitors = 0")

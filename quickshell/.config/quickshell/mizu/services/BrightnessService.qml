@@ -26,8 +26,8 @@ import "../modules/common/functions/BrightnessMath.js" as BM
 //              connector and I2C bus — the bus is used directly (-b N)
 //              so the slow part of ddcutil is paid once
 //   Laptop     /sys/class/backlight, matched to the eDP connector by
-//              GPU: a backlight device belongs to the panel only if it
-//              sits under the same PCI device as the connector's card.
+//              GPU first, with a firmware backlight fallback when there
+//              is exactly one connected internal panel.
 //              brightnessctl's own default pick is the first device of
 //              the class, which on hybrid laptops is often a dGPU's
 //              acpi_video that writes but dims nothing.
@@ -109,6 +109,7 @@ Singleton {
         "echo ___MIZU_INTERNAL___",
         "for d in /sys/class/drm/card*-eDP-*; do",
         "  [ -e \"$d\" ] || continue",
+        "  [ \"$(cat \"$d/status\")\" = connected ] || continue",
         "  n=${d#/sys/class/drm/}; n=${n#*-}",
         "  echo \"conn $n $(readlink -f \"$d/device\")\"",
         "done",
@@ -161,11 +162,7 @@ Singleton {
         close()
 
         // Internal-panel discovery: one "conn" line per eDP connector with
-        // its GPU device path, one "bl" line per backlight device with
-        // theirs. A backlight belongs to the panel only when it sits under
-        // the same PCI device as the connector's card. First match wins —
-        // some firmware registers two ACPI video devices for one panel,
-        // they sort alphabetically and the first is the real one.
+        // its GPU device path, one "bl" line per backlight device with theirs.
         const conns = []
         const bls = []
         for (const line of (parts[1] || "").split("\n")) {
@@ -175,16 +172,8 @@ Singleton {
             else if (p[0] === "bl" && p.length >= 3)
                 bls.push({ device: p[1], path: p.slice(2).join(" ") })
         }
-        const backlights = []
-        for (const c of conns) {
-            const gpu = c.gpu.replace(/\/drm\/card[0-9]+$/, "")
-            const bl = bls.find(b => b.path.startsWith(gpu + "/backlight/"))
-            if (bl)
-                backlights.push({ connector: c.name, device: bl.device })
-        }
-
         root.ddcMonitors = ddc
-        root.backlights = backlights
+        root.backlights = BM.matchBacklights(conns, bls)
         root.detected = true
         root.detecting = false
         root.rebuild()
