@@ -228,6 +228,19 @@ Mỗi nhóm app nằm trên một workspace riêng:
 - Kiểm tra vị trí dữ liệu Waydroid: `scripts/check-waydroid-location.sh` chỉ đọc. Mã thoát `0` nếu cả hai đường dẫn
   nằm ngoài các mount `/mnt/`, `2` nếu phát hiện dữ liệu trên mount `/mnt/`, và `3` nếu không xác định được vị trí.
 
+## Tường lửa (UFW)
+
+Cấu hình UFW chuẩn cho máy nằm trong `scripts/setup-firewall.sh` (mặc định: chặn inbound, cho outbound, chặn forward;
+mở `waydroid0`, KDE Connect `1714:1764` TCP/UDP — cài kèm `sshfs` nếu duyệt file trong Dolphin, Minecraft Simple Voice
+Chat `24454/udp`, và cầu NAT `virbr0` cho `libvirt`):
+
+```sh
+bash scripts/setup-firewall.sh --dry-run
+sudo bash scripts/setup-firewall.sh --apply
+# Thêm Tailscale (41641/udp + tailscale0) nếu dùng:
+sudo bash scripts/setup-firewall.sh --apply --with-tailscale
+```
+
 ## Khi có sự cố
 
 - Về TTY bằng `Ctrl+Alt+F3` (hoặc F4) để sửa lỗi mà không cần giao diện đồ họa.
