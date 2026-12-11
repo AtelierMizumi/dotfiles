@@ -377,6 +377,53 @@ class CleanVoicePvadTests(unittest.TestCase):
             # Compare smoothed probability at end of signal (after OLA 480-sample latency offset)
             self.assertLess(abs(c_probs[-1] - float(py_smooth_probs[-1])), 0.03)
 
+    def test_python_vs_c_parity_per_hop_with_denoiser_and_guard(self):
+        """run_pvad_48k must track the plugin hop by hop when the profile carries a background
+        reference: the plugin computes features on denoised audio, freezes the noise estimate
+        while the gate is open, and scales probability down below -55 dBFS."""
+        mod = load_enroll_module()
+        lib = load_ladspa_lib()
+        rng = np.random.default_rng(3)
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            model_dir = td / "model"
+            model_dir.mkdir()
+            create_synthetic_model_dir(model_dir, seed=7)
+            enroll_wav = td / "enroll.wav"
+            bg_wav = td / "bg.wav"
+            out_bin = td / "pvad-profile.bin"
+            write_pcm16_wav(enroll_wav, make_speech_like_signal(2.0, 16000), 16000)
+            write_pcm16_wav(bg_wav, rng.normal(0.0, 0.02, 48000).astype(np.float32), 48000)
+            mod.build_profile([enroll_wav], bg_wav, model_dir, out_bin)
+
+            noise = rng.normal(0.0, 0.02, 48000 * 3).astype(np.float32)
+            sig48 = noise.copy()
+            sig48[:48000] += make_speech_like_signal(1.0, 48000)
+            sig48[48000:76800] = rng.normal(0.0, 1e-4, 28800)  # 0.6 s below the -55 dBFS guard
+            sig48[96000:] += make_speech_like_signal(1.0, 48000)
+
+            # open=0.95 keeps the gate shut (noise estimate adapts); open=0.05 keeps it open (frozen).
+            # The last pair sits inside the probability range so the gate opens, holds and closes.
+            _, shut_probs = run_plugin_blocks(lib, str(out_bin), sig48, block_size=480,
+                                              open_th=0.95, close_th=0.90, noise_supp=1.25)
+            mid_open = float(np.quantile(shut_probs, 0.7))
+            mid_close = float(np.quantile(shut_probs, 0.4))
+            for open_th, close_th in ((0.95, 0.90), (0.05, 0.02), (0.35, 0.20), (mid_open, mid_close)):
+                with self.subTest(open_th=open_th):
+                    _, c_probs = run_plugin_blocks(
+                        lib, str(out_bin), sig48, block_size=480,
+                        open_th=open_th, close_th=close_th, hold_ms=320.0,
+                        noise_supp=1.25, noise_floor=0.06,
+                    )
+                    _, py_smooth = mod.run_pvad_48k(
+                        sig48, out_bin, open_th=open_th, close_th=close_th, hold_ms=320.0,
+                        noise_supp=1.25, noise_floor=0.06,
+                    )
+                    c = np.asarray(c_probs, dtype=np.float64)
+                    self.assertEqual(len(c), len(py_smooth))
+                    diff = np.abs(c - py_smooth.astype(np.float64))
+                    self.assertLess(float(diff.max()), 1e-4, f"max per-hop diff {diff.max():.4f} at hop {diff.argmax()}")
+
     def test_real_profile_background_suppression_speech_gate_and_cpu_budget(self):
         state_dir = Path.home() / ".local" / "state" / "clean-voice-mic"
         enroll_wav = state_dir / "enrollment" / "obs-2026-10-13" / "enrollment-ja.wav"

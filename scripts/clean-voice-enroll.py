@@ -385,9 +385,38 @@ def read_profile(profile_path: Path) -> dict[str, np.ndarray]:
     return out
 
 
-def run_pvad_48k(wav_48k: np.ndarray, profile_path: Path) -> tuple[np.ndarray, np.ndarray]:
-    """Reference Python streaming evaluation matching pvad_ladspa.c hop-by-hop."""
+def run_pvad_48k(
+    wav_48k: np.ndarray,
+    profile_path: Path,
+    *,
+    open_th: float = 0.42,
+    close_th: float = 0.24,
+    hold_ms: float = 320.0,
+    noise_supp: float = 1.35,
+    noise_floor: float = 0.06,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Reference Python streaming evaluation matching pvad_ladspa.c hop-by-hop.
+
+    Mirrors the plugin's per-hop order: spectral denoiser (when the profile has a background
+    reference and noise_supp > 0.001), features on the denoised audio, the -55 dBFS probability
+    guard, smoothing, then the hysteresis/hold gate. The gate state matters for probabilities
+    because the plugin only adapts its noise estimate while the gate is closed. Keyword
+    defaults are the plugin's own fallbacks; pass the live chain's control values to match it.
+    Returns (raw, smoothed) probability per 10 ms hop; smoothed equals the "Target Prob" port.
+    """
     prof = read_profile(profile_path)
+    open_th = float(np.clip(open_th, 0.05, 0.95))
+    close_th = float(np.clip(close_th, 0.02, open_th))
+    hold_frames = max(int(np.floor(float(np.clip(hold_ms, 0.0, 1500.0)) * 0.1 + 0.5)), 0)
+    noise_supp = float(np.clip(noise_supp, 0.0, 3.0))
+    noise_floor = np.float32(np.clip(noise_floor, 0.01, 1.0))
+    has_bg = bool(int(prof["flags"]) & 1)
+    denoise = has_bg and noise_supp > 0.001
+    bg_ref = prof["bg_mag_48k"].astype(np.float32)
+    cur_bg = bg_ref.copy()
+    spec_gain = np.full(bg_ref.shape, 0.10 if has_bg else 1.0, dtype=np.float32)
+    gate_open = False
+    hang = 0
     x = np.asarray(wav_48k, dtype=np.float32).reshape(-1)
     n_hops = len(x) // HOP_48K
     if n_hops == 0:
@@ -436,6 +465,15 @@ def run_pvad_48k(wav_48k: np.ndarray, profile_path: Path) -> tuple[np.ndarray, n
         in_ring[HOP_48K:] = blk
 
         spec = np.fft.rfft(in_ring * win960, n=NFFT_48K)
+        if denoise:
+            mag = np.abs(spec).astype(np.float32)
+            if not gate_open:
+                tracked = np.where(mag < cur_bg, 0.90 * cur_bg + 0.10 * mag, 0.992 * cur_bg + 0.008 * mag)
+                tracked = np.clip(tracked, 0.45 * bg_ref, 1.25 * bg_ref)
+                cur_bg = np.where(mag > 0.10 * bg_ref, tracked, cur_bg).astype(np.float32)
+            g = np.maximum(1.0 - noise_supp * (cur_bg / np.maximum(mag, 1e-8)), noise_floor)
+            spec_gain = (0.60 * spec_gain + 0.40 * g).astype(np.float32)
+            spec = spec * spec_gain
         ifft = np.fft.irfft(spec, n=NFFT_48K)[:WIN_48K].astype(np.float32) * win960
         den48 = ola_tail + ifft[:HOP_48K]
         ola_tail = ifft[HOP_48K:]
@@ -478,10 +516,25 @@ def run_pvad_48k(wav_48k: np.ndarray, profile_path: Path) -> tuple[np.ndarray, n
         ex = np.exp(logits - np.max(logits))
         p_tss = float(ex[0] / np.sum(ex))
 
+        den_rms = float(np.sqrt(np.mean(np.square(den48, dtype=np.float64))))
+        if den_rms < 0.00178:
+            p_tss *= den_rms / 0.00178
+
         if p_tss > p_smooth:
             p_smooth = 0.55 * p_tss + 0.45 * p_smooth
         else:
             p_smooth = 0.35 * p_tss + 0.65 * p_smooth
+
+        if p_smooth >= open_th:
+            gate_open = True
+            hang = hold_frames
+        elif gate_open:
+            if p_smooth >= close_th:
+                hang = hold_frames
+            elif hang > 0:
+                hang -= 1
+            else:
+                gate_open = False
 
         raw_probs[hop_idx] = p_tss
         smooth_probs[hop_idx] = p_smooth
