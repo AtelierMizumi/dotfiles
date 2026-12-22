@@ -64,5 +64,22 @@ class SpectrumVisualizerTest(unittest.TestCase):
         self.assertIn("BarDots", media)
 
 
+class FluidBarStyleTest(unittest.TestCase):
+    def test_bar_style_service_includes_fluid(self):
+        src = read("services/BarStyleService.qml")
+        self.assertIn('"fluid"', src)
+
+    def test_status_bar_has_fluid_three_island_backdrops(self):
+        src = read("modules/mizu/bar/Status_Bar.qml")
+        self.assertIn("readonly property bool fluid:", src)
+        self.assertIn("FluidIsland", src)
+        self.assertIn("Easing.OutBack", src)
+
+    def test_settings_pages_offer_fluid_style(self):
+        for page in ("SettingsPageBar.qml", "SettingsPageQuick.qml"):
+            src = read(f"modules/mizu/settings/{page}")
+            self.assertIn('id: "fluid"', src, page)
+
+
 if __name__ == "__main__":
     unittest.main()

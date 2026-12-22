@@ -236,9 +236,10 @@ Item {
     //                  (Theme.capVChip wide, see Pill.capsuleV).
     property int barStyle: 0
 
-    // The Capsule style is up. `capsuleBar` is the name those widgets look for
-    // up the tree (Theme.capsuleFor).
-    readonly property bool capsule: status_Bar.barStyle === 3
+    // The Capsule style is up (or Fluid, which reuses flat inner chips inside 3 floating islands).
+    // `capsuleBar` is the name those widgets look for up the tree (Theme.capsuleFor).
+    readonly property bool fluid: status_Bar.barStyle === 4 && !status_Bar.vertical
+    readonly property bool capsule: status_Bar.barStyle === 3 || status_Bar.fluid
     readonly property bool capsuleBar: status_Bar.capsule
     // ...standing on the left / right edge (Pill.capsuleV asks for this).
     readonly property bool capsuleVertical: status_Bar.capsule && status_Bar.vertical
@@ -466,7 +467,7 @@ Item {
     BarSlab {
         id: capsuleLayer
         anchors.fill: parent
-        opacity: status_Bar.capsule ? 1 : 0
+        opacity: (status_Bar.capsule && !status_Bar.fluid) ? 1 : 0
         visible: opacity > 0
 
         radius: Math.min(width, height - mt.capShadowDy) / 2
@@ -481,6 +482,49 @@ Item {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }
     }
+
+    // Fluid style (barStyle 4): 3 floating frosted dark glass islands behind left, center, and right zones
+    // with smooth spring width morphs and a subtle top rim highlight.
+    component FluidIsland: Rectangle {
+        property Item target: null
+        readonly property real padX: 10
+        readonly property real faceH: Math.max(30, status_Bar.height - mt.capShadowDy)
+
+        visible: status_Bar.fluid && target !== null && target.width > 4
+        x: target ? content.x + target.x - padX : 0
+        y: (status_Bar.height - mt.capShadowDy - faceH) / 2
+        width: target ? target.width + padX * 2 : 0
+        height: faceH
+        radius: faceH / 2
+        color: Qt.rgba(0.055, 0.063, 0.086, 0.84)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.14)
+        antialiasing: true
+
+        Behavior on width {
+            NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.45 }
+        }
+        Behavior on x {
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+
+        // Subtle specular top rim matching ColorOS 17 fluid glass.
+        Rectangle {
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: parent.radius * 0.7
+                rightMargin: parent.radius * 0.7
+            }
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.16)
+        }
+    }
+
+    FluidIsland { target: leftGroup }
+    FluidIsland { target: centerGroup }
+    FluidIsland { target: rightGroup }
 
     Item {
         id: content

@@ -21,18 +21,21 @@ import qs.modules.common
 //                and every other module is a flat chip. Flat bars only: on
 //                a bar standing on the left or right edge it draws as Float
 //
+//   fluid        three floating frosted dark glass islands (workspaces, live center island, system cluster)
+//                with smooth spring width morphs and a low-profile dot-matrix audio wave
+//
 // The Settings Panel (Bar -> Style) calls setStyle(). From a keybind:
 //   qs ipc call barstyle cycle
-//   qs ipc call barstyle set capsule
+//   qs ipc call barstyle set fluid
 //   qs ipc call barstyle get
 Singleton {
     id: root
 
-    readonly property var names: ["float", "straight", "transparent", "capsule"]
+    readonly property var names: ["float", "straight", "transparent", "capsule", "fluid"]
 
     property string style: "transparent"
 
-    // 0 = float, 1 = straight, 2 = transparent (the default), 3 = capsule — what the bar binds to.
+    // 0 = float, 1 = straight, 2 = transparent (the default), 3 = capsule, 4 = fluid — what the bar binds to.
     readonly property int index: Math.max(0, root.names.indexOf(root.style))
 
     // Set once the user (or IPC) has picked something this session, so

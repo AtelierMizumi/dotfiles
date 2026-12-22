@@ -64,10 +64,18 @@ Item {
     implicitHeight: mt.pillHeight + mt.shadowOffset
     width: implicitWidth
     height: implicitHeight
+    opacity: showing ? 1 : 0
+    scale: showing ? 1 : 0.94
     clip: true
 
     Behavior on implicitWidth {
-        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.45 }
+    }
+    Behavior on opacity {
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+    Behavior on scale {
+        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
     }
 
     Rectangle {

@@ -60,7 +60,8 @@ PanelWindow {
     readonly property real thickness: BarPositionService.thicknessFor(win.barPosition)
     // (The Capsule style is a slimmer bar: it reserves Theme.capStrip, or Theme.capStripV on
     // a standing bar, whatever the edge's usual thickness is.)
-    readonly property real stripSize: Math.round((win.barStyle === 3 ? (win.vertical ? mt.capStripV : mt.capStrip)
+    readonly property bool slimBar: win.barStyle === 3 || win.barStyle === 4
+    readonly property real stripSize: Math.round((win.slimBar ? (win.vertical ? mt.capStripV : mt.capStrip)
     : win.thickness) * win.uiScale)
 
     // ===== Edit Desktop =====
@@ -118,7 +119,7 @@ PanelWindow {
     readonly property real transparentTrim: win.barStyle === 2
     ? Math.min(win.gapsOut + Math.round(win.transparentExtraGap * win.uiScale),
                Math.round(win.stripSize * 0.6))
-    : (win.barStyle === 3
+    : (win.slimBar
     ? Math.min(win.gapsOut, Math.round(win.stripSize * 0.6))
     : 0)
     // An auto-hiding bar reserves nothing: the windows use the whole screen and the bar
@@ -236,7 +237,7 @@ PanelWindow {
 
     // ===== where popups go =====
     // (Capsule: its strip already holds an 8 px gap beside the bar, so no extra.)
-    readonly property real popupGap: win.barStyle === 3 ? 0 : 4
+    readonly property real popupGap: win.slimBar ? 0 : 4
     function popupX(cx, cy, w, h) {
         if (win.vertical)
             return win.barPosition === "left" ? win.stripSize + win.popupGap : win.width - win.stripSize - win.popupGap
@@ -585,7 +586,7 @@ PanelWindow {
     // (Held on a plain Item so the Behavior has an Item to animate on.)
     Item {
         id: geometry
-        property real sideInset: (win.barStyle === 0 || win.barStyle === 3) ? mt.barFloatInset : 0
+        property real sideInset: (win.barStyle === 0 || win.slimBar) ? mt.barFloatInset : 0
         Behavior on sideInset {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }
@@ -663,7 +664,7 @@ PanelWindow {
                 // The bar hugs the screen edge it's on (1px off it, except
                 // Straight which is flush), and runs along the edge inset by
                 // sideInset (only Float has an inset).
-                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.barStyle === 3 ? mt.capEdgeGap : 1)
+                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.slimBar ? mt.capEdgeGap : 1)
                 // How far it is pushed off its edge while a preset swaps it
                 // (geometry.slide, 0..1): its own thickness, the gap and room
                 // for the shadow.
@@ -675,8 +676,8 @@ PanelWindow {
                 y: win.vertical
                 ? geometry.sideInset
                 : (win.barPosition === "bottom" ? parent.height - height - edgeGap + slideBy : edgeGap - slideBy)
-                width: win.vertical ? (win.barStyle === 3 ? mt.capVBarFace : mt.barVBody) : parent.width - 2 * geometry.sideInset
-                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.barStyle === 3 ? mt.capBarHeight : 61)
+                width: win.vertical ? (win.slimBar ? mt.capVBarFace : mt.barVBody) : parent.width - 2 * geometry.sideInset
+                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.slimBar ? mt.capBarHeight : 61)
                 barStyle: win.barStyle
 
                 activeWorkspace: win.activeWorkspace

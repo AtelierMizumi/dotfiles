@@ -324,8 +324,11 @@ Pill {
             }
             active: root.playing
             calm: root.phoneOpen ? 0.2 : 0.9
-            columns: 6
+            columns: 10
             rows: 4
+            dotSize: 2.2
+            dotGapX: 1.4
+            dotGapY: 1.2
             onColor: root.ink
             offColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.22)
         }
