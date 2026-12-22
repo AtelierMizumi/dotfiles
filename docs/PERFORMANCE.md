@@ -4,7 +4,41 @@ Measured on 2026-10-25 with `scripts/dev/measure-idle.sh quickshell/.config/quic
 niri, one 942x1010 output, Qt 6.12, quickshell 0.3.2, tokens from a bright wallpaper). Run it again after a change that
 adds a window, a timer or a big image; numbers below are the baseline.
 
-## Idle cost
+## Idle cost (2026-12-04 update)
+
+Measured on 2026-12-04 with `scripts/dev/measure-idle.sh quickshell/.config/quickshell/mizu` (nested niri, `settle=25s`, `measure=15s`, Qt 6.12.1, quickshell 0.3.2):
+
+| State / Configuration | RSS | CPU (idle) | Children | Notes |
+|---|---:|---:|---:|---|
+| Baseline (`f860256`, phones always built) | 428–480 MB | 1.27–1.40 % | 4 | `QuickPanel` + `LauncherPhone` resident at boot |
+| Baseline without `bars` (`Variants`) | 474 MB | 0.73 % | 3 | |
+| After refactor — cold boot idle | 355–428 MB | 1.00–1.20 % | 1 | Phones unloaded via `PhoneIdleGate`; `KeyboardLayoutSource` shares `NiriWorkspaces` socket |
+| After refactor — warm loaded (`QuickPanel` + `Settings` + `LauncherPhone` opened) | 501 MB | — | 1 | +73 MB RSS over the same session's 428 MB cold boot |
+| After refactor — post-unload (after `panel.idleUnloadSec` + `gc()`) | 477 MB | 1.20 % | 1 | 24 MB reclaimed to OS immediately; remaining pages held in glibc/Qt arenas |
+| After refactor — without `bars` | 381 MB | 0.67 % | 1 | `Bar` adds ~0.3–0.5 % CPU (scene graph + D-Bus/clock/status listeners) |
+
+Repeated on 2026-12-22 after the port onto `feat/mizu-l2d`, both shells measured side by side, twice (`settle=22s`,
+`measure=20s`): cold-boot RSS was 453 and 415 MB against 499 and 480 MB before the split, with 1 child process instead
+of 4. Idle CPU showed no clear difference: whichever nested window was visible spent about 1.4 % more on rendering. A cold open
+of the Quick Panel took about 0.2 s to map its window, against 0.08 s when it was resident.
+
+### Hybrid Idle-Unload & Modular Architecture (`2026-12-04`)
+
+1. **`PhoneIdleGate` (`modules/mizu/phone/PhoneIdleGate.qml`)**:
+   - Controlled by `panel.idleUnloadSec` in `services/SettingsService.qml` (default `300` seconds; `0` = keep resident once opened).
+   - Both `QuickPanel.qml` (`QuickPanelStage.qml`) and `LauncherPhone.qml` (`LauncherPhoneStage.qml`) start unloaded at boot, wake immediately on demand via `LazyLoader` + FIFO pending-intent queue (`runOnStage`), stay warm for fast re-open during active use, and unload + trigger `gc()` after `panel.idleUnloadSec` seconds of idle.
+2. **Modular `QuickPanel` Decomposition**:
+   - `QuickPanel.qml` (controller, <= 600 LOC) + `QuickPanelStage.qml` (windows, animations, `PhoneBody`, `SettingsStage`, `PowerMenu`).
+   - `QuickPanelFace.qml` (pure-UI facade) split into `QuickPanelFaceKey.qml`, `QuickPanelBanner.qml`, `QuickPanelHeader.qml`, `QuickPanelToggles.qml`, `QuickPanelEditTray.qml`, `QuickPanelNotifications.qml`, `QuickPanelDialogs.qml`, `QuickPanelHeadsUp.qml`.
+   - Pure JS logic extracted with Node unit tests (`tests/test_mizu_js.sh`): `QuickPanelMath.js`, `NotificationGrouping.js`, `CanvasBrightness.js`, plus `PhoneRoute.js` tests.
+3. **Bar Child-Process & Poller Reduction**:
+   - `KeyboardLayoutSource.qml` now reads `Compositor.keyboardLayoutCode` (`NiriWorkspaces.qml` + `NiriMath.js`) instead of spawning a second `niri msg -j event-stream` child process per bar.
+   - `scripts/system/status-icons.sh` skips `bluetoothctl devices Connected` when Bluetooth is powered off or absent.
+
+## Historical baseline (2026-10-25)
+
+Measured on 2026-10-25 with `scripts/dev/measure-idle.sh quickshell/.config/quickshell/mizu` (the shell in the nested
+niri, one 942x1010 output, Qt 6.12, quickshell 0.3.2, tokens from a bright wallpaper):
 
 | What runs | RSS | CPU (idle) |
 |---|---|---|
@@ -25,15 +59,9 @@ adds a window, a timer or a big image; numbers below are the baseline.
 
 ## Where the memory is
 
-1. The two phones, built while hidden: about 130 MB. `QuickPanel` and `LauncherPhone` keep their `PhoneBody` and
-   screens alive so that opening is instant. A `LazyLoader` around each window that unloads it a minute after it
-   closes would give the memory back at the price of a cold first open (about a second of building). Not done: the
-   saving is real but the cost is felt on every open after a pause, and glibc may not return the freed pages to the
-   system, so measure with `measure-idle.sh` before committing to it.
-2. The bars: about 40 MB per shell, and nearly all of the idle CPU. Their popups (weather, calendar, battery,
-   resources, media, tray) are built with the bar.
-3. Desktop widgets: about 65 MB with all five shown. They already use `LazyLoader` staggered over a second, unload in
-   Game Mode and sleep while the lockscreen is up.
+1. The two phones (`QuickPanel` and `LauncherPhone`): unloaded at boot and after `panel.idleUnloadSec` (default `300` s) of idle via `PhoneIdleGate` + `LazyLoader`. Cold first open builds the stage on demand (~0.5–1 s), while warm re-opens inside the idle window remain instant.
+2. The bars: ~33–45 MB, with popups (weather, calendar, battery, resources, media) already lazily loaded on first open via `LazyLoader`.
+3. Desktop widgets: ~65 MB with all five shown. They use staggered `LazyLoader`, unload in Game Mode, and sleep while the lockscreen is up.
 
 Wallpaper images are decoded at the output's pixel size (`sourceSize`), never at the file's, and are not cached.
 

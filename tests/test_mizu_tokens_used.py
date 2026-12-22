@@ -45,7 +45,12 @@ class TextOverPicturesTest(unittest.TestCase):
 
     def test_ink_over_a_picture_is_not_the_accent_ink(self):
         offenders = []
-        for rel in ("modules/mizu/launcher/LauncherFace.qml", "modules/mizu/quickPanel/QuickPanelFace.qml"):
+        for rel in (
+            "modules/mizu/launcher/LauncherFace.qml",
+            "modules/mizu/quickPanel/QuickPanelFace.qml",
+            "modules/mizu/quickPanel/QuickPanelBanner.qml",
+            "modules/mizu/quickPanel/QuickPanelHeader.qml",
+        ):
             for number, line in enumerate((SHELL / rel).read_text().splitlines(), 1):
                 if "textWhite" in line and self.OVER_PICTURE.search(line):
                     offenders.append(f"{rel}:{number}: {line.strip()}")

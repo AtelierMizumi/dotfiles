@@ -54,12 +54,6 @@ echo "quickshell: LC_TIME=\${LC_TIME-} args: \$*" >>"$LOG"
 EOF
   chmod +x "$TMP/bin/quickshell"
 
-  cat >"$TMP/bin/systemctl" <<'EOF'
-#!/usr/bin/env bash
-exit 1
-EOF
-  chmod +x "$TMP/bin/systemctl"
-
   cat >"$TMP/bin/wpctl" <<EOF
 #!/usr/bin/env bash
 echo "wpctl: args: \$*" >>"$LOG"
@@ -72,6 +66,19 @@ EOF
 echo "display-mode: args: \$*" >>"$LOG"
 EOF
   chmod +x "$TMP/bin/display-mode"
+
+  cat >"$TMP/bin/systemctl" <<EOF
+#!/usr/bin/env bash
+echo "systemctl: args: \$*" >>"$LOG"
+if [[ "\$*" == *"is-active"* && "\${STUB_MAKO_ACTIVE:-0}" == "1" ]]; then
+  exit 0
+fi
+if [[ "\$*" == *"is-active"* ]]; then
+  exit 3
+fi
+exit 0
+EOF
+  chmod +x "$TMP/bin/systemctl"
 }
 
 t_scripts_exist_and_are_executable() {
@@ -242,10 +249,36 @@ t_shell_start_gives_up_on_a_crash_loop() {
   [[ $(grep -c 'qs run' "$LOG") -eq 5 ]] || fail "expected 5 tries before giving up, got $(grep -c 'qs run' "$LOG")"
 }
 
+t_shell_start_stops_active_mako_for_mizu() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo mizu >"$TMP/config/niri/shell"
+  fake_qs_with_exit_codes 0
+
+  STUB_MAKO_ACTIVE=1 run_shell_start || fail "shell-start failed when mako was active"
+
+  grep -q 'systemctl: args: --user stop mako.service' "$LOG" \
+    || fail "expected shell-start to stop active mako.service before starting mizu, log: $(cat "$LOG")"
+}
+
+t_shell_start_leaves_mako_alone_for_noctalia() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo noctalia >"$TMP/config/niri/shell"
+
+  STUB_MAKO_ACTIVE=1 run_shell_start || fail "shell-start failed for noctalia"
+
+  if grep -q 'systemctl: args: --user stop mako.service' "$LOG"; then
+    fail "shell-start must not stop mako.service when starting noctalia"
+  fi
+}
+
 run_test t_scripts_exist_and_are_executable
 run_test t_shell_start_restarts_mizu_after_a_crash
 run_test t_shell_start_does_not_restart_after_a_clean_exit
 run_test t_shell_start_gives_up_on_a_crash_loop
+run_test t_shell_start_stops_active_mako_for_mizu
+run_test t_shell_start_leaves_mako_alone_for_noctalia
 run_test t_shell_start_defaults_to_noctalia
 run_test t_shell_start_runs_mizu_when_configured
 run_test t_shell_ipc_dispatches_noctalia

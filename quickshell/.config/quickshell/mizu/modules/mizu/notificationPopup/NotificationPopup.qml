@@ -58,10 +58,23 @@ Variants {
         readonly property real barOffset: Math.round((BarPositionService.thickness + root.gap) * win.uiScale)
         readonly property real edgeGap: Math.round(16 * win.uiScale)
 
-        readonly property bool shown: root.source !== null
+        readonly property bool isTargetMonitor: root.source !== null
             && win.modelData.name === root.source.popupMonitor
+        readonly property bool shown: win.isTargetMonitor
             && !root.source.popupsSuppressed
             && notices.count > 0
+
+        onIsTargetMonitorChanged: win.sync()
+        onVisibleChanged: {
+            if (!win.visible) {
+                for (let i = notices.count - 1; i >= 0; i--) {
+                    if (notices.get(i).leaving)
+                        notices.remove(i)
+                }
+                if (root.source)
+                    root.source.releasePopupHolds()
+            }
+        }
 
         visible: win.shown
         color: "transparent"
@@ -117,15 +130,25 @@ Variants {
 
         // Bring the cards in step with source.popups (newest first).
         function sync() {
+            if (!win.isTargetMonitor || (root.source && root.source.popupsSuppressed)) {
+                if (notices.count > 0)
+                    notices.clear()
+                return
+            }
+
             const list = root.source ? root.source.popups : []
             const wanted = {}
             for (let i = 0; i < list.length; i++)
                 wanted[list[i].key] = true
 
-            for (let i = 0; i < notices.count; i++) {
+            for (let i = notices.count - 1; i >= 0; i--) {
                 const item = notices.get(i)
-                if (!wanted[item.key] && !item.leaving)
-                    notices.setProperty(i, "leaving", true)
+                if (!wanted[item.key]) {
+                    if (!win.visible)
+                        notices.remove(i)
+                    else if (!item.leaving)
+                        notices.setProperty(i, "leaving", true)
+                }
             }
 
             // Oldest of the new ones first, each inserted on top, so the
@@ -149,6 +172,12 @@ Variants {
         Connections {
             target: root.source
             function onPopupsChanged() {
+                win.sync()
+            }
+            function onPopupsSuppressedChanged() {
+                win.sync()
+            }
+            function onPopupMonitorChanged() {
                 win.sync()
             }
         }

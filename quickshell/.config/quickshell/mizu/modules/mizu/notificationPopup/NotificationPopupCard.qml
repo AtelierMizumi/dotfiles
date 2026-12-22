@@ -153,14 +153,28 @@ Item {
     property bool swiped: false
     readonly property bool pressed: area.pressed && !area.drag.active
 
-    onLeavingChanged: {
-        if (!card.leaving)
-            return
-        if (card.swipedOut)
+    function beginLeave() {
+        card.hoverToggled(false)
+        if (card.swipedOut) {
+            stuck.stop()
             card.finished()
-        else
+        } else {
+            stuck.restart()
             exit.restart()
+        }
     }
+
+    onLeavingChanged: {
+        if (card.leaving)
+            card.beginLeave()
+    }
+
+    Component.onCompleted: {
+        if (card.leaving)
+            card.beginLeave()
+    }
+
+    Component.onDestruction: card.hoverToggled(false)
 
     SequentialAnimation {
         id: exit
@@ -171,7 +185,12 @@ Item {
             duration: 200
             easing.type: Easing.InCubic
         }
-        ScriptAction { script: card.finished() }
+        ScriptAction {
+            script: {
+                stuck.stop()
+                card.finished()
+            }
+        }
     }
 
     NumberAnimation {
@@ -193,7 +212,7 @@ Item {
 
     Timer {
         id: stuck
-        interval: 900
+        interval: 450
         onTriggered: card.finished()
     }
 

@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import qs.modules.common
 import qs.modules.common.widgets
 import "../../common/functions/ImageMath.js" as IM
+import "../../common/functions/CanvasBrightness.js" as CB
 
 // The Apps screen's wallpaper, drawn the way you picture an LCD: your wallpaper at
 // full brightness, seen through a fine pixel mesh (three thin red / green / blue
@@ -116,24 +117,6 @@ ClippingRectangle {
         onFramingChanged: requestPaint()
         onImageLoaded: requestPaint()
 
-        // Average brightness (0 black .. 1 white, in linear light) of a rectangle of
-        // the thumbnail, or -1 when the canvas holds no pixels there.
-        function brightness(ctx, x, y, w, h) {
-            const d = ctx.getImageData(x, y, w, h).data
-            let sum = 0
-            let n = 0
-            for (let i = 0; i < d.length; i += 4) {
-                if (d[i + 3] === 0)
-                    continue
-                const r = Math.pow(d[i] / 255, 2.2)
-                const g = Math.pow(d[i + 1] / 255, 2.2)
-                const b = Math.pow(d[i + 2] / 255, 2.2)
-                sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
-                n++
-            }
-            return n > 0 ? sum / n : -1
-        }
-
         onPaint: {
             if (src.toString() === "" || !isImageLoaded(src))
                 return
@@ -152,8 +135,8 @@ ClippingRectangle {
 
             // Under the clock + date: face x 67..190, y 36..90 = thumbnail x 5..17, y 2..7.
             // Under the speed readout: face x 437..587, y 38..90 = thumbnail x 42..57, y 2..7.
-            const left = brightness(ctx, 5, 2, 12, 5)
-            const right = brightness(ctx, 42, 2, 15, 5)
+            const left = CB.brightness(ctx, 5, 2, 12, 5)
+            const right = CB.brightness(ctx, 42, 2, 15, 5)
             lcd.sampled = left >= 0 && right >= 0
             lcd.darkLeft = left >= 0 && left < 0.30
             lcd.darkRight = right >= 0 && right < 0.30

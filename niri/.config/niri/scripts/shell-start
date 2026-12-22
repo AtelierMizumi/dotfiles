@@ -87,10 +87,14 @@ move_to_session_slice() {
 
 move_to_session_slice
 
-# D-Bus can auto-start mako before Mizu, preventing Mizu from receiving app notifications.
-if [[ "$shell" == "mizu" ]] && systemctl --user is-active --quiet mako.service 2>/dev/null; then
-  systemctl --user stop mako.service || echo "shell-start: could not stop mako.service" >&2
-fi
+stop_competing_notifier() {
+  # D-Bus can auto-start mako before Mizu (or while Mizu is restarting), claiming
+  # org.freedesktop.Notifications and leaving Mizu popups unused.
+  if [[ "$shell" == "mizu" ]] && command -v systemctl >/dev/null 2>&1 \
+    && systemctl --user is-active --quiet mako.service 2>/dev/null; then
+    systemctl --user stop mako.service || echo "shell-start: could not stop mako.service" >&2
+  fi
+}
 
 child=0
 trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; exit 0' TERM INT HUP
@@ -113,6 +117,7 @@ trap 'echo "shell-start: graphics device lost, restarting ${command[0]}" >&2; ki
 
 failures=0
 while true; do
+  stop_competing_notifier
   started=$SECONDS
   env LC_TIME=ja_JP.UTF-8 QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}" "${command[@]}" > >(watch_for_gpu_loss) 2>&1 &
   child=$!

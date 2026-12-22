@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import QtQuick
+import "../modules/common/functions/NotificationPopupTimer.js" as PT
 import qs.services
 
 // The system side of notifications — with MediaSource.qml and
@@ -573,6 +574,7 @@ Scope {
             delete popupLeft[old.key]
             delete popupHeld[old.key]
         }
+        delete popupHeld[entry.key]
         popupLeft[entry.key] = readMs(entry)
         popups = result.list
     }
@@ -603,32 +605,25 @@ Scope {
             popups = []
     }
 
-    // The pointer is on a popup (stop its clock) or has left it (a moment
-    // more, so it doesn't vanish the instant you move away).
+    function releasePopupHolds() {
+        PT.releaseAllHolds({ left: popupLeft, held: popupHeld })
+    }
+
+    // The pointer is on a popup (pause its clock up to MAX_HOLD_MS) or has left
+    // it (grant a brief grace period if it was actually held).
     function holdPopup(key, held) {
-        if (popupLeft[key] === undefined)
-            return
-        if (held) {
-            popupHeld[key] = true
-        } else {
-            delete popupHeld[key]
-            popupLeft[key] = Math.max(popupLeft[key], 1500)
-        }
+        PT.setHold({ left: popupLeft, held: popupHeld }, key, held)
     }
 
     function tickPopups() {
-        const expired = []
-        for (let i = 0; i < popups.length; i++) {
-            const key = popups[i].key
-            if (popupHeld[key])
-                continue
-            const left = (popupLeft[key] === undefined ? 0 : popupLeft[key]) - popupTick.interval
-            popupLeft[key] = left
-            if (left <= 0)
-                expired.push(key)
-        }
+        const expired = PT.stepTick(popups, { left: popupLeft, held: popupHeld }, popupTick.interval)
         if (expired.length > 0)
             closePopups(expired)
+    }
+
+    onPopupsSuppressedChanged: {
+        if (popupsSuppressed)
+            releasePopupHolds()
     }
 
     // Only ticks while there is something on the stack.
