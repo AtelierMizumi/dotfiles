@@ -34,6 +34,11 @@ class BarNoticeTest(unittest.TestCase):
         self.assertIn("BarNotice", status)
         self.assertIn("onNoticeOpened", bar)
 
+    def test_shell_suppresses_corner_popups_in_bar_mode(self):
+        shell = read("shell.qml")
+        self.assertIn('SettingsService.get("notify.style")', shell)
+        self.assertIn("popupsSuppressed:", shell)
+
 
 class SpectrumVisualizerTest(unittest.TestCase):
     def test_spectrum_script_captures_sink_monitor_only(self):

@@ -106,7 +106,7 @@ ShellRoot {
         id: notificationState
         doNotDisturb: !quickState.notificationsOn
         quietWhenFullscreen: SettingsService.flag("notify.quietFullscreen")
-        popupsSuppressed: phone.open
+        popupsSuppressed: phone.open || (SettingsService.get("notify.style") || "bar") === "bar"
     }
 
     NotificationPopup {
