@@ -130,7 +130,9 @@ Pill {
     // fires while there's nothing to click.
     pressed: mediaArea.pressed || root.keyPulse
 
-    implicitWidth: artWidth + dividerWidth + textMargin * 2
+    readonly property real dotsSpace: (!root.vertical && root.active && root.playing) ? (barDots.implicitWidth + 12) : 0
+
+    implicitWidth: artWidth + dividerWidth + textMargin * 2 + root.dotsSpace
         + Math.max(titleText.implicitWidth, artistText.visible ? artistText.implicitWidth : 0)
     width: root.vertical ? (root.capsule ? mt.capVChip : mt.barVPillWidth - 4) : Math.max(minWidth, Math.min(maxWidth, implicitWidth))
     // Standing bar: as tall as it is wide (plus the shadow), so the art
@@ -180,7 +182,7 @@ Pill {
                         color: root.ink
                         anchors.centerIn: parent
                         size: 22
-                        name: root.mediaIcon
+                        name: root.fluid ? "music_note" : root.mediaIcon
                     }
 
                     Image {
@@ -272,7 +274,7 @@ Pill {
             anchors.left: divider.right
             anchors.leftMargin: root.textMargin
             anchors.right: parent.right
-            anchors.rightMargin: root.textMargin
+            anchors.rightMargin: root.textMargin + root.dotsSpace
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             clip: true
@@ -289,7 +291,7 @@ Pill {
                 Text {
                     id: titleText
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
+                    horizontalAlignment: root.capsule ? Text.AlignLeft : Text.AlignHCenter
                     elide: Text.ElideRight
                     text: root.active ? root.title : "Nothing Playing"
                     color: root.ink
@@ -316,6 +318,7 @@ Pill {
 
         // Lightweight dot-matrix spectrum strip (only runs while visible & playing).
         BarDots {
+            id: barDots
             visible: !root.vertical && root.active && root.playing
             anchors {
                 right: parent.right

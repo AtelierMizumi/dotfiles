@@ -184,6 +184,14 @@ QtObject {
         return false
     }
 
+    // Is `item` inside a bar drawn in the Fluid acrylic style? Status_Bar.qml sets `fluidBar`.
+    function fluidFor(item) {
+        for (let p = item; p; p = p.parent)
+            if (p.fluidBar === true)
+                return true
+        return false
+    }
+
     // ===== Fonts =====
     readonly property string fontFamily: "Noto Sans"
     readonly property int fontSize: 16

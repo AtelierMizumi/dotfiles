@@ -80,6 +80,40 @@ class FluidBarStyleTest(unittest.TestCase):
             src = read(f"modules/mizu/settings/{page}")
             self.assertIn('id: "fluid"', src, page)
 
+    def test_theme_set_defines_fluid_for(self):
+        src = read("modules/common/ThemeSet.qml")
+        self.assertIn("function fluidFor(", src)
+
+    def test_pill_is_transparent_inside_fluid_bar(self):
+        src = read("modules/common/widgets/Pill.qml")
+        self.assertIn("mt.fluidFor(root)", src)
+        self.assertRegex(
+            src,
+            r'root\.capKeepsFill\s*\?\s*root\.fillColor\s*:\s*\(root\.fluid\s*\?[^;]*"transparent"',
+        )
+
+    def test_bar_sets_namespace_blur_region_and_spectrum_startup(self):
+        src = read("modules/mizu/bar/Bar.qml")
+        self.assertIn('WlrLayershell.namespace: "mizu-bar"', src)
+        self.assertIn("BackgroundEffect.blurRegion", src)
+        self.assertRegex(src, r"Component\.onCompleted:\s*SpectrumService\.setPlaying")
+
+    def test_niri_config_enables_blur_for_mizu_bar(self):
+        cfg = (ROOT / "niri/.config/niri/config.kdl").read_text(encoding="utf-8")
+        self.assertRegex(
+            cfg,
+            r'layer-rule\s*\{[^}]*match\s+namespace="\^mizu-bar\$"[^}]*background-effect\s*\{[^}]*blur\s+true[^}]*xray\s+false',
+        )
+
+    def test_fluid_bar_uses_minimalist_filled_material_icons(self):
+        mat = read("modules/common/widgets/MaterialIcon.qml")
+        self.assertIn("mt.fluidFor(root)", mat)
+        self.assertIn("effectiveFill", mat)
+        self.assertIn("root.fluid ? []", mat)
+        self.assertIn('"calendar_today"', read("modules/mizu/bar/DateIndicator.qml"))
+        self.assertIn('"notifications"', read("modules/mizu/bar/NotificationBadge.qml"))
+        self.assertIn('"music_note"', read("modules/mizu/bar/MediaPill.qml"))
+
 
 if __name__ == "__main__":
     unittest.main()

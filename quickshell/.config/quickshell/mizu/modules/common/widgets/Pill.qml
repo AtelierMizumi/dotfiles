@@ -33,6 +33,8 @@ Item {
 
     // Inside the Capsule bar (Theme.capsuleFor): draw as a flat chip instead.
     readonly property bool capsule: mt.capsuleFor(root)
+    // Inside the Fluid acrylic bar (Theme.fluidFor): drop the inner chip fill so items float on glass.
+    readonly property bool fluid: mt.fluidFor(root)
     // ...on a bar standing on the left / right edge.
     readonly property bool capsuleV: root.capsule && mt.capsuleVerticalFor(root)
     // The width of a pill on a standing bar: the Capsule bar's chips are narrower.
@@ -191,7 +193,10 @@ Item {
             radius: root.capsule ? Math.min(width, height) / 2 : Math.max(0, root.cornerRadius - root.ringWidth)
             color: root.bare ? "transparent"
                 : (root.capsule
-                    ? (root.capKeepsFill ? root.fillColor : mt.capChip)
+                    ? (root.capKeepsFill ? root.fillColor
+                        : (root.fluid
+                            ? (root.pressed ? (mt.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)) : "transparent")
+                            : mt.capChip))
                     : (root.capRim ? mt.capBody
                         : (root.fillGradient ? "transparent" : root.fillColor)))
             gradient: (root.capsule || root.capRim || root.bare) ? null : root.fillGradient

@@ -14,6 +14,23 @@ import qs.modules.mizu.mediaControls
 // + tray data and turns its signals into actions.
 PanelWindow {
     id: win
+    WlrLayershell.namespace: "mizu-bar"
+    BackgroundEffect.blurRegion: (win.barStyle === 4 && !win.vertical && !win.editing) ? fluidBlurRegion : null
+
+    Region {
+        id: fluidBlurRegion
+        regions: [
+            Region { item: statusBar.leftIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.leftIsland.blurMid },
+            Region { item: statusBar.leftIsland.blurRight; shape: RegionShape.Ellipse },
+            Region { item: statusBar.centerIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.centerIsland.blurMid },
+            Region { item: statusBar.centerIsland.blurRight; shape: RegionShape.Ellipse },
+            Region { item: statusBar.rightIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.rightIsland.blurMid },
+            Region { item: statusBar.rightIsland.blurRight; shape: RegionShape.Ellipse }
+        ]
+    }
 
     // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(screen)
@@ -696,6 +713,7 @@ PanelWindow {
                 mediaPlaying: mediaSource.playing
                 phoneOpen: win.phone ? win.phone.open : false
                 onMediaPlayingChanged: SpectrumService.setPlaying(mediaSource.playing)
+                Component.onCompleted: SpectrumService.setPlaying(mediaSource.playing)
                 mediaTitle: mediaSource.title
                 mediaArtist: mediaSource.artist
                 mediaArtUrl: mediaSource.artUrl

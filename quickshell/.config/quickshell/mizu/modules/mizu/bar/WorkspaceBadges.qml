@@ -65,6 +65,7 @@ Item {
     // `dotRow` below). On a standing bar the dots stack in a column and the active
     // one is a tall pill.
     readonly property bool capsule: mt.capsuleFor(root)
+    readonly property bool fluid: mt.fluidFor(root)
 
     // True on a standing bar (left / right edge): the badges stack in a
     // column instead of sitting in a row. Everything else — the zoom, the
@@ -350,7 +351,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    color: mt.capRim
+                    color: root.fluid ? (mt.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0.06, 0.08, 0.14, 0.12)) : mt.capRim
                     antialiasing: true
                 }
 
