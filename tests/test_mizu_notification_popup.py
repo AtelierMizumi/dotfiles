@@ -39,6 +39,17 @@ class NotificationPopupAutoHideTest(unittest.TestCase):
         self.assertRegex(src, r"beginLeave\(\)[\s\S]*hoverToggled\(false\)")
         self.assertRegex(src, r"beginLeave\(\)[\s\S]*stuck\.restart\(\)")
 
+    def test_notification_text_is_never_rendered_as_markup(self):
+        # clean() decodes entities after stripping tags, so "&lt;img ...&gt;" from an app would come back as a tag.
+        pattern = r"^\s*text: (?:card|alertCard\.e !== null \? alertCard\.e)\.(?:app|title|body)\b"
+        for name in ("notificationPopup/NotificationPopupCard.qml", "quickPanel/NotificationCard.qml",
+                     "quickPanel/QuickPanelHeadsUp.qml"):
+            lines = (SHELL / "modules/mizu" / name).read_text(encoding="utf-8").splitlines()
+            hits = [i for i, line in enumerate(lines) if re.match(pattern, line)]
+            self.assertEqual(len(hits), 3, name)
+            for i in hits:
+                self.assertEqual(lines[i - 1].strip(), "textFormat: Text.PlainText", f"{name}:{i + 1}")
+
 
 if __name__ == "__main__":
     unittest.main()

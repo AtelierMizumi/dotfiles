@@ -427,6 +427,7 @@ Item {
                         anchors.rightMargin: 9
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
+                        textFormat: Text.PlainText
                         text: card.app
                         color: mt.chipInk
                         font.family: mt.fontFamily
@@ -466,6 +467,7 @@ Item {
                     y: card.hasBody ? 31 : 38
                     width: card.faceW - card.textX - 20
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: card.title
                     color: mt.pInk
                     font.family: mt.fontFamily
@@ -479,6 +481,7 @@ Item {
                     y: 57
                     width: card.faceW - card.textX - 20
                     visible: card.hasBody
+                    textFormat: Text.PlainText
                     text: card.body
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
