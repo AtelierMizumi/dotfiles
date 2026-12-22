@@ -59,7 +59,7 @@ current_cgroup() {
 }
 
 is_niri_shell_scope() {
-  [[ "$1" =~ /app\.slice/app-niri-shell\\x2dstart-[0-9]+\.scope$ ]]
+  [[ "$1" =~ /app\.slice/app-niri-(shell|oneplus)\\x2dstart-[0-9]+\.scope$ ]]
 }
 
 # Moves this script (and so the shell it is about to start) from niri's app scope into session.slice. In any other

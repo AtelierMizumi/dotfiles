@@ -31,6 +31,9 @@ check "the shell is supervised by shell-start" "$(grep -c "$root/niri/.config/ni
 check "shown where the installed one is" "$(grep -c -- "--bind $root/quickshell/.config/quickshell/mizu $box/c/quickshell/mizu " <<<"$out")" 1
 check "the next session is not affected" "$(tail -1 "$box/systemctl")" "--user unset-environment NIRI_CONFIG"
 check "without bubblewrap the usual shell starts" "$(NO_BWRAP=1 run "$start")" "usual shell"
+state_dir="$box/state"
+NO_BWRAP=1 XDG_STATE_HOME="$state_dir" run "$start" >/dev/null
+check "oneplus-start logs to XDG_STATE_HOME/mizu/oneplus-start.log" "$([[ -s "$state_dir/mizu/oneplus-start.log" ]] && echo yes || echo no)" "yes"
 desktop="$root/scripts/session/niri-oneplus.desktop"
 installer="$root/scripts/session/install-session.sh"
 check "desktop entry avoids TryExec under /home" "$(grep -c '^TryExec=/home/' "$desktop" || true)" 0

@@ -17,6 +17,7 @@ fail() {
 }
 
 APP_SCOPE_CGROUP='0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-niri-shell\x2dstart-1234.scope'
+ONEPLUS_APP_SCOPE_CGROUP='0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-niri-oneplus\x2dstart-5678.scope'
 SESSION_CGROUP='0::/user.slice/user-1000.slice/user@1000.service/session.slice/mizu-shell-9.scope'
 DISCORD_CGROUP='0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-niri-discord-99.scope'
 
@@ -88,6 +89,15 @@ expected_call() {
 
 t_moves_out_of_app_scope() {
   run_shell_start "$APP_SCOPE_CGROUP"
+  [[ "$CODE" -eq 0 ]] || fail "exit $CODE, expected 0"
+  [[ "$(wc -l <"$CALLS")" -eq 1 ]] || fail "expected one busctl call, got: $(cat "$CALLS")"
+  [[ "$(cat "$CALLS")" == "$(expected_call "$QS_PPID")" ]] || fail "busctl call was: $(cat "$CALLS")"
+  [[ "$QS_MOVED" == yes ]] || fail "the move must happen before the shell starts"
+  [[ "$QS_CGROUP" == "$SESSION_CGROUP" ]] || fail "the shell started in: $QS_CGROUP"
+}
+
+t_moves_out_of_oneplus_app_scope() {
+  run_shell_start "$ONEPLUS_APP_SCOPE_CGROUP"
   [[ "$CODE" -eq 0 ]] || fail "exit $CODE, expected 0"
   [[ "$(wc -l <"$CALLS")" -eq 1 ]] || fail "expected one busctl call, got: $(cat "$CALLS")"
   [[ "$(cat "$CALLS")" == "$(expected_call "$QS_PPID")" ]] || fail "busctl call was: $(cat "$CALLS")"
