@@ -839,15 +839,10 @@ PanelWindow {
                         win.place()
                 }
 
-                // The housing: the same navy outline / pale ring / surface fill /
-                // hard shadow as the bar, the dock, the To-Do card and the clock.
-                Pill {
+                // ColorOS 17 frosted glass housing.
+                WidgetGlassCard {
                     anchors.fill: parent
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
-                    ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    cornerRadius: 26
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag

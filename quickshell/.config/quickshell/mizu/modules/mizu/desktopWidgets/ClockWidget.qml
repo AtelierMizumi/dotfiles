@@ -750,16 +750,11 @@ PanelWindow {
                 }
             }
 
-            // The housing: the same outline / ring / translucent fill / hard shadow as the other cards. Only the
-            // card design has it; the other one is just the time.
-            Pill {
+            // ColorOS 17 frosted glass housing (only shown on the card design).
+            WidgetGlassCard {
                 anchors.fill: parent
                 visible: card.housed
-                cornerRadius: mt.radiusOuter
-                ringWidth: mt.borderWidth + mt.outerRingWidth
-                ringColorTop: mt.pSurfaceRing
-                ringColorBottom: ringColorTop
-                fillColor: mt.pSurface
+                cornerRadius: 26
             }
 
             // Left button: drag the card while the desktop is unlocked (EditMode.desktopDragAllowed).

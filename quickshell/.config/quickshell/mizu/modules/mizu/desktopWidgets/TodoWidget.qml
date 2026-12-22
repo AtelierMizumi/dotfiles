@@ -305,14 +305,10 @@ PanelWindow {
                 }
             }
 
-            // The housing: the same outline / pale ring / fill / hard shadow as the bar.
-            Pill {
+            // ColorOS 17 frosted glass housing.
+            WidgetGlassCard {
                 anchors.fill: parent
-                cornerRadius: mt.radiusOuter
-                ringWidth: mt.borderWidth + mt.outerRingWidth
-                ringColorTop: mt.pSurfaceRing
-                ringColorBottom: ringColorTop
-                fillColor: mt.pSurface
+                cornerRadius: 26
             }
 
             // Left button: drag the card while the desktop is unlocked (EditMode.desktopDragAllowed). Sits under
