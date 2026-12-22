@@ -64,14 +64,14 @@ Item {
                 fill: 0
                 weight: 500
                 size: root.compact ? 16 : 24
-                color: root.primary ? mt.colBorder : mt.ink
+                color: root.primary ? mt.inkOn([root.toneTop, root.toneBottom]) : mt.ink
             }
 
             Text {
                 visible: root.label !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.label
-                color: root.primary ? mt.colBorder : mt.ink
+                color: root.primary ? mt.inkOn([root.toneTop, root.toneBottom]) : mt.ink
                 font.family: mt.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.ExtraBold

@@ -70,7 +70,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: modelData.label
-                color: index === root.index ? mt.colBorder : mt.inkSub
+                color: index === root.index ? mt.litInk : mt.inkSub
                 font.family: mt.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.ExtraBold

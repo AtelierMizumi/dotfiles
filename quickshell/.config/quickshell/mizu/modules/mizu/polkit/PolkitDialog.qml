@@ -117,7 +117,7 @@ Pill {
             Text {
                 anchors.centerIn: parent
                 text: btn.text
-                color: btn.primary ? mt.colBorder : mt.ink
+                color: btn.primary ? mt.litInk : mt.ink
                 font.family: mt.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.ExtraBold
@@ -155,7 +155,7 @@ Pill {
                 antialiasing: true
 
                 MaterialIcon {
-                    color: mt.colBorder
+                    color: mt.litInk
                     anchors.centerIn: parent
                     size: 26
                     name: "lock"
@@ -232,7 +232,7 @@ Pill {
                 passwordCharacter: "●"
                 color: mt.ink
                 selectionColor: mt.accentCyan
-                selectedTextColor: mt.colBorder
+                selectedTextColor: mt.litInk
                 font.family: mt.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
@@ -259,7 +259,7 @@ Pill {
                 spacing: 8
 
                 MaterialIcon {
-                    color: mt.colBorder
+                    color: mt.inkOn(mt.attributeColors[1])
                     anchors.verticalCenter: parent.verticalCenter
                     size: 18
                     name: "error"
@@ -268,7 +268,7 @@ Pill {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Sorry, that didn't work. Try again."
-                    color: mt.colBorder
+                    color: mt.inkOn(mt.attributeColors[1])
                     font.family: mt.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.ExtraBold

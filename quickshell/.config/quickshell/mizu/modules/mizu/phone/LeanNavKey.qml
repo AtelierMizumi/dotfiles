@@ -45,7 +45,7 @@ Item {
         flatShadow: mt.quickFlat
         ringExtra: 5
 
-        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
 
         Row {
             id: row

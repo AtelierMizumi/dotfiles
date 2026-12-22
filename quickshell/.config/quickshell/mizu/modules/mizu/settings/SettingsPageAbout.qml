@@ -50,7 +50,7 @@ SettingsPage {
                         name: "water_drop"
                         weight: mt.settingsIconWeight
                         fill: mt.iconFill
-                        color: mt.colBorder
+                        color: mt.litInk
                     }
                 }
             }

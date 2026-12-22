@@ -97,8 +97,9 @@ Item {
 
     // Text / glyph colour: the mode's ink when OFF, the fixed dark ink when
     // the tile is lit (the accent gradient behind it is bright in both modes).
-    readonly property color inkNow: Qt.tint(mt.classicFor(root) ? mt.pInk : mt.ink, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
-    readonly property color inkSubNow: Qt.rgba(inkNow.r, inkNow.g, inkNow.b, 0.667)
+    readonly property color inkNow: Qt.tint(mt.classicFor(root) ? mt.pInk : mt.ink, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
+    readonly property color inkSubNow: Qt.rgba(inkNow.r, inkNow.g, inkNow.b,
+        0.667 + (mt.litInkSoft(0.667).a - 0.667) * litP)
 
     // 0 = OFF look, 1 = ON look; glides between them — the
     // fill/outline/shadow all read litP.

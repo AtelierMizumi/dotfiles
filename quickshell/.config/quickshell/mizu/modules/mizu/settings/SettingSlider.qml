@@ -103,7 +103,7 @@ Item {
                 id: valueLabel
                 anchors.centerIn: parent
                 text: root.valueText
-                color: root.dragging ? mt.colBorder : mt.pInk
+                color: root.dragging ? mt.litInk : mt.pInk
                 font.family: mt.fontFamily
                 font.pixelSize: 16
                 font.weight: Font.ExtraBold

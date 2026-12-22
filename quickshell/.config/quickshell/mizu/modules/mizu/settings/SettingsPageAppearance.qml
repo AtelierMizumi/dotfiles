@@ -383,13 +383,13 @@ SettingsPage {
                         size: 22
                         name: cell.modelData.icon
                         weight: mt.settingsIconWeight
-                        color: cell.index === seg.index ? mt.colBorder : mt.pInkSub
+                        color: cell.index === seg.index ? mt.litInk : mt.pInkSub
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cell.modelData.label
-                        color: cell.index === seg.index ? mt.colBorder : mt.pInkSub
+                        color: cell.index === seg.index ? mt.litInk : mt.pInkSub
                         font.family: mt.fontFamily
                         font.pixelSize: 18
                         font.weight: Font.ExtraBold
@@ -795,7 +795,7 @@ SettingsPage {
                         size: 28
                         name: "check"
                         weight: mt.settingsIconWeight
-                        color: mt.colBorder
+                        color: mt.inkOn(dot.modelData)
                     }
 
                     MouseArea {

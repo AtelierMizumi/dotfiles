@@ -56,7 +56,7 @@ Item {
         shadowBaseX: 6
         shadowBaseY: 5
 
-        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
 
         // the big number
         Text {
@@ -92,7 +92,7 @@ Item {
             weight: mt.settingsIconWeight
             // Outline like every other icon (Theme.iconFill); this one used to
             // be forced solid, which filled in Bar, Desktop, Hyprland and About.
-            color: mt.colBorder
+            color: mt.inkOn(root.accent)
         }
 
         Rectangle {
@@ -129,7 +129,7 @@ Item {
             width: key.capW - 84
             elide: Text.ElideRight
             text: root.subtitle
-            color: key.litP > 0.5 ? Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.78) : mt.pInkSub
+            color: key.litP > 0.5 ? mt.litInkSoft(0.78) : mt.pInkSub
             font.family: mt.fontFamily
             font.pixelSize: 19
             font.weight: Font.DemiBold

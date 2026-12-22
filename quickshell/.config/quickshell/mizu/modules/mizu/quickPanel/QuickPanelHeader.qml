@@ -306,7 +306,7 @@ Item {
                     name: avatarRemove.armed ? "delete" : "close"
                     size: 16
                     fill: 1
-                    color: avatarRemove.armed ? header.mt.colBorder : "white"
+                    color: avatarRemove.armed ? header.mt.litInk : "white"
                 }
 
                 Text {
@@ -314,7 +314,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: avatarRemove.armed
                     text: "Remove?"
-                    color: header.mt.colBorder
+                    color: header.mt.litInk
                     font.family: header.mt.fontFamily
                     font.pixelSize: 16 - 3
                     font.weight: Font.ExtraBold

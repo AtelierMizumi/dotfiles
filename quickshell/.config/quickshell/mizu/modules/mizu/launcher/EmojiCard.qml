@@ -31,7 +31,7 @@ PhoneCard {
     signal picked(string emoji, bool typeIt)
 
     readonly property bool searching: arg.trim() !== ""
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: mt.litInk
 
     // -1 = Recent, 0.. = Emoji.groups
     property int tab: recent.length > 0 ? -1 : 0
@@ -374,7 +374,7 @@ PhoneCard {
             icon: "keyboard"
             iconSize: 26
             fill: ScrapbookTheme.tapePink
-            ink: root.darkInk
+            ink: mt.inkOn(ScrapbookTheme.tapePink)
             enabled: root.currentItem !== null
             onClicked: root.activate(true)
         }

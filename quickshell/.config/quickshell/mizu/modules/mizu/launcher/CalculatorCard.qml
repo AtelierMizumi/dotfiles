@@ -60,7 +60,7 @@ PhoneCard {
     readonly property color fnFill: mt.pSurfaceHover
     readonly property color opFill: mt.accentCyan
     readonly property color clearFill: ScrapbookTheme.tapePink
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: mt.litInk
 
     Gradient {
         id: equalsGradient
@@ -247,7 +247,7 @@ PhoneCard {
                 : kind === "fn" ? root.fnFill
                 : mt.pSurface
             fillGradient: kind === "go" ? equalsGradient : null
-            ink: kind === "op" || kind === "clear" || kind === "go" ? root.darkInk : mt.pInk
+            ink: kind === "clear" ? mt.inkOn(root.clearFill) : (kind === "op" || kind === "go" ? root.darkInk : mt.pInk)
 
             onClicked: {
                 switch (modelData.act) {

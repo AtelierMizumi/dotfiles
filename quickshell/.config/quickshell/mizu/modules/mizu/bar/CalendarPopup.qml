@@ -296,12 +296,12 @@ PopupFrame {
                         fill: 0
                         size: 14
                         weight: 700
-                        color: mt.colBorder
+                        color: mt.litInk
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "TODAY"
-                        color: mt.colBorder
+                        color: mt.litInk
                         font.family: mt.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
@@ -356,7 +356,7 @@ PopupFrame {
                 width: plate.width - 108 - 12
                 elide: Text.ElideRight
                 text: root.readout[0]
-                color: mt.colBorder
+                color: mt.litInk
                 font.family: mt.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.ExtraBold
@@ -369,7 +369,7 @@ PopupFrame {
                 width: plate.width - 108 - 12
                 elide: Text.ElideRight
                 text: root.readout[1]
-                color: mt.colBorder
+                color: mt.litInk
                 opacity: 0.8
                 font.family: mt.fontFamily
                 font.pixelSize: 11
@@ -458,7 +458,7 @@ PopupFrame {
                     Text {
                         anchors.centerIn: parent
                         text: parent.modelData
-                        color: parent.isTodayCol ? mt.colBorder
+                        color: parent.isTodayCol ? mt.litInk
                              : (parent.weekend ? root.weekendInk
                                                : Qt.rgba(mt.ink.r, mt.ink.g, mt.ink.b, 0.9))
                         font.family: mt.fontFamily
@@ -623,7 +623,7 @@ PopupFrame {
                                 font.styleName: mt.fontStyleBold
                                 color: {
                                     if (dayCell.modelData.isToday)
-                                        return mt.colBorder
+                                        return mt.litInk
                                     if (!dayCell.modelData.inMonth)
                                         return Qt.rgba(mt.ink.r, mt.ink.g, mt.ink.b, 0.4)
                                     if (dayCell.modelData.isWeekend)

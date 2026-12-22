@@ -153,7 +153,7 @@ Item {
             x: 40 + 28 + 14
             anchors.verticalCenter: parent.verticalCenter
             text: root.title
-            color: mt.colBorder
+            color: mt.inkOn(root.accent)
             font.family: mt.fontFamily
             font.pixelSize: 21
             font.weight: Font.ExtraBold

@@ -40,7 +40,7 @@ PhoneCard {
     readonly property var eng: engines[engine]
     readonly property var accents: [mt.warning, mt.accentCyan, mt.danger, mt.colBorder, mt.accentMint, mt.surfaceTint]
     readonly property color accent: accents[engine % accents.length]
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: mt.litInk
 
     // ===== the room =====
     readonly property real addrH: 64

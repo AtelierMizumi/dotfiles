@@ -75,7 +75,7 @@ Item {
         pressed: (area.pressed && root.clickable) || root.keyPulse
         flatShadow: mt.quickFlat
 
-        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
         readonly property real badgeX: 48
 
         // the diamond badge
@@ -125,7 +125,7 @@ Item {
                 elide: Text.ElideRight
                 visible: root.subtitle !== ""
                 text: root.subtitle
-                color: key.litP > 0.5 ? Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.78) : mt.pInkSub
+                color: key.litP > 0.5 ? mt.litInkSoft(0.78) : mt.pInkSub
                 font.family: mt.fontFamily
                 font.pixelSize: 15
                 font.weight: Font.DemiBold

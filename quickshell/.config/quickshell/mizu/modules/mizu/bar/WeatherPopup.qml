@@ -211,7 +211,7 @@ PopupFrame {
                     y: 11
                     width: 170
                     text: condLabel.toUpperCase()
-                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
+                    color: mt.litInkSoft(0.82)
                     font.pixelSize: 11
                     font.letterSpacing: 1.4
 
@@ -250,11 +250,11 @@ PopupFrame {
 
                     Row {
                         spacing: 0
-                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 14; weight: 700; color: mt.colBorder; fill: 0 }
+                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 14; weight: 700; color: mt.litInk; fill: 0 }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.today ? root.today.high : ""
-                            color: mt.colBorder
+                            color: mt.litInk
                             font.family: mt.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.ExtraBold
@@ -263,11 +263,11 @@ PopupFrame {
                     }
                     Row {
                         spacing: 0
-                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 14; weight: 700; color: mt.colBorder; fill: 0 }
+                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 14; weight: 700; color: mt.litInk; fill: 0 }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.today ? root.today.low : ""
-                            color: mt.colBorder
+                            color: mt.litInk
                             opacity: 0.8
                             font.family: mt.fontFamily
                             font.pixelSize: 13
@@ -1000,7 +1000,7 @@ PopupFrame {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             text: dayRow.modelData.label + (!dayRow.isToday && dayRow.modelData.date ? " " + dayRow.modelData.date : "")
-                            color: dayRow.isToday ? mt.colBorder : mt.chipInk
+                            color: dayRow.isToday ? mt.litInk : mt.chipInk
                             font.family: mt.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.ExtraBold

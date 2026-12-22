@@ -138,8 +138,11 @@ PopupFrame {
         GradientStop { position: 1.0; color: mt.accentCyan }
     }
 
-    // The ink on the plate: dark, except on the red MISS plate.
-    readonly property color plateInk: root.tierIdx === 5 ? mt.textWhite : mt.colBorder
+    // The plate wears the colour of the judgement (the accent gradient for PERFECT), so the level reads before the
+    // number; the ink is whatever reads on it.
+    readonly property color plateTop: root.tierIdx === 1 ? mt.accentMint : Qt.lighter(root.tierFill[root.tierIdx], 1.16)
+    readonly property color plateBottom: root.tierIdx === 1 ? mt.accentCyan : root.tierFill[root.tierIdx]
+    readonly property color plateInk: mt.inkOn([root.plateTop, root.plateBottom])
 
     Column {
         id: stack
@@ -153,10 +156,8 @@ PopupFrame {
             id: plate
             width: root.innerW
             height: 106
-            // The plate wears the colour of the judgement (the accent
-            // gradient for PERFECT), so the level reads before the number.
-            colorTop: root.tierIdx === 1 ? mt.accentMint : Qt.lighter(root.tierFill[root.tierIdx], 1.16)
-            colorBottom: root.tierIdx === 1 ? mt.accentCyan : root.tierFill[root.tierIdx]
+            colorTop: root.plateTop
+            colorBottom: root.plateBottom
             Behavior on colorTop { ColorAnimation { duration: 160 } }
             Behavior on colorBottom { ColorAnimation { duration: 160 } }
 
@@ -509,7 +510,7 @@ PopupFrame {
                     Text {
                         anchors.centerIn: parent
                         text: ((root.minutes % 60) < 10 ? "0" : "") + (root.minutes % 60)
-                        color: mt.colBorder
+                        color: mt.litInk
                         font.family: mt.fontFamily
                         font.pixelSize: 24
                         font.weight: Font.ExtraBold
@@ -705,12 +706,12 @@ PopupFrame {
                             fill: 0
                             size: 20
                             weight: 600
-                            color: modeKey.active ? mt.colBorder : mt.ink
+                            color: modeKey.active ? mt.litInk : mt.ink
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modeKey.modelData.label
-                            color: modeKey.active ? mt.colBorder : mt.ink
+                            color: modeKey.active ? mt.litInk : mt.ink
                             font.family: mt.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.ExtraBold

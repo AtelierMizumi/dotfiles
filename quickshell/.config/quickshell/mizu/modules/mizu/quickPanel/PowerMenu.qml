@@ -308,7 +308,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "!"
-                            color: mt.colBorder
+                            color: mt.inkOn(mt.warning)
                             font.family: mt.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.Black
@@ -334,7 +334,7 @@ Item {
                             anchors.centerIn: parent
                             text: (item.index === 0 ? "Shut down" : "Reboot") + " will cut it off: "
                                   + PowerBusyService.note
-                            color: mt.colBorder
+                            color: mt.inkOn(mt.warning)
                             font.family: mt.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.ExtraBold

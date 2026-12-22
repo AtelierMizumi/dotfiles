@@ -390,7 +390,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "Connect"
-                            color: connectArea.containsMouse ? mt.colBorder : mt.pInk
+                            color: connectArea.containsMouse ? mt.litInk : mt.pInk
                             font.family: mt.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold

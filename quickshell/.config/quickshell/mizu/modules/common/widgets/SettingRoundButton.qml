@@ -33,7 +33,7 @@ Item {
         }
     }
 
-    readonly property color inkNow: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+    readonly property color inkNow: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
 
     // The side of the square that, turned 45 degrees, is `size` across.
     readonly property real side: size * 0.7

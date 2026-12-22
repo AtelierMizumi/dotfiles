@@ -78,9 +78,9 @@ PopupFrame {
         return tier <= 1 ? mt.accentCyan : root.tierFill[tier]
     }
 
-    // The ink on a plate: dark, except on the red MAXED plate.
+    // The ink on a plate: whatever reads on this tier's colours.
     function plateInkFor(tier) {
-        return tier === 4 ? mt.textWhite : mt.colBorder
+        return mt.inkOn([root.plateTop(tier), root.plateBottom(tier)])
     }
 
     // ===== the open choreography =====
@@ -206,7 +206,7 @@ PopupFrame {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -2
                         text: root.memUsedLabel
-                        color: mt.colBorder
+                        color: mt.litInk
                         font.family: mt.fontFamily
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold

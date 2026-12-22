@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "functions/InkMath.js" as InkMath
 
 // One whole theme: every color, size and font the shell draws with.
 //
@@ -18,12 +19,29 @@ QtObject {
     readonly property bool mono: false
 
     // ===== Roles (all from Tokens) =====
-    readonly property color colBorder: Tokens.outline        // strong outline, shadows, dark text on accent fills
+    readonly property color colBorder: Tokens.outline        // strong outline and shadows; NOT text on a fill (see litInk)
     readonly property color colBg: Tokens.surface
     readonly property color accentCyan: Tokens.accent        // first stop of every lit gradient
     readonly property color accentMint: Tokens.accent2       // second stop
     readonly property color textWhite: Tokens.accentInk       // text and icons on accent fills
     readonly property color accentInk: Tokens.accentInk      // text on the bar's accent pills: 4.5:1 against the accent
+    // Text and icons on a lit fill. The outline colour is kept where it reads (nearly every dark palette), else the
+    // palette's accent ink, else white or black. Light palettes darken their accents, so the outline sank into them.
+    readonly property color litInk: inkOn([accentCyan, accentMint])   // on the accent gradient, or either end of it
+    function inkOn(fill) {                                            // on any other fill: a color, or a gradient's stops
+        return InkMath.inkOn(fillColors(fill), [colBorder, accentInk, Qt.color("white"), Qt.color("black")])
+    }
+    // The same inks, quieter (a subtitle): see-through by `alpha`, or less when that would be too faint.
+    function litInkSoft(alpha) {
+        return inkOnSoft([accentCyan, accentMint], alpha)
+    }
+    function inkOnSoft(fill, alpha) {
+        const c = inkOn(fill)
+        return Qt.rgba(c.r, c.g, c.b, InkMath.softAlpha(c, fillColors(fill), alpha))
+    }
+    function fillColors(fill) {   // attributeColors are "#rrggbb" strings
+        return (Array.isArray(fill) ? fill : [fill]).map(c => Qt.color(c))
+    }
     readonly property color onPicture: Qt.rgba(1, 1, 1, 1)   // text drawn straight over the wallpaper picture (with a dark edge)
 
     readonly property color surface: Tokens.surface

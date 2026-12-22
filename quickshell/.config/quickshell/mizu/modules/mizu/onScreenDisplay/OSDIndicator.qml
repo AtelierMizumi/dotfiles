@@ -63,8 +63,12 @@ Pill {
     // What the gauge draws: 0..100.
     readonly property real shown: Math.max(0, Math.min(100, root.value))
 
-    // The ink on the plate: dark, like every plate's icon and name.
-    readonly property color plateInk: mt.colBorder
+    // The plate's colours in this state, and the ink that reads on them.
+    readonly property color plateTop: root.showsMuted ? Qt.lighter(root.mutedColor, 1.16)
+        : (root.over ? Qt.lighter(root.overColor, 1.16) : mt.accentMint)
+    readonly property color plateBottom: root.showsMuted ? root.mutedColor
+        : (root.over ? root.overColor : mt.accentCyan)
+    readonly property color plateInk: mt.inkOn([root.plateTop, root.plateBottom])
 
     readonly property color mutedColor: mt.accentCyan
     readonly property color overColor: mt.danger
@@ -142,10 +146,8 @@ Pill {
         height: root.plateFace + mt.shadowOffset
         pressed: root.pulse
 
-        colorTop: root.showsMuted ? Qt.lighter(root.mutedColor, 1.16)
-            : (root.over ? Qt.lighter(root.overColor, 1.16) : mt.accentMint)
-        colorBottom: root.showsMuted ? root.mutedColor
-            : (root.over ? root.overColor : mt.accentCyan)
+        colorTop: root.plateTop
+        colorBottom: root.plateBottom
         Behavior on colorTop { ColorAnimation { duration: 160 } }
         Behavior on colorBottom { ColorAnimation { duration: 160 } }
 

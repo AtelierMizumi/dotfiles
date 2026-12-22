@@ -194,7 +194,7 @@ SettingsPage {
                             elide: Text.ElideRight
                             width: parent.width - 8
                             horizontalAlignment: Text.AlignHCenter
-                            color: badge.modelData.is_active ? mt.colBorder : mt.pInk
+                            color: badge.modelData.is_active ? mt.litInk : mt.pInk
                             font.family: mt.fontFamily
                             font.pixelSize: 19
                             font.weight: Font.ExtraBold
@@ -208,7 +208,7 @@ SettingsPage {
                             width: 8
                             height: 8
                             radius: 4
-                            color: badge.modelData.is_active ? mt.colBorder : mt.accentMint
+                            color: badge.modelData.is_active ? mt.litInk : mt.accentMint
                             antialiasing: true
                         }
                     }

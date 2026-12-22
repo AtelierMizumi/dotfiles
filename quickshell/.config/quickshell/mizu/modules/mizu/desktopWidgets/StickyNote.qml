@@ -70,7 +70,7 @@ Item {
         }
     }
     readonly property color paper: root.paperOf(note.tint)
-    readonly property color ink: mt.colBorder
+    readonly property color ink: mt.inkOn(note.paper)
 
     property bool moving: false
     property bool resizing: false
@@ -432,7 +432,7 @@ Item {
                     selectByMouse: true
                     color: note.ink
                     selectionColor: mt.accentCyan
-                    selectedTextColor: mt.colBorder
+                    selectedTextColor: mt.litInk
                     font.family: mt.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.DemiBold

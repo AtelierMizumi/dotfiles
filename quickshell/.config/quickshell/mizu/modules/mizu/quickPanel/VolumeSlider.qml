@@ -84,8 +84,9 @@ Item {
     // so it always wears the mode ink (it was going navy on the dark surface).
     readonly property color inkNow: root.simple
         ? mt.pInk
-        : Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
-    readonly property color inkSubNow: Qt.rgba(inkNow.r, inkNow.g, inkNow.b, 0.667)
+        : Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
+    readonly property color inkSubNow: Qt.rgba(inkNow.r, inkNow.g, inkNow.b,
+        root.simple ? 0.667 : 0.667 + (mt.litInkSoft(0.667).a - 0.667) * litP)
     Behavior on litP {
         NumberAnimation {
             duration: 170

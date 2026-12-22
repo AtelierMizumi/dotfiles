@@ -269,7 +269,7 @@ PanelWindow {
     // Weekends, late deadlines and near ones.
     readonly property color weekendInk: mt.danger
     readonly property color alertInk: win.weekendInk
-    readonly property color alertText: mt.dark ? mt.colBorder : "white"
+    readonly property color alertText: mt.inkOn(mt.danger)
     readonly property color soonInk: mt.warning
 
     function attr(i) {

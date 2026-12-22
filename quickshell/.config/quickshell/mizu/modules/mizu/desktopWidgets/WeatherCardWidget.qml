@@ -567,7 +567,7 @@ PanelWindow {
                                     y: 9
                                     width: 188
                                     text: win.readout !== "" ? win.readout : condLabel.toUpperCase()
-                                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
+                                    color: mt.litInkSoft(0.82)
                                     font.pixelSize: 10
                                     font.letterSpacing: win.readout !== "" ? 0.3 : 1.3
 
@@ -605,7 +605,7 @@ PanelWindow {
 
                                     Row {
                                         spacing: 0
-                                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 13; weight: 700; color: mt.colBorder; fill: 0 }
+                                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 13; weight: 700; color: mt.litInk; fill: 0 }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: win.today ? win.today.high : ""
@@ -618,7 +618,7 @@ PanelWindow {
                                     }
                                     Row {
                                         spacing: 0
-                                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 13; weight: 700; color: mt.colBorder; fill: 0 }
+                                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 13; weight: 700; color: mt.litInk; fill: 0 }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: win.today ? win.today.low : ""
@@ -1400,7 +1400,7 @@ PanelWindow {
                                 y: 9
                                 width: 176
                                 text: condLabel.toUpperCase()
-                                color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
+                                color: mt.litInkSoft(0.82)
                                 font.pixelSize: 10
                                 font.letterSpacing: 1.3
 
@@ -1506,7 +1506,7 @@ PanelWindow {
 
                                 Row {
                                     spacing: 0
-                                    MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 14; weight: 700; color: mt.colBorder; fill: 0 }
+                                    MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_upward"; size: 14; weight: 700; color: mt.litInk; fill: 0 }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: win.today ? win.today.high : ""
@@ -1519,7 +1519,7 @@ PanelWindow {
                                 }
                                 Row {
                                     spacing: 0
-                                    MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 14; weight: 700; color: mt.colBorder; fill: 0 }
+                                    MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_downward"; size: 14; weight: 700; color: mt.litInk; fill: 0 }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: win.today ? win.today.low : ""

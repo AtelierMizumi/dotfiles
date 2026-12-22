@@ -121,6 +121,7 @@ Item {
         y: 12
         width: 340
         elide: Text.ElideRight
+        textFormat: Text.PlainText
         text: alertCard.e !== null ? alertCard.e.app : ""
         color: alertCard.mt.pInkSub
         font.family: alertCard.mt.fontFamily
@@ -145,6 +146,7 @@ Item {
         y: 31
         width: 434
         elide: Text.ElideRight
+        textFormat: Text.PlainText
         text: alertCard.e !== null ? alertCard.e.title : ""
         color: alertCard.mt.pInk
         font.family: alertCard.mt.fontFamily
@@ -158,6 +160,7 @@ Item {
         y: 61
         width: 434
         visible: text !== ""
+        textFormat: Text.PlainText
         text: alertCard.e !== null ? alertCard.e.body : ""
         wrapMode: Text.Wrap
         maximumLineCount: 2

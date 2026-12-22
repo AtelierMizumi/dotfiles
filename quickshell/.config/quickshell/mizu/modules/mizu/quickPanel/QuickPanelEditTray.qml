@@ -108,7 +108,7 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: chip.modelData
-                        color: chip.current ? editTray.mt.colBorder : editTray.mt.pInk
+                        color: chip.current ? editTray.mt.litInk : editTray.mt.pInk
                         font.family: editTray.mt.fontFamily
                         font.pixelSize: 18
                         font.weight: Font.ExtraBold

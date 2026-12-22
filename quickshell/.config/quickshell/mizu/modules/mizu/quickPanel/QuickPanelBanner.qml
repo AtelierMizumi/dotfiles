@@ -260,7 +260,7 @@ Item {
                 name: bannerRemove.armed ? "delete" : "close"
                 size: 18
                 fill: 1
-                color: bannerRemove.armed ? banner.mt.colBorder : "white"
+                color: bannerRemove.armed ? banner.mt.litInk : "white"
             }
 
             Text {
@@ -268,7 +268,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bannerRemove.armed
                 text: "Remove?"
-                color: banner.mt.colBorder
+                color: banner.mt.litInk
                 font.family: banner.mt.fontFamily
                 font.pixelSize: 18 - 3
                 font.weight: Font.ExtraBold

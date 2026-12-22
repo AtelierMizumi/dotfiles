@@ -95,7 +95,7 @@ PhoneCard {
             copyRequested(e)
     }
 
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: mt.litInk
 
     // ===== the room =====
     readonly property real headH: 44
@@ -213,7 +213,7 @@ PhoneCard {
                         name: row.modelData.image ? "image" : "notes"
                         size: 22
                         weight: 600
-                        color: row.sel ? root.darkInk : mt.pInkSub
+                        color: row.sel ? mt.inkOn(Qt.tint(mt.accentMint, glyphDisc.color)) : mt.pInkSub
                     }
                 }
 
@@ -429,7 +429,7 @@ PhoneCard {
                 icon: "delete"
                 iconSize: 26
                 fill: ScrapbookTheme.tapePink
-                ink: root.darkInk
+                ink: mt.inkOn(ScrapbookTheme.tapePink)
                 enabled: root.currentEntry !== null
                 onClicked: root.deleteRequested(root.currentEntry)
             }

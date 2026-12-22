@@ -796,7 +796,7 @@ PanelWindow {
                                 selectByMouse: true
                                 color: mt.pInk
                                 selectionColor: mt.accentCyan
-                                selectedTextColor: mt.colBorder
+                                selectedTextColor: mt.litInk
                                 font.family: mt.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
@@ -1043,7 +1043,7 @@ PanelWindow {
                         selectByMouse: true
                         color: mt.pInk
                         selectionColor: mt.accentCyan
-                        selectedTextColor: mt.colBorder
+                        selectedTextColor: mt.litInk
                         font.family: mt.fontFamily
                         font.pixelSize: 14
                         font.weight: Font.DemiBold

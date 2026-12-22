@@ -37,7 +37,7 @@ Item {
 
     // The widget's alert colours (a late or near deadline), so there is one source.
     property color alertInk: mt.danger
-    property color alertText: mt.dark ? mt.colBorder : "white"
+    property color alertText: mt.inkOn(ec.alertInk)
     property color soonInk: mt.warning
 
     signal toggled()
@@ -69,7 +69,7 @@ Item {
     readonly property color chipFill: ec.hot ? ec.alertInk
         : (ec.st === "soon" ? ec.soonInk : (ec.done ? mt.pSurfaceHover : ec.accentWash))
     readonly property color chipInk: ec.hot ? ec.alertText
-        : (ec.st === "soon" ? mt.colBorder : (ec.done ? mt.pInkSub : mt.pInk))
+        : (ec.st === "soon" ? mt.inkOn(ec.soonInk) : (ec.done ? mt.pInkSub : mt.pInk))
 
     readonly property string weekdayText: ec.pdate
         ? CM.weekdayShort(new Date(ec.pdate.y, ec.pdate.m, ec.pdate.d).getDay()) : ""

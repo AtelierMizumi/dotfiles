@@ -383,7 +383,7 @@ Item {
                     Text {
                         id: titleText
                         text: face.shownInfo.title
-                        color: mt.colBorder
+                        color: mt.litInk
                         font.family: mt.fontFamily
                         // The lit band inside the plate is 48 px tall (66 - 2 * (4 + 5));
                         // 26 + 15 = 41 px of text leaves it centred with ~3 px each side
@@ -398,7 +398,7 @@ Item {
                     Text {
                         id: subText
                         text: face.shownInfo.headerSub !== undefined ? face.shownInfo.headerSub : face.shownInfo.sub
-                        color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.78)
+                        color: mt.litInkSoft(0.78)
                         font.family: mt.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold

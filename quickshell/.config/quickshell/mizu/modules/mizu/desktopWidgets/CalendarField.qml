@@ -65,7 +65,7 @@ Rectangle {
         selectByMouse: true
         color: mt.pInk
         selectionColor: mt.accentCyan
-        selectedTextColor: mt.colBorder
+        selectedTextColor: mt.litInk
         font.family: mt.fontFamily
         font.pixelSize: 13
         font.weight: Font.DemiBold

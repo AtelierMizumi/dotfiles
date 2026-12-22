@@ -89,7 +89,7 @@ Item {
             text: root.value
             color: mt.pInk
             selectionColor: mt.accentCyan
-            selectedTextColor: mt.colBorder
+            selectedTextColor: mt.litInk
             font.family: mt.fontFamily
             font.pixelSize: 17
             font.weight: Font.DemiBold

@@ -215,6 +215,7 @@ Item {
                 id: appText
                 width: Math.min(implicitWidth, card.cardWidth - 198 - (card.group ? 34 : 0))
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: card.app
                 color: mt.pInkSub
                 font.family: mt.fontFamily
@@ -260,6 +261,7 @@ Item {
             y: 26
             width: card.cardWidth - 100 - (card.group ? 36 : 0)
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: card.title
             color: mt.pInk
             font.family: mt.fontFamily
@@ -273,6 +275,7 @@ Item {
             y: 51
             width: card.cardWidth - 100 - (card.group ? 36 : 0)
             visible: card.body !== ""
+            textFormat: Text.PlainText
             text: card.body
             wrapMode: Text.Wrap
             maximumLineCount: 2

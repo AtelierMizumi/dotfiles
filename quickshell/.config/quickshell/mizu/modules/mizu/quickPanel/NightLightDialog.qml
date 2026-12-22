@@ -127,7 +127,7 @@ Item {
                 id: powerLabel
                 anchors.centerIn: parent
                 text: root.nightOn ? "ON" : "OFF"
-                color: root.nightOn ? mt.colBorder : mt.pInk
+                color: root.nightOn ? mt.litInk : mt.pInk
                 font.family: mt.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.ExtraBold

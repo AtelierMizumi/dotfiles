@@ -236,7 +236,7 @@ Scope {
                                     anchors.centerIn: parent
                                     size: 20
                                     name: root.failed ? "error" : "check"
-                                    color: root.failed ? mt.textWhite : Theme.colBorder
+                                    color: root.failed ? Theme.inkOn(card.errorRed) : Theme.litInk
                                 }
                             }
 
@@ -366,7 +366,7 @@ Scope {
                                     id: copyLabel
                                     anchors.centerIn: parent
                                     text: root.copied ? "Copied" : "Copy error"
-                                    color: root.copied ? Theme.colBorder : Theme.ink
+                                    color: root.copied ? Theme.litInk : Theme.ink
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold

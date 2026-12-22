@@ -226,7 +226,7 @@ Item {
                     shadowBaseX: 6
                     shadowBaseY: 5
 
-                    readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+                    readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
 
                     // the big faint number
                     Text {
@@ -260,7 +260,7 @@ Item {
                         size: 38
                         name: tile.modelData.icon
                         weight: mt.settingsIconWeight
-                        color: mt.colBorder
+                        color: mt.inkOn(tile.accent)
                     }
 
                     Text {
@@ -282,7 +282,7 @@ Item {
                         width: key.capW - 146 - 60
                         elide: Text.ElideRight
                         text: !tile.usable ? "Connect a second screen first" : tile.modelData.subtitle
-                        color: key.litP > 0.5 ? Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.78) : mt.pInkSub
+                        color: key.litP > 0.5 ? mt.litInkSoft(0.78) : mt.pInkSub
                         font.family: mt.fontFamily
                         font.pixelSize: 19
                         font.weight: Font.DemiBold
