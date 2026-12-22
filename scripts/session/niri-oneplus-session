@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# The login session "Niri (OnePlus 13)": your niri config as it is, with this checkout's Mizu as the shell. The plain
+# Niri session is not touched. Installed as an entry of the login screen by niri-oneplus.desktop.
+#
+# `niri-oneplus-session --config` only writes and checks the config, and prints its path.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+niri_dir="${XDG_CONFIG_HOME:-$HOME/.config}/niri"
+usual='spawn-at-startup "~/.config/niri/scripts/shell-start"'
+config="$niri_dir/oneplus.kdl"         # beside the real one, so its includes are found
+
+make_config() {
+  grep -qxF -- "$usual" "$niri_dir/config.kdl" || return 1
+  {
+    echo "// Written by $here/niri-oneplus-session at every login: change config.kdl instead."
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      if [[ "$line" == "$usual" ]]; then
+        printf 'spawn-at-startup "%s"\n' "$here/oneplus-start"
+      else
+        printf '%s\n' "$line"
+      fi
+    done <"$niri_dir/config.kdl"
+  } >"$config.new"
+  mv "$config.new" "$config"
+  niri validate -c "$config" >/dev/null 2>&1
+}
+
+if make_config; then
+  export NIRI_CONFIG="$config"         # oneplus-start takes it out of the user manager again
+else
+  echo "niri-oneplus-session: could not adapt config.kdl, starting the plain session" >&2
+fi
+if [[ "${1:-}" == --config ]]; then
+  echo "${NIRI_CONFIG:?}"
+  exit 0
+fi
+exec niri-session

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Starts and supervises this checkout's Mizu inside the "Niri (OnePlus 13)" session, with your own Mizu settings.
+# Only for these processes the installed Mizu's folder shows this checkout's, so the key binds (qs -c mizu ipc ...) work
+# as always. Anything missing: the usual shell starts instead.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)
+usual="${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/shell-start"
+
+# niri has read it; left there, the next plain Niri session would get it too.
+systemctl --user unset-environment NIRI_CONFIG 2>/dev/null || true
+
+shell="$here/quickshell/.config/quickshell/mizu"
+installed=$(readlink -e "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/mizu") || installed=""
+if [[ -n "$installed" && -f "$shell/shell.qml" ]] && bwrap --dev-bind / / true 2>/dev/null; then
+  exec bwrap --dev-bind / / --die-with-parent --bind "$shell" "$installed" "$here/niri/.config/niri/scripts/shell-start"
+fi
+echo "oneplus-start: cannot show $shell, starting the usual shell" >&2
+exec "$usual"
