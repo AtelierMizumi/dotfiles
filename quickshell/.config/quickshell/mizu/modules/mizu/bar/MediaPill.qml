@@ -35,6 +35,7 @@ Pill {
 
     property bool active: false
     property bool playing: false
+    property bool phoneOpen: false
     property string title: ""
     property string artist: ""
     property string artUrl: ""
@@ -322,7 +323,7 @@ Pill {
                 verticalCenter: parent.verticalCenter
             }
             active: root.playing
-            calm: 0.9
+            calm: root.phoneOpen ? 0.2 : 0.9
             columns: 6
             rows: 4
             onColor: root.ink

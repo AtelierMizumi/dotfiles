@@ -116,6 +116,7 @@ Item {
     // Media pill inputs, fed by Bar.qml (via MediaSource.qml).
     property bool mediaActive: false
     property bool mediaPlaying: false
+    property bool phoneOpen: false
     property string mediaTitle: ""
     property string mediaArtist: ""
     property string mediaArtUrl: ""
@@ -710,6 +711,7 @@ Item {
                 vertical: status_Bar.vertical
                 active: status_Bar.mediaActive
                 playing: status_Bar.mediaPlaying
+                phoneOpen: status_Bar.phoneOpen
                 title: status_Bar.mediaTitle
                 artist: status_Bar.mediaArtist
                 artUrl: status_Bar.mediaArtUrl

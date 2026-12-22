@@ -87,6 +87,11 @@ class ColorOSSettingsPrimitivesTest(unittest.TestCase):
             self.assertNotRegex(src, r"border\.width:\s*[3-9]", f"{path.name} still has thick SekaiPop border")
             self.assertNotIn("pLineShadow", src, f"{path.name} still uses pLineShadow")
 
+    def test_control_centre_reads_pinned_toggles_and_renders_bar_dots(self):
+        src = read("modules/mizu/oneplus/OnePlusControl.qml")
+        self.assertIn('SettingsService.get("control.pinned")', src)
+        self.assertIn("BarDots", src)
+
 
 if __name__ == "__main__":
     unittest.main()

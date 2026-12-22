@@ -693,6 +693,7 @@ PanelWindow {
 
                 mediaActive: mediaSource.present
                 mediaPlaying: mediaSource.playing
+                phoneOpen: win.phone ? win.phone.open : false
                 onMediaPlayingChanged: SpectrumService.setPlaying(mediaSource.playing)
                 mediaTitle: mediaSource.title
                 mediaArtist: mediaSource.artist

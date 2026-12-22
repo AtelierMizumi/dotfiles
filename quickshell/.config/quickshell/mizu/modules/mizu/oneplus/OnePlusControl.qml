@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Widgets
 import qs.services
 import qs.modules.common.widgets
+import qs.modules.mizu.bar
 
 // The control centre. A tap switches; a long press or a right click opens the list behind it.
 Item {
@@ -113,6 +114,16 @@ Item {
         }
         OneText { x: 18; y: 18; width: 147; text: media.present ? media.title : OneLook.t("Nothing playing", "Chưa phát gì"); size: 16; strong: true }
         OneText { x: 18; y: 41; width: 147; text: media.artist; size: 13; color: OneLook.inkSoft }
+        BarDots {
+            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 8 }
+            visible: media.present && media.playing
+            active: media.playing && root.phone.open
+            calm: 1.0
+            columns: 12
+            rows: 4
+            onColor: OneLook.ink
+            offColor: Qt.rgba(1, 1, 1, 0.18)
+        }
         Row {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
             opacity: media.present ? 1 : 0.4
@@ -183,4 +194,46 @@ Item {
     Round { x: 119; y: 642; icon: "wallpaper"; label: OneLook.t("Wallpaper", "Hình nền"); onTapped: WallpaperService.next(1) }
     Round { x: 216; y: 642; icon: "content_paste"; label: OneLook.t("Clipboard", "Clipboard"); onTapped: root.phone.openClipboard() }
     Round { x: 313; y: 642; icon: "lock"; label: OneLook.t("Lock", "Khoá"); onTapped: root.phone.lock() }
+
+    // Extra quick toggles pinned from Settings long-press / right-click context menu.
+    readonly property var pinnedCatalog: ({
+        notifications: { icon: root.source.notificationsOn ? "notifications_active" : "notifications_off", label: OneLook.t("Notify", "Thông báo"), on: root.source.notificationsOn, act: () => root.source.toggleNotifications() },
+        nightlight:    { icon: "nightlight", label: OneLook.t("Night", "Đèn đêm"), on: root.source.nightLightOn, act: () => root.source.toggleNightLight() },
+        keepawake:     { icon: "coffee", label: OneLook.t("Awake", "Giữ sáng"), on: root.source.keepAwakeOn, act: () => root.source.toggleKeepAwake() },
+        gamemode:      { icon: "sports_esports", label: OneLook.t("Game", "Chơi game"), on: root.source.gameModeOn, act: () => root.source.toggleGameMode() },
+        bar:           { icon: "visibility", label: OneLook.t("Bar", "Thanh bar"), on: SettingsService.flag("bar.visible"), act: () => SettingsService.toggle("bar.visible") }
+    })
+    readonly property var pinnedItems: {
+        const raw = SettingsService.get("control.pinned")
+        if (!Array.isArray(raw))
+            return []
+        return raw.map(id => root.pinnedCatalog[id]).filter(Boolean).slice(0, 4)
+    }
+
+    Row {
+        x: 22
+        y: 768
+        spacing: 8
+        visible: root.pinnedItems.length > 0
+
+        Repeater {
+            model: root.pinnedItems
+
+            delegate: OneGlass {
+                required property var modelData
+                width: Math.max(82, Math.floor((377 - (root.pinnedItems.length - 1) * 8) / root.pinnedItems.length))
+                height: 36
+                radius: 18
+                on: modelData.on
+                onTapped: modelData.act()
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 5
+                    MaterialIcon { anchors.verticalCenter: parent.verticalCenter; name: modelData.icon; size: 16; color: OneLook.ink }
+                    OneText { anchors.verticalCenter: parent.verticalCenter; text: modelData.label; size: 12; color: OneLook.ink }
+                }
+            }
+        }
+    }
 }
