@@ -1,5 +1,6 @@
 """Structural and contract tests for QuickPanelFace and its extracted sub-components."""
 
+import re
 import unittest
 from pathlib import Path
 
@@ -113,6 +114,23 @@ class QuickPanelControllerStageTest(unittest.TestCase):
             "detachStage",
         ):
             self.assertIn(marker, content)
+
+    def test_every_member_the_pieces_use_on_the_controller_and_source_exists(self):
+        # QML only reports a missing member when the line runs, and the rest of that handler is then skipped.
+        declared = re.compile(r"\b(?:property\s+(?:alias|[\w<>.]+)|function|signal)\s+(\w+)")
+        owners = {
+            r"\bcontroller\.source\.(\w+)": SHELL / "services/QuickSource.qml",
+            r"\bstageRoot\.controller\.(\w+)": QP_DIR / "QuickPanel.qml",
+        }
+        missing = []
+        for pattern, owner in owners.items():
+            members = set(declared.findall(owner.read_text(encoding="utf-8")))
+            for path in sorted(QP_DIR.glob("*.qml")):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    for name in re.findall(pattern, line.split("//")[0]):
+                        if name not in members:
+                            missing.append(f"{path.name}:{number} {name} is not in {owner.name}")
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

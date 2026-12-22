@@ -1214,7 +1214,7 @@ Scope {
                         onPanelCloseRequested: stageRoot.controller.close()
 
                         onNetworkDialogOpenChanged: {
-                            stageRoot.controller.source.wifiDialogOpen = networkDialogOpen
+                            stageRoot.controller.source.networkDialogOpen = networkDialogOpen
                             if (networkDialogOpen)
                                 stageRoot.controller.source.scanWifi()
                         }
