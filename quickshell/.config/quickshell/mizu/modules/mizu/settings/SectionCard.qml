@@ -17,7 +17,7 @@ Item {
     property real inset: 18
     property real gap: 10
     property bool flowLayout: false
-    default property alias content: body.data
+    default property alias content: bodyFlow.data
 
     width: parent ? parent.width : 600
     readonly property real innerWidth: card.width - inset * 2
@@ -60,43 +60,20 @@ Item {
         id: card
         y: root.headerH
         width: root.width
-        height: (root.flowLayout ? flowBody.implicitHeight : colBody.implicitHeight) + (root.flowLayout ? root.inset * 2 : 12)
+        height: bodyFlow.implicitHeight + (root.flowLayout ? root.inset * 2 : 12)
         radius: 22
         color: SettingsLook.card(root.dark)
         border.width: 1
         border.color: SettingsLook.hairline(root.dark)
         antialiasing: true
 
-        // Vertical stack (default ColorOS grouped rows) or Flow (for swatch grids)
-        Column {
-            id: colBody
-            visible: !root.flowLayout
-            x: root.inset
-            y: 6
-            width: card.width - root.inset * 2
-            spacing: 2
-        }
-
         Flow {
-            id: flowBody
-            visible: root.flowLayout
+            id: bodyFlow
             x: root.inset
-            y: root.inset
+            y: root.flowLayout ? root.inset : 6
             width: card.width - root.inset * 2
-            spacing: root.gap
+            flow: root.flowLayout ? Flow.LeftToRight : Flow.TopToBottom
+            spacing: root.flowLayout ? root.gap : 2
         }
-
-        // Redirect children to the active container on completion
-        Component.onCompleted: {
-            if (root.flowLayout)
-                flowBody.data = body.data
-            else
-                colBody.data = body.data
-        }
-    }
-
-    Item {
-        id: body
-        visible: false
     }
 }

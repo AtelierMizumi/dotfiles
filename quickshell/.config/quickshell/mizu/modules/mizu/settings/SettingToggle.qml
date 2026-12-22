@@ -18,6 +18,7 @@ Item {
     property bool checked: false
     property string badgeColor: ""
     property string settingKey: ""
+    property real tileWidth: 0
     property string copyValue: ""
     property string pinId: ""
     property string advancedLabel: ""

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -280,14 +281,12 @@ Item {
     readonly property real safeLeft: 76
     readonly property real railW: 360
 
-    // Base rounded canvas matching OnePlus 13 landscape screen
-    Rectangle {
+    // Base rounded canvas matching OnePlus 13 landscape screen (ClippingRectangle clips the left rail cleanly to the rounded corners).
+    ClippingRectangle {
         id: bg
         anchors.fill: parent
         radius: Math.max(0, face.cornerRadius)
         color: SettingsLook.canvas(face.dark)
-        clip: true
-        antialiasing: true
 
         // Left rail background
         Rectangle {

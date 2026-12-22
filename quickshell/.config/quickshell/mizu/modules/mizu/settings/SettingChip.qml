@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.mizu.quickPanel
 
 // ColorOS 17 rounded pill chip: used in SettingChoice, jump chips, and compact metadata badges.
 Item {

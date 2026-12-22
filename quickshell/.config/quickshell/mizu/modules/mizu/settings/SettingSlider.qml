@@ -3,6 +3,7 @@ import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.mizu.phone
 
 // ColorOS 17 thick pill slider with inner icon, smooth pointer drag, wheel nudge,
 // and unified long-press / right-click context menu support.

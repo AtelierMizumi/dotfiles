@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.modules.common
+import qs.modules.common.widgets
 import qs.modules.mizu.phone
 
 // ColorOS 17 scrolling detail page frame: vertical stack of SectionCards with
