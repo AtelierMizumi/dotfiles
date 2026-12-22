@@ -410,6 +410,8 @@ Item {
     signal weatherClicked()
     // Notification bell clicked: opens the Quick Panel.
     signal notificationsToggleRequested()
+    signal noticeOpened()
+    property alias barNotice: barNoticeItem
     // The pale ring between the outline and the fill (Theme.surfaceRing / outerRingWidth).
     readonly property color bgRingColor: mt.surfaceRing
     readonly property real bgRingWidth: mt.outerRingWidth
@@ -821,6 +823,18 @@ Item {
             layoutCode: status_Bar.keyboardLayoutCode
             barPosition: status_Bar.barPosition
             onClicked: status_Bar.keyboardLayoutClicked()
+        }
+
+        BarNotice {
+            id: barNoticeItem
+            parent: status_Bar.zoneItem("notifications")
+            Layout.row: status_Bar.vertical ? Math.max(0, status_Bar.slotOf("notifications") - 1) : 0
+            Layout.column: status_Bar.vertical ? 0 : Math.max(0, status_Bar.slotOf("notifications") - 1)
+            Layout.alignment: status_Bar.crossAlign
+            transform: Translate { y: status_Bar.liftY }
+            visible: !status_Bar.vertical && (showing || width > 1)
+            quiet: status_Bar.notificationsMuted
+            onOpened: status_Bar.noticeOpened()
         }
 
         NotificationBadge {

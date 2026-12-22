@@ -60,6 +60,8 @@ Singleton {
         // locale on the shell process). Empty = the locale's short date.
         "time.dateFormat": "",
         "weather.fahrenheit": false,
+        // How notifications announce themselves: "bar" (one-line pill inside the bar) | "popup" (corner cards).
+        "notify.style": "bar",
         // The Quick Panel's Notifications tile: false is do-not-disturb (nothing announces itself).
         "notify.on": true,
         // Hold announcements back (no popup / rising phone / buzz) while the focused monitor shows a fullscreen window. Same as do-not-disturb otherwise: they still land in the list, critical ones still break through.

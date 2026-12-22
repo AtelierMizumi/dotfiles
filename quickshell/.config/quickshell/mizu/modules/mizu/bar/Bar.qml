@@ -693,6 +693,7 @@ PanelWindow {
 
                 mediaActive: mediaSource.present
                 mediaPlaying: mediaSource.playing
+                onMediaPlayingChanged: SpectrumService.setPlaying(mediaSource.playing)
                 mediaTitle: mediaSource.title
                 mediaArtist: mediaSource.artist
                 mediaArtUrl: mediaSource.artUrl
@@ -705,6 +706,7 @@ PanelWindow {
                 onMediaPreviousRequested: mediaSource.previous()
 
                 onNotificationsToggleRequested: win.phone.toggleOn(win.screen)
+                onNoticeOpened: win.phone.openOn(win.screen, "notes")
 
                 cpuPercent: resourceSource.cpuPercent
                 memPercent: resourceSource.memPercent

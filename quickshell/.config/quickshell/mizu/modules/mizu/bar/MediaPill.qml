@@ -313,6 +313,22 @@ Pill {
             }
         }
 
+        // Lightweight dot-matrix spectrum strip (only runs while visible & playing).
+        BarDots {
+            visible: !root.vertical && root.active && root.playing
+            anchors {
+                right: parent.right
+                rightMargin: 8
+                verticalCenter: parent.verticalCenter
+            }
+            active: root.playing
+            calm: 0.9
+            columns: 6
+            rows: 4
+            onColor: root.ink
+            offColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.22)
+        }
+
         // "Scroll for volume", when this player has a volume.
         ScrollHint {
             anchors.top: parent.top

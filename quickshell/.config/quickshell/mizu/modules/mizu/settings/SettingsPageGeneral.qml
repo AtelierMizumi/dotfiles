@@ -53,6 +53,18 @@ SettingsPage {
             onToggled: SettingsService.toggle("weather.fahrenheit")
         }
 
+        SettingChoice {
+            label: "Notification style"
+            sublabel: "Bar shows one line inside the bar for 4 s so windows are never covered"
+            current: SettingsService.get("notify.style") || "bar"
+            settingKey: "notify.style"
+            options: [
+                { id: "bar", label: "Inside bar", icon: "toast" },
+                { id: "popup", label: "Corner popups", icon: "notifications" }
+            ]
+            onPicked: id => SettingsService.set("notify.style", id)
+        }
+
         SettingToggle {
             icon: "do_not_disturb_on"
             label: "Quiet while fullscreen"
