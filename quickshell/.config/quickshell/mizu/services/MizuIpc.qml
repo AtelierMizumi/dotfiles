@@ -9,6 +9,8 @@ Item {
     property var launcher: null
     property var quickPanel: null
     property var displayPhone: null
+    // The OnePlus phone while it is the chosen one, else null.
+    property var successor: null
 
     IpcHandler {
         target: "mizu"
@@ -68,6 +70,10 @@ Item {
         }
 
         function launcher(): void {
+            if (root.successor) {
+                root.successor.toggleOn(Compositor.focusedScreen(), "drawer")
+                return
+            }
             if (!root.launcher) return
             if (root.launcher.open) {
                 root.launcher.close()

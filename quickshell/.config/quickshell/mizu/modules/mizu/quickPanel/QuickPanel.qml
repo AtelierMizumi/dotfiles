@@ -19,6 +19,9 @@ Scope {
     property var picker: null
     property var appSource: null
     property var launcher: null
+    // The OnePlus phone while it is the chosen one, else null: it then answers for the Quick and Apps screens. Settings,
+    // the power menu and the search cards (calculator, clipboard, ...) stay here.
+    property var successor: null
 
     property bool open: false
     readonly property bool onScreen: stageItem ? stageItem.windowVisible : false
@@ -265,7 +268,16 @@ Scope {
             open = true
     }
 
+    // Opens the quick settings on the chosen phone.
+    function showOn(screen) {
+        root.successor ? root.successor.openOn(screen, "control") : openOn(screen)
+    }
+
     function toggleOn(screen) {
+        if (root.successor && !settingsOpen) {
+            root.successor.toggleOn(screen, "control")
+            return
+        }
         if (settingsOpen && (!screen || screen === targetScreen)) {
             if (open)
                 setRoute(PR.home(phoneRoute))
@@ -316,6 +328,10 @@ Scope {
     }
 
     function openAppsOn(screen) {
+        root.successor ? root.successor.openOn(screen, "drawer") : openAppsHere(screen)
+    }
+
+    function openAppsHere(screen) {
         if (open && !settingsShown && (!screen || screen === targetScreen)) {
             goApps("")
             return
@@ -328,6 +344,10 @@ Scope {
     }
 
     function toggleAppsOn(screen) {
+        if (root.successor) {
+            root.successor.toggleOn(screen, "drawer")
+            return
+        }
         if (open && !settingsShown && faceScreen === "apps" && (!screen || screen === targetScreen))
             close()
         else
@@ -346,9 +366,12 @@ Scope {
             runOnStage(st => st.setAppsText(seed))
             return
         }
-        openAppsOn(screen)
-        if (seed !== "")
-            runOnStage(st => st.appendAppsText(seed))
+        if (seed === "") {
+            openAppsOn(screen)
+            return
+        }
+        openAppsHere(screen)
+        runOnStage(st => st.appendAppsText(seed))
     }
 
     function homeNow() {
@@ -402,7 +425,7 @@ Scope {
             if (open && (!screen || screen === targetScreen))
                 homeNow()
             else
-                openOn(screen)
+                showOn(screen)
         } else if (name === "apps") {
             openAppsOn(screen)
         } else if (name === "settings") {
@@ -461,16 +484,16 @@ Scope {
     IpcHandler {
         target: "quickpanel"
         function toggle(): void { root.toggleOn(root.focusedScreen()) }
-        function show(): void { root.openOn(root.focusedScreen()) }
-        function hide(): void { root.close() }
+        function show(): void { root.showOn(root.focusedScreen()) }
+        function hide(): void { root.successor?.close(); root.close() }
         function keepAwake(): void { root.source.toggleKeepAwake() }
     }
 
     IpcHandler {
         target: "phone"
         function toggle(): void { root.toggleOn(root.focusedScreen()) }
-        function show(): void { root.openOn(root.focusedScreen()) }
-        function hide(): void { root.close() }
+        function show(): void { root.showOn(root.focusedScreen()) }
+        function hide(): void { root.successor?.close(); root.close() }
         function go(name: string): void { root.goOn(root.focusedScreen(), name) }
         function back(): void { root.back() }
         function home(): void { root.homeNow() }
@@ -553,7 +576,7 @@ Scope {
                         if (!hovered) {
                             hot.armed = true
                             dwell.stop()
-                        } else if (root.open || root.settingsOpen || Date.now() < root.hotBlockedUntil) {
+                        } else if (root.open || root.settingsOpen || (root.successor && root.successor.open) || Date.now() < root.hotBlockedUntil) {
                             hot.armed = false
                         } else if (hot.armed) {
                             dwell.restart()
@@ -567,7 +590,7 @@ Scope {
                 interval: Math.max(1, root.hotDwell)
                 onTriggered: {
                     hot.armed = false
-                    root.openOn(hot.modelData)
+                    root.showOn(hot.modelData)
                 }
             }
         }

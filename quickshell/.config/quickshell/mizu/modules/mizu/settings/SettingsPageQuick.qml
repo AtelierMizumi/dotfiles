@@ -38,6 +38,17 @@ SettingsPage {
         title: "Quick Panel"
 
         SettingChoice {
+            label: "Phone model"
+            sublabel: "Quick settings, notifications and apps. Settings and Super+P stay on the classic phone for now"
+            current: SettingsService.get("phone.model")
+            options: [
+                { id: "classic", label: "Classic", icon: "smartphone" },
+                { id: "oneplus", label: "OnePlus 13", icon: "view_in_ar" }
+            ]
+            onPicked: id => SettingsService.set("phone.model", id)
+        }
+
+        SettingChoice {
             label: "Phone"
             sublabel: "Tilted 2.5D, or flat 2D, for this panel and the Settings (always flat in Game Mode)"
             current: SettingsService.flag("quick.flat") ? "flat" : "tilted"

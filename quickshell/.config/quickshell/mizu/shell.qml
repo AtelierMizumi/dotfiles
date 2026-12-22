@@ -12,6 +12,7 @@ import qs.modules.mizu.launcher
 import qs.modules.mizu.lock
 import qs.modules.mizu.notificationPopup
 import qs.modules.mizu.onScreenDisplay
+import qs.modules.mizu.oneplus
 import qs.modules.mizu.polkit
 import qs.modules.mizu.quickPanel
 
@@ -100,7 +101,7 @@ ShellRoot {
     // Quick Panel & Launcher state
     QuickSource {
         id: quickState
-        active: panel.up || panel.settingsShown
+        active: panel.up || panel.settingsShown || onePhone.open
         networkWanted: SettingsService.flag("bar.visible") && SettingsService.flag("bar.resources")
     }
 
@@ -108,8 +109,9 @@ ShellRoot {
         id: notificationState
         doNotDisturb: !quickState.notificationsOn
         quietWhenFullscreen: SettingsService.flag("notify.quietFullscreen")
-        alertStyle: SettingsService.get("notify.style")
-        popupsSuppressed: panel.up
+        // The classic phone does not rise beside the OnePlus one: until that one tells on the bar, cards in the corner do.
+        alertStyle: shellRoot.onePlus && SettingsService.get("notify.style") === "phone" ? "popups" : SettingsService.get("notify.style")
+        popupsSuppressed: panel.up || onePhone.open
     }
 
     NotificationPopup {
@@ -134,6 +136,26 @@ ShellRoot {
         picker: wallpaperEntry
         appSource: appState
         launcher: launcherPhone
+        successor: shellRoot.onePlus ? onePhone : null
+    }
+
+    readonly property bool onePlus: SettingsService.get("phone.model") === "oneplus"
+    onOnePlusChanged: onePhone.close()
+
+    OnePlusPhone {
+        id: onePhone
+        source: quickState
+        notificationSource: notificationState
+        appSource: appState
+        classic: panel
+        launcher: launcherPhone
+        onOpenChanged: {
+            if (onePhone.open) {
+                panel.close()
+                launcherPhone.close()
+                displayPhone.close()
+            }
+        }
     }
 
     DisplayPhone {
@@ -159,6 +181,7 @@ ShellRoot {
 
         function onOpenChanged() {
             if (panel.open) {
+                onePhone.close()
                 launcherPhone.close()
                 displayPhone.close()
             }
@@ -166,6 +189,7 @@ ShellRoot {
 
         function onSettingsOpenChanged() {
             if (panel.settingsOpen) {
+                onePhone.close()
                 launcherPhone.close()
                 displayPhone.close()
             }
@@ -176,8 +200,10 @@ ShellRoot {
         target: launcherPhone
 
         function onOpenChanged() {
-            if (launcherPhone.open)
+            if (launcherPhone.open) {
                 displayPhone.close()
+                onePhone.close()
+            }
         }
     }
 
@@ -235,6 +261,7 @@ ShellRoot {
         launcher: launcherPhone
         quickPanel: panel
         displayPhone: displayPhone
+        successor: shellRoot.onePlus ? onePhone : null
     }
 
     // Desktop Widgets: staggered lifecycle and lock sleep support
