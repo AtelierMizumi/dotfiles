@@ -123,13 +123,15 @@ class ForbiddenContentTest(unittest.TestCase):
 
 # Where a hex color may be written: the token adapter and the defaults (neutral fallbacks), and the night-light ramp,
 # which is a physical scale of color temperatures and not a theme color. The OnePlus phone adds two: OneLook.qml is its
-# token file (ColorOS' own fixed colors), and OnePlusBody.qml paints a real object (steel, glass, lenses).
+# token file (ColorOS' own fixed colors), SettingsLook.qml does the same for Settings, and OnePlusBody.qml paints a
+# real object (steel, glass, lenses).
 HEX_ALLOWED = {
     "modules/common/ThemeSet.qml",
     "modules/common/Tokens.qml",
     "modules/mizu/quickPanel/NightLightDialog.qml",
     "modules/mizu/oneplus/OneLook.qml",
     "modules/mizu/oneplus/OnePlusBody.qml",
+    "modules/mizu/settings/SettingsLook.qml",
 }
 
 

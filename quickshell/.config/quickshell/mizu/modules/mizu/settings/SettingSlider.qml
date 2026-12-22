@@ -170,7 +170,7 @@ Item {
                 name: root.icon
                 size: 18
                 fill: 1
-                color: root.ratio > 0.06 ? "#ffffff" : SettingsLook.inkSub(root.dark)
+                color: root.ratio > 0.06 ? SettingsLook.white : SettingsLook.inkSub(root.dark)
             }
         }
 

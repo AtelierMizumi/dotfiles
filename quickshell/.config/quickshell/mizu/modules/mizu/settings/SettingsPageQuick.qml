@@ -29,7 +29,7 @@ SettingsPage {
 
         SettingAction {
             icon: "light_mode"
-            badgeColor: "#f59e0b"
+            badgeColor: SettingsLook.badge("display")
             label: "Display & brightness"
             detail: BrightnessService.monitors.length > 0
                 ? (BrightnessService.monitors.length + " display(s) · " + Math.round(BrightnessService.brightness) + "%")
@@ -39,7 +39,7 @@ SettingsPage {
 
         SettingAction {
             icon: "palette"
-            badgeColor: "#8b5cf6"
+            badgeColor: SettingsLook.badge("appearance")
             label: "Appearance"
             detail: "Wallpaper, scheme and accent"
             onActivated: if (page.host) page.host.goTo("appearance")

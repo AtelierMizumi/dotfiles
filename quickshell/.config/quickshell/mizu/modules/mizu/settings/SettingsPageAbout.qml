@@ -21,7 +21,7 @@ SettingsPage {
                 antialiasing: true
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: SettingsLook.accent }
-                    GradientStop { position: 1.0; color: "#38bdf8" }
+                    GradientStop { position: 1.0; color: SettingsLook.accentLight }
                 }
 
                 MaterialIcon {
@@ -29,7 +29,7 @@ SettingsPage {
                     size: 36
                     name: "water_drop"
                     fill: 1
-                    color: "#ffffff"
+                    color: SettingsLook.white
                 }
             }
         }

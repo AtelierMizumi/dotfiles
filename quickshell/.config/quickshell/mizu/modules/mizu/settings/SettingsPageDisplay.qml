@@ -32,7 +32,7 @@ SettingsPage {
             width: 96
             height: 126
             radius: 16
-            color: card.isAuto ? "#1c2029" : (card.isDarkPreview ? "#0f1116" : "#f4f6fa")
+            color: card.isAuto ? SettingsLook.previewAutoBg : (card.isDarkPreview ? SettingsLook.previewDarkBg : SettingsLook.previewLightBg)
             border.width: card.selected ? 2.5 : 1
             border.color: card.selected ? SettingsLook.accent : SettingsLook.hairline(page.dark)
             clip: true
@@ -44,7 +44,7 @@ SettingsPage {
                 x: 48
                 width: 48
                 height: 126
-                color: "#f4f6fa"
+                color: SettingsLook.previewLightBg
             }
 
             // Miniature time + card mock matching ColorOS 17 Display & brightness preview
@@ -52,7 +52,7 @@ SettingsPage {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 22
                 text: "10:30"
-                color: card.isAuto ? "#7c889c" : (card.isDarkPreview ? "#e5e9f0" : "#1f2430")
+                color: card.isAuto ? SettingsLook.previewAutoInk : (card.isDarkPreview ? SettingsLook.previewDarkInk : SettingsLook.previewLightInk)
                 font.family: SettingsLook.font
                 font.pixelSize: 18
                 font.weight: Font.Bold
@@ -64,7 +64,7 @@ SettingsPage {
                 width: 68
                 height: 12
                 radius: 6
-                color: card.isDarkPreview && !card.isAuto ? "#252932" : "#dfe4ec"
+                color: card.isDarkPreview && !card.isAuto ? SettingsLook.previewDarkBar : SettingsLook.previewLightBar
             }
 
             Rectangle {
@@ -73,7 +73,7 @@ SettingsPage {
                 width: 52
                 height: 10
                 radius: 5
-                color: card.isDarkPreview && !card.isAuto ? "#252932" : "#dfe4ec"
+                color: card.isDarkPreview && !card.isAuto ? SettingsLook.previewDarkBar : SettingsLook.previewLightBar
                 opacity: 0.7
             }
 
@@ -115,7 +115,7 @@ SettingsPage {
                 width: 8
                 height: 8
                 radius: 4
-                color: "#ffffff"
+                color: SettingsLook.white
             }
         }
 
@@ -272,7 +272,7 @@ SettingsPage {
 
         SettingToggle {
             icon: "nightlight"
-            badgeColor: "#f59e0b"
+            badgeColor: SettingsLook.badge("display")
             label: "Night Light"
             detail: SettingsLook.t("Warm color temperature for evening use", "Ánh sáng ấm dịu mắt buổi tối")
             checked: page.src ? page.src.nightLightOn : false
@@ -295,7 +295,7 @@ SettingsPage {
 
         SettingAction {
             icon: "grid_view"
-            badgeColor: "#14b8a6"
+            badgeColor: SettingsLook.badge("niri")
             label: SettingsLook.t("Outputs & workspaces", "Màn hình & không gian làm việc")
             detail: SettingsLook.t("Open Niri output layout details", "Mở chi tiết cấu hình Niri")
             onActivated: if (page.host) page.host.goTo("niri")

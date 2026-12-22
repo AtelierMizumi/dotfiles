@@ -72,7 +72,7 @@ Item {
                 name: root.icon
                 size: 18
                 fill: root.checked ? 1 : 0
-                color: root.badgeColor !== "" ? "#ffffff" : (root.checked ? SettingsLook.accent : SettingsLook.ink(root.dark))
+                color: root.badgeColor !== "" ? SettingsLook.white : (root.checked ? SettingsLook.accent : SettingsLook.ink(root.dark))
             }
         }
 
@@ -136,7 +136,7 @@ Item {
             width: 22
             height: 22
             radius: 11
-            color: "#ffffff"
+            color: SettingsLook.white
             antialiasing: true
 
             Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }

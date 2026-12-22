@@ -75,7 +75,7 @@ Item {
                 anchors.centerIn: parent
                 name: root.icon
                 size: root.compact ? 18 : 18
-                color: root.badgeColor !== "" ? "#ffffff" : (root.busy ? SettingsLook.accent : SettingsLook.ink(root.dark))
+                color: root.badgeColor !== "" ? SettingsLook.white : (root.busy ? SettingsLook.accent : SettingsLook.ink(root.dark))
             }
         }
 

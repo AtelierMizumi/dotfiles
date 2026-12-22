@@ -42,7 +42,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on scale { NumberAnimation { duration: 90 } }
 
-        readonly property color inkColor: root.selected ? "#ffffff" : SettingsLook.ink(root.dark)
+        readonly property color inkColor: root.selected ? SettingsLook.white : SettingsLook.ink(root.dark)
 
         Row {
             id: row

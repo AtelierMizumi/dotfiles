@@ -74,7 +74,7 @@ Item {
         anchors.fill: parent
         anchors.bottomMargin: mt.shadowOffset
         radius: height / 2
-        color: root.critical ? "#9f1239" : (mt.dark ? "#161922" : "#111318")
+        color: root.critical ? Qt.rgba(0.62, 0.07, 0.22, 1) : (mt.dark ? Qt.rgba(0.09, 0.10, 0.13, 1) : Qt.rgba(0.07, 0.07, 0.09, 1))
         border.width: 1
         border.color: root.critical ? Qt.rgba(1, 0.4, 0.5, 0.55) : Qt.rgba(1, 1, 1, 0.14)
         antialiasing: true
@@ -95,7 +95,7 @@ Item {
                     anchors.centerIn: parent
                     name: root.critical ? "priority_high" : "notifications_active"
                     size: 14
-                    color: "#ffffff"
+                    color: Qt.rgba(1, 1, 1, 1)
                 }
             }
 
@@ -105,7 +105,7 @@ Item {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.lineText
-                color: "#ffffff"
+                color: Qt.rgba(1, 1, 1, 1)
                 font.family: mt.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Medium

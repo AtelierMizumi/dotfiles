@@ -10,7 +10,7 @@ Item {
     property real calm: 1
     property int columns: 10
     property int rows: 5
-    property color onColor: "#ffffff"
+    property color onColor: Qt.rgba(1, 1, 1, 1)
     property color offColor: Qt.rgba(1, 1, 1, 0.22)
 
     readonly property bool engaged: root.visible && root.active

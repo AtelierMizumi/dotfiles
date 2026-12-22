@@ -122,7 +122,7 @@ Item {
                     text: root.value
                     color: SettingsLook.ink(root.dark)
                     selectionColor: SettingsLook.accent
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: SettingsLook.white
                     font.family: SettingsLook.font
                     font.pixelSize: 14
 

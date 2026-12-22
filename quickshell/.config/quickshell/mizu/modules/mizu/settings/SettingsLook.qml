@@ -7,10 +7,36 @@ import qs.modules.common
 // subtle hairlines, rounded pill switches & thick pill sliders. Zero hard shadows or leaning plates.
 QtObject {
     readonly property color accent: Qt.tint("#1b6fe6", Qt.alpha(Qt.hsva(Tokens.accent.hsvHue, Math.min(Tokens.accent.hsvSaturation, 0.62), 0.92, 1), 0.20))
+    readonly property color accentLight: "#38bdf8"
     readonly property color accentPressed: Qt.darker(accent, 1.12)
+    readonly property color white: "#ffffff"
     readonly property color danger: "#e5484d"
+    readonly property color popoverDark: "#24252a"
+    readonly property color toastDark: "#2c2d33"
+    readonly property color toastLight: "#1c1c1e"
+    readonly property color previewDarkBg: "#0f1116"
+    readonly property color previewLightBg: "#f4f6fa"
+    readonly property color previewAutoBg: "#1c2029"
+    readonly property color previewAutoInk: "#7c889c"
+    readonly property color previewDarkInk: "#e5e9f0"
+    readonly property color previewLightInk: "#1f2430"
+    readonly property color previewDarkBar: "#252932"
+    readonly property color previewLightBar: "#dfe4ec"
     readonly property color switchOffDark: Qt.rgba(1, 1, 1, 0.20)
     readonly property color switchOffLight: Qt.rgba(0, 0, 0, 0.16)
+
+    // Solid circular badge colors for ColorOS 17 Settings categories.
+    readonly property var badges: ({
+        quick: "#2979ff",
+        display: "#f59e0b",
+        appearance: "#8b5cf6",
+        bar: "#06b6d4",
+        desktop: "#10b981",
+        general: "#6366f1",
+        niri: "#14b8a6",
+        about: "#64748b"
+    })
+    function badge(id) { return badges[id] || accent }
     readonly property string font: Theme.fontFamily
     readonly property bool vi: SettingsService.get("system.language") !== "en"
 

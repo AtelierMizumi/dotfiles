@@ -78,7 +78,7 @@ Item {
         width: root.cardWidth
         implicitHeight: menuCol.implicitHeight + 16
         radius: 18
-        color: root.dark ? "#24252a" : "#ffffff"
+        color: root.dark ? SettingsLook.popoverDark : SettingsLook.white
         border.width: 1
         border.color: SettingsLook.hairline(root.dark)
         antialiasing: true

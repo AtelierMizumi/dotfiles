@@ -38,14 +38,14 @@ Item {
 
     // Grouped ColorOS 17 category catalog (preserves all 7 existing page IDs + adds "display").
     readonly property var pages: [
-        { id: "quick",      group: 0, icon: "instant_mix",     badge: "#2979ff", label: "Quick",                title: "Quick",                sub: "Most-used controls and phone model" },
-        { id: "display",    group: 0, icon: "light_mode",      badge: "#f59e0b", label: "Display & brightness", title: "Display & brightness", sub: "Theme mode, per-monitor brightness and scale" },
-        { id: "appearance", group: 0, icon: "palette",         badge: "#8b5cf6", label: "Appearance",           title: "Appearance",           sub: "Wallpaper, scheme, accent and contrast" },
-        { id: "bar",        group: 1, icon: "toast",           badge: "#06b6d4", label: "Bar",                  title: "Bar",                  sub: "Position, style, modules and size" },
-        { id: "desktop",    group: 1, icon: "desktop_windows", badge: "#10b981", label: "Desktop",              title: "Desktop",              sub: "Wallpaper, widgets and Live2D" },
-        { id: "general",    group: 1, icon: "tune",            badge: "#6366f1", label: "General",              title: "General",              sub: "Language, alerts, weather, phone and lock" },
-        { id: "niri",       group: 1, icon: "grid_view",       badge: "#14b8a6", label: "Niri",                 title: "Niri",                 sub: "Outputs, workspaces and config file" },
-        { id: "about",      group: 2, icon: "info",            badge: "#64748b", label: "About",                title: "About",                sub: "Shell info, defaults and credits" }
+        { id: "quick",      group: 0, icon: "instant_mix",     badge: SettingsLook.badge("quick"),      label: "Quick",                title: "Quick",                sub: "Most-used controls and phone model" },
+        { id: "display",    group: 0, icon: "light_mode",      badge: SettingsLook.badge("display"),    label: "Display & brightness", title: "Display & brightness", sub: "Theme mode, per-monitor brightness and scale" },
+        { id: "appearance", group: 0, icon: "palette",         badge: SettingsLook.badge("appearance"), label: "Appearance",           title: "Appearance",           sub: "Wallpaper, scheme, accent and contrast" },
+        { id: "bar",        group: 1, icon: "toast",           badge: SettingsLook.badge("bar"),        label: "Bar",                  title: "Bar",                  sub: "Position, style, modules and size" },
+        { id: "desktop",    group: 1, icon: "desktop_windows", badge: SettingsLook.badge("desktop"),    label: "Desktop",              title: "Desktop",              sub: "Wallpaper, widgets and Live2D" },
+        { id: "general",    group: 1, icon: "tune",            badge: SettingsLook.badge("general"),    label: "General",              title: "General",              sub: "Language, alerts, weather, phone and lock" },
+        { id: "niri",       group: 1, icon: "grid_view",       badge: SettingsLook.badge("niri"),       label: "Niri",                 title: "Niri",                 sub: "Outputs, workspaces and config file" },
+        { id: "about",      group: 2, icon: "info",            badge: SettingsLook.badge("about"),      label: "About",                title: "About",                sub: "Shell info, defaults and credits" }
     ]
 
     property int pageIndex: 0
@@ -366,7 +366,7 @@ Item {
                     clip: true
                     color: SettingsLook.ink(face.dark)
                     selectionColor: SettingsLook.accent
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: SettingsLook.white
                     font.family: SettingsLook.font
                     font.pixelSize: 14
                     onTextChanged: face.searchText = text
@@ -483,7 +483,7 @@ Item {
                                                 name: catRow.modelData.icon
                                                 size: 17
                                                 fill: 1
-                                                color: "#ffffff"
+                                                color: SettingsLook.white
                                             }
                                         }
 
@@ -758,7 +758,7 @@ Item {
             width: toastText.implicitWidth + 32
             height: 36
             radius: 18
-            color: face.dark ? "#2c2d33" : "#1c1c1e"
+            color: face.dark ? SettingsLook.toastDark : SettingsLook.toastLight
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.12)
             opacity: 0
@@ -771,7 +771,7 @@ Item {
             Text {
                 id: toastText
                 anchors.centerIn: parent
-                color: "#ffffff"
+                color: SettingsLook.white
                 font.family: SettingsLook.font
                 font.pixelSize: 13
                 font.weight: Font.Medium
