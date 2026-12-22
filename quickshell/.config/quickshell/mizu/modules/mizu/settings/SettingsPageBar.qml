@@ -29,8 +29,10 @@ SettingsPage {
         SettingToggle {
             icon: "visibility"
             label: "Show bar"
-            detail: SettingsService.flag("bar.visible") ? "ON" : "Hidden · gear in Quick Panel"
+            detail: SettingsService.flag("bar.visible") ? "Visible" : "Hidden · gear in Quick Panel"
             checked: SettingsService.flag("bar.visible")
+            settingKey: "bar.visible"
+            pinId: "bar"
             onToggled: SettingsService.toggle("bar.visible")
         }
 
@@ -84,19 +86,20 @@ SettingsPage {
                 icon: modelData.icon
                 label: modelData.label
                 checked: SettingsService.flag(modelData.key)
+                settingKey: modelData.key
                 onToggled: SettingsService.toggle(modelData.key)
             }
         }
 
         SettingSlider {
             visible: SettingsService.flag("bar.workspaces")
-            width: page.halfWidth
             icon: "grid_view"
             label: "Workspaces on the bar"
             from: 1
             to: 10
             step: 1
             value: SettingsService.get("bar.workspaceCount")
+            settingKey: "bar.workspaceCount"
             onMoved: v => SettingsService.set("bar.workspaceCount", Math.round(v))
         }
     }

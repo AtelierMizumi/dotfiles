@@ -1,24 +1,19 @@
 import QtQuick
 import Quickshell
+import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.mizu.phone
 
-// A labelled slider for a number with a range (gaps, opacity, how long
-// something waits). It is drawn like a rhythm game's lane: a leaning track
-// with beat ticks under it, an accent fill that runs up to a diamond knob,
-// and the value in a small leaning badge that lights up while you drag.
-//
-// Pure UI: `value` goes in, moved(value) comes out while you drag, already
-// rounded to `step`. Dragging follows the pointer directly; `value` only
-// has to catch up afterwards.
+// ColorOS 17 thick pill slider with inner icon, smooth pointer drag, wheel nudge,
+// and unified long-press / right-click context menu support.
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
+    readonly property bool dark: mt.dark
 
     property string label: ""
+    property string sublabel: ""
     property string icon: ""
     property real value: 0
     property real from: 0
@@ -26,14 +21,23 @@ Item {
     property real step: 1
     property int decimals: 0
     property string suffix: ""
-    // Shown instead of the number at one value (e.g. 0 -> "Off").
     property real specialValue: NaN
     property string specialText: ""
+    property string badgeText: ""
+    property string settingKey: ""
+    property string copyValue: ""
+    property string pinId: ""
+    property string advancedLabel: ""
+    property var customActions: []
+    property var onResetAction: null
 
     signal moved(real value)
+    signal advancedRequested()
 
-    implicitWidth: 360
-    implicitHeight: 72
+    width: parent ? parent.width : 560
+    implicitWidth: width
+    implicitHeight: 78
+    height: implicitHeight
 
     property bool dragging: false
     property real dragValue: 0
@@ -49,174 +53,134 @@ Item {
     readonly property string valueText: (!isNaN(specialValue) && Math.abs(shownValue - specialValue) < 1e-6 && specialText !== "")
         ? specialText : shownValue.toFixed(decimals) + suffix
 
-    Item {
-        id: header
-        width: parent.width
-        height: 30
+    readonly property bool isModified: root.settingKey !== "" && SettingsService.isModified(root.settingKey)
 
-        MaterialIcon {
-            id: glyph
-            visible: root.icon !== ""
-            x: 2
-            size: 22
-            anchors.verticalCenter: parent.verticalCenter
-            name: root.icon
-            weight: mt.settingsIconWeight
-            color: mt.pInk
-        }
-
-        Text {
-            anchors.left: root.icon !== "" ? glyph.right : parent.left
-            anchors.leftMargin: root.icon !== "" ? 10 : 2
-            anchors.right: badge.left
-            anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight
-            text: root.label
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 18
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
-        }
-
-        // the value, in a leaning badge
-        LeanKey {
-            id: badge
-
-            anchors.right: parent.right
-            anchors.rightMargin: 6
-            anchors.verticalCenter: parent.verticalCenter
-            capW: valueLabel.implicitWidth + 40
-            capH: 28
-            skew: 0.3 * mt.settingsLean
-            radius: 10
-            borderBase: 2.5
-            borderLit: 2.5
-            ringExtra: 0
-            shadowBaseX: 2
-            shadowBaseY: 2
-            flatShadow: true
-            lit: root.dragging
-
-            Text {
-                id: valueLabel
-                anchors.centerIn: parent
-                text: root.valueText
-                color: root.dragging ? mt.litInk : mt.pInk
-                font.family: mt.fontFamily
-                font.pixelSize: 16
-                font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
-            }
-        }
+    function openContext(mx, my) {
+        SettingsLook.openContextFor(root, mx, my, {
+            title: root.label,
+            settingKey: root.settingKey,
+            copyValue: root.copyValue !== "" ? root.copyValue : (root.label + ": " + root.valueText),
+            pinId: root.pinId,
+            advancedLabel: root.advancedLabel,
+            customActions: root.customActions,
+            onAdvanced: root.advancedLabel !== "" ? () => root.advancedRequested() : null,
+            onReset: root.onResetAction
+        })
     }
 
     Item {
-        id: slot
-        x: 0
-        y: 36
+        id: header
         width: parent.width
-        height: 36
+        height: 26
+        y: 6
 
-        // the lane
-        Slant {
+        Row {
+            anchors { left: parent.left; right: valueLabel.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            spacing: 8
+
+            Text {
+                elide: Text.ElideRight
+                text: root.label
+                color: SettingsLook.ink(root.dark)
+                font.family: SettingsLook.font
+                font.pixelSize: 15
+                font.weight: Font.Medium
+            }
+
+            Rectangle {
+                visible: root.badgeText !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                height: 18
+                width: badgeTxt.implicitWidth + 12
+                radius: 9
+                color: SettingsLook.pill(root.dark)
+
+                Text {
+                    id: badgeTxt
+                    anchors.centerIn: parent
+                    text: root.badgeText
+                    color: SettingsLook.inkSub(root.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
+            }
+
+            Rectangle {
+                visible: root.isModified
+                anchors.verticalCenter: parent.verticalCenter
+                width: 6
+                height: 6
+                radius: 3
+                color: SettingsLook.accent
+            }
+        }
+
+        Text {
+            id: valueLabel
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            text: root.valueText
+            color: root.dragging ? SettingsLook.accent : SettingsLook.inkSub(root.dark)
+            font.family: SettingsLook.font
+            font.pixelSize: 14
+            font.weight: root.dragging ? Font.DemiBold : Font.Medium
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            pressAndHoldInterval: 450
+            onClicked: mouse => root.openContext(mouse.x, mouse.y)
+            onPressAndHold: mouse => root.openContext(mouse.x, mouse.y)
+        }
+    }
+
+    // ColorOS 17 thick pill slider track (height 34, radius 17)
+    Item {
+        id: slot
+        y: 38
+        width: parent.width
+        height: 34
+
+        Rectangle {
             id: track
-            x: 14
-            y: 4
-            width: parent.width - 28
-            height: 18
-            skew: 0.55
-            radius: 9
-            color: mt.pSurfaceDivider
-            borderColor: mt.pLine
-            borderWidth: 3
-
-        }
-
-        // the fill, up to the knob
-        Slant {
-            x: track.x + 3 + 1
-            y: track.y + 3
-            height: track.height - 6
-            width: Math.max(height * 0.55 + 8, (track.width - 8) * root.ratio)
-            skew: 0.55
-            radius: 6
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
-            }
-
-            Behavior on width {
-                enabled: !root.dragging
-                NumberAnimation { duration: 150 }
-            }
-        }
-
-        // beat ticks
-        Repeater {
-            model: 11
-
-            delegate: Rectangle {
-                required property int index
-
-                readonly property real at: index / 10
-
-                x: track.x + 4 + at * (track.width - 8) - width / 2
-                y: track.y + track.height + 3
-                width: index % 5 === 0 ? 3 : 2
-                height: index % 5 === 0 ? 7 : 4
-                radius: 1
-                color: at <= root.ratio + 0.001 ? mt.pInk : mt.pSurfaceDivider
-                antialiasing: true
-            }
-        }
-
-        // the knob: a diamond, like a note
-        Item {
-            id: knob
-
-            readonly property real size: 28
-            x: track.x + 4 + root.ratio * (track.width - 8) - size / 2
-            y: track.y + track.height / 2 - size / 2
-            width: size
-            height: size
-            scale: area.pressed ? 1.16 : (area.containsMouse ? 1.07 : 1)
-
-            Behavior on scale {
-                NumberAnimation { duration: 90 }
-            }
-
-            Behavior on x {
-                enabled: !root.dragging
-                NumberAnimation { duration: 150 }
-            }
+            anchors.fill: parent
+            radius: height / 2
+            color: SettingsLook.track(root.dark)
+            clip: true
+            antialiasing: true
 
             Rectangle {
-                x: 6.5
-                y: 6.5 + 2
-                width: 15
-                height: 15
-                radius: 4
-                rotation: 45
-                scale: 1.35
-                color: mt.pLineShadow
+                height: parent.height
+                width: root.ratio <= 0.001 ? 0 : Math.max(height, parent.width * root.ratio)
+                radius: height / 2
+                color: SettingsLook.accent
                 antialiasing: true
+
+                Behavior on width {
+                    enabled: !root.dragging
+                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                }
             }
 
-            Rectangle {
-                x: 6.5
-                y: 6.5
-                width: 15
-                height: 15
-                radius: 4
-                rotation: 45
-                scale: 1.35
-                color: area.pressed ? mt.accentMint : mt.pSurface
-                border.width: 2.5
-                border.color: mt.pLine
-                antialiasing: true
+            MaterialIcon {
+                visible: root.icon !== ""
+                x: 11
+                anchors.verticalCenter: parent.verticalCenter
+                name: root.icon
+                size: 18
+                fill: 1
+                color: root.ratio > 0.06 ? "#ffffff" : SettingsLook.inkSub(root.dark)
+            }
+        }
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const dir = event.angleDelta.y > 0 ? 1 : -1
+                const v = root.snap(root.value + dir * root.step)
+                if (v !== root.value)
+                    root.moved(v)
             }
         }
 
@@ -225,11 +189,12 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            // Usually inside a Flickable (a page): keep the drag.
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            pressAndHoldInterval: 500
             preventStealing: true
 
             function setFromX(mx) {
-                const p = Math.max(0, Math.min(1, (mx - track.x - 4) / (track.width - 8)))
+                const p = Math.max(0, Math.min(1, mx / Math.max(1, slot.width)))
                 const v = root.snap(root.from + p * (root.to - root.from))
                 root.dragValue = v
                 root.moved(v)
@@ -237,16 +202,24 @@ Item {
             }
 
             onPressed: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    root.openContext(mouse.x, mouse.y + slot.y)
+                    return
+                }
                 root.dragValue = root.value
                 root.dragging = true
                 setFromX(mouse.x)
             }
             onPositionChanged: mouse => {
-                if (pressed)
+                if (root.dragging)
                     setFromX(mouse.x)
             }
             onReleased: root.dragging = false
             onCanceled: root.dragging = false
+            onPressAndHold: mouse => {
+                if (!root.dragging)
+                    root.openContext(mouse.x, mouse.y + slot.y)
+            }
         }
     }
 }

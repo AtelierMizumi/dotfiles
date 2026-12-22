@@ -18,6 +18,7 @@ SettingsPage {
             label: "Mode"
             sublabel: "Auto: light for a bright wallpaper, dark otherwise"
             current: SettingsService.get("theme.mode")
+            settingKey: "theme.mode"
             options: [
                 { id: "auto", label: "Auto", icon: "brightness_auto" },
                 { id: "light", label: "Light", icon: "light_mode" },
@@ -27,8 +28,18 @@ SettingsPage {
         }
 
         SettingAction {
-            tileWidth: 310
+            icon: "light_mode"
+            badgeColor: "#f59e0b"
+            label: "Display & brightness"
+            detail: BrightnessService.monitors.length > 0
+                ? (BrightnessService.monitors.length + " display(s) · " + Math.round(BrightnessService.brightness) + "%")
+                : "Per-monitor brightness and scale"
+            onActivated: if (page.host) page.host.goTo("display")
+        }
+
+        SettingAction {
             icon: "palette"
+            badgeColor: "#8b5cf6"
             label: "Appearance"
             detail: "Wallpaper, scheme and accent"
             onActivated: if (page.host) page.host.goTo("appearance")
@@ -63,6 +74,8 @@ SettingsPage {
             icon: page.src && page.src.notificationsOn ? "notifications_active" : "notifications_off"
             label: "Notifications"
             checked: page.src ? page.src.notificationsOn : true
+            settingKey: "notify.on"
+            pinId: "notifications"
             onToggled: if (page.src) page.src.toggleNotifications()
         }
 
@@ -70,6 +83,7 @@ SettingsPage {
             icon: "nightlight"
             label: "Night Light"
             checked: page.src ? page.src.nightLightOn : false
+            pinId: "nightlight"
             onToggled: if (page.src) page.src.toggleNightLight()
         }
 
@@ -77,6 +91,7 @@ SettingsPage {
             icon: "coffee"
             label: "Keep Awake"
             checked: page.src ? page.src.keepAwakeOn : false
+            pinId: "keepawake"
             onToggled: if (page.src) page.src.toggleKeepAwake()
         }
 
@@ -84,6 +99,7 @@ SettingsPage {
             icon: "sports_esports"
             label: "Game Mode"
             checked: page.src ? page.src.gameModeOn : false
+            pinId: "gamemode"
             onToggled: if (page.src) page.src.toggleGameMode()
         }
 
@@ -110,6 +126,8 @@ SettingsPage {
             icon: "visibility"
             label: "Bar"
             checked: SettingsService.flag("bar.visible")
+            settingKey: "bar.visible"
+            pinId: "bar"
             onToggled: SettingsService.toggle("bar.visible")
         }
     }

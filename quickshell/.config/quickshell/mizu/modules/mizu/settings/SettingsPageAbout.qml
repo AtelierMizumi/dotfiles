@@ -10,73 +10,49 @@ SettingsPage {
     SectionCard {
         title: "This shell"
 
-        // The mark: a ring with a drop in it, in the palette's accent colours.
+        // Clean ColorOS mark circle
         Item {
-            width: 96
-            height: 96
+            width: 72
+            height: 72
 
             Rectangle {
-                x: 0
-                y: 4
-                width: 90
-                height: 90
-                radius: 45
-                color: mt.pLineShadow
+                anchors.fill: parent
+                radius: 36
                 antialiasing: true
-            }
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: SettingsLook.accent }
+                    GradientStop { position: 1.0; color: "#38bdf8" }
+                }
 
-            Rectangle {
-                width: 90
-                height: 90
-                radius: 45
-                color: mt.pSurface
-                border.width: 5
-                border.color: mt.pLine
-                antialiasing: true
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 11
-                    radius: width / 2
-                    antialiasing: true
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: mt.accentMint }
-                        GradientStop { position: 1.0; color: mt.accentCyan }
-                    }
-
-                    MaterialIcon {
-                        anchors.centerIn: parent
-                        size: 38
-                        name: "water_drop"
-                        weight: mt.settingsIconWeight
-                        fill: mt.iconFill
-                        color: mt.litInk
-                    }
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    size: 36
+                    name: "water_drop"
+                    fill: 1
+                    color: "#ffffff"
                 }
             }
         }
 
         Column {
-            width: page.fullWidth - 96 - 16
-            height: 96
-            spacing: 2
+            width: page.fullWidth - 88
+            spacing: 4
 
             Text {
                 text: "mizu"
-                color: mt.pInk
-                font.family: mt.fontFamily
-                font.pixelSize: 34
-                font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                color: SettingsLook.ink(page.dark)
+                font.family: SettingsLook.font
+                font.pixelSize: 28
+                font.weight: Font.Bold
             }
 
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "A Quickshell shell for niri. Its colours come from the wallpaper."
-                color: mt.pInkSub
-                font.family: mt.fontFamily
-                font.pixelSize: 17
+                color: SettingsLook.inkSub(page.dark)
+                font.family: SettingsLook.font
+                font.pixelSize: 14
             }
 
             Row {
@@ -120,20 +96,19 @@ SettingsPage {
                     width: parent.width
                     elide: Text.ElideRight
                     text: modelData.who
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 17
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    color: SettingsLook.ink(page.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
                 }
 
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: modelData.what
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
-                    font.pixelSize: 15
+                    color: SettingsLook.inkSub(page.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 12
                 }
             }
         }

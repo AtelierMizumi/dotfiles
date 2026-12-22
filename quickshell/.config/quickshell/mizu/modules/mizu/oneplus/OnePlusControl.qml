@@ -131,7 +131,7 @@ Item {
         opacity: enabled ? 1 : 0.4
         value: root.monitor ? root.monitor.percent : 0
         onMoved: percent => root.source.setMonitorBrightness(root.monitor.name, percent)
-        onHeld: root.dialogs.nightLightDialogOpen = true
+        onHeld: root.phone.openSettings(root.phone.targetScreen, "display")
     }
 
     OneSlider {

@@ -1,25 +1,16 @@
 import QtQuick
 import Quickshell
+import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
-// A line of text to type, in the Settings Panel's style: a name on the left and a
-// keycap-like field to its right, full width of its row. Enter (or leaving the
-// field) sends `submitted`; the button on the right sends `cleared` (when
-// `clearable`). Escape puts the old text back.
-//
-//   SettingText {
-//       label: "Location"
-//       sublabel: "Type your city"
-//       value: SettingsService.get("weather.location")
-//       placeholder: "automatic (from your IP)"
-//       onSubmitted: text => SettingsService.set("weather.location", text)
-//   }
+// ColorOS 17 text input row with rounded field, focus accent border, clear button,
+// and unified long-press / right-click context menu support.
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
+    readonly property bool dark: mt.dark
 
     property string label: ""
     property string sublabel: ""
@@ -27,110 +18,164 @@ Item {
     property string placeholder: ""
     property bool clearable: true
     property real labelWidth: 196
+    property string settingKey: ""
+    property string copyValue: ""
+    property string pinId: ""
+    property string advancedLabel: ""
+    property var customActions: []
 
     signal submitted(string text)
     signal cleared()
+    signal advancedRequested()
 
-    width: parent ? parent.width : 600
-    height: Math.max(labelColumn.implicitHeight, 58)
+    width: parent ? parent.width : 560
+    implicitWidth: width
+    implicitHeight: col.implicitHeight + 16
+    height: implicitHeight
 
-    Column {
-        id: labelColumn
-        y: Math.max(0, (root.height - implicitHeight) / 2)
-        width: Math.max(0, root.labelWidth - 14)
-        spacing: 2
+    readonly property bool isModified: root.settingKey !== "" && SettingsService.isModified(root.settingKey)
 
-        Text {
-            width: parent.width
-            text: root.label
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 18
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
-            wrapMode: Text.WordWrap
-        }
-        Text {
-            visible: root.sublabel !== ""
-            width: parent.width
-            text: root.sublabel
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 14
-            wrapMode: Text.WordWrap
-        }
+    function openContext(mx, my) {
+        SettingsLook.openContextFor(root, mx, my, {
+            title: root.label,
+            settingKey: root.settingKey,
+            copyValue: root.copyValue !== "" ? root.copyValue : input.text,
+            pinId: root.pinId,
+            advancedLabel: root.advancedLabel,
+            customActions: root.customActions,
+            onAdvanced: root.advancedLabel !== "" ? () => root.advancedRequested() : null
+        })
     }
 
-    // The field: the Pill look (outline, hard shadow) the rest of the panel uses.
-    Pill {
-        id: field
-        x: root.labelWidth
-        y: Math.max(0, (root.height - height) / 2)
-        width: root.width - root.labelWidth - (root.clearable ? 58 : 0)
-        height: 46 + mt.shadowOffset
-        cornerRadius: 16
-        ringWidth: 4
-        fillColor: mt.pSurface
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        pressAndHoldInterval: 450
+        onClicked: mouse => root.openContext(mouse.x, mouse.y)
+        onPressAndHold: mouse => root.openContext(mouse.x, mouse.y)
+    }
 
-        MouseArea {
-            anchors.fill: parent
-            onPressed: input.forceActiveFocus()
-        }
+    Column {
+        id: col
+        y: 8
+        width: parent.width
+        spacing: 8
 
-        TextInput {
-            id: input
-            anchors.left: parent.left
-            anchors.leftMargin: 12
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            clip: true
-            selectByMouse: true
-            text: root.value
-            color: mt.pInk
-            selectionColor: mt.accentCyan
-            selectedTextColor: mt.litInk
-            font.family: mt.fontFamily
-            font.pixelSize: 17
-            font.weight: Font.DemiBold
+        Column {
+            width: parent.width
+            spacing: 2
 
-            onAccepted: {
-                root.submitted(input.text.trim())
-                input.focus = false
-            }
-            Keys.onEscapePressed: {
-                input.text = root.value
-                input.focus = false
-            }
-            onActiveFocusChanged: {
-                if (!activeFocus && input.text.trim() !== root.value)
-                    root.submitted(input.text.trim())
+            Row {
+                spacing: 6
+                Text {
+                    text: root.label
+                    color: SettingsLook.ink(root.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 15
+                    font.weight: Font.Medium
+                }
+                Rectangle {
+                    visible: root.isModified
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: SettingsLook.accent
+                }
             }
 
             Text {
-                visible: input.text === "" && !input.activeFocus
+                visible: root.sublabel !== ""
+                width: parent.width
+                text: root.sublabel
+                color: SettingsLook.inkSub(root.dark)
+                font.family: SettingsLook.font
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Row {
+            width: parent.width
+            spacing: 8
+
+            Rectangle {
+                id: field
+                width: parent.width - (root.clearable ? 44 : 0)
+                height: 40
+                radius: 12
+                color: SettingsLook.pill(root.dark)
+                border.width: input.activeFocus ? 1.5 : 1
+                border.color: input.activeFocus ? SettingsLook.accent : SettingsLook.hairline(root.dark)
+                antialiasing: true
+
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: input.forceActiveFocus()
+                }
+
+                TextInput {
+                    id: input
+                    anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    clip: true
+                    selectByMouse: true
+                    text: root.value
+                    color: SettingsLook.ink(root.dark)
+                    selectionColor: SettingsLook.accent
+                    selectedTextColor: "#ffffff"
+                    font.family: SettingsLook.font
+                    font.pixelSize: 14
+
+                    onAccepted: {
+                        root.submitted(input.text.trim())
+                        input.focus = false
+                    }
+                    Keys.onEscapePressed: {
+                        input.text = root.value
+                        input.focus = false
+                    }
+                    onActiveFocusChanged: {
+                        if (!activeFocus && input.text.trim() !== root.value)
+                            root.submitted(input.text.trim())
+                    }
+
+                    Text {
+                        visible: input.text === "" && !input.activeFocus
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.placeholder
+                        color: SettingsLook.inkFaint(root.dark)
+                        font: input.font
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: root.clearable
+                width: 36
+                height: 36
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.placeholder
-                color: mt.pInkSub
-                font: input.font
+                radius: 18
+                color: clearArea.containsMouse ? SettingsLook.pillHover(root.dark) : SettingsLook.pill(root.dark)
+                antialiasing: true
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    name: "close"
+                    size: 18
+                    color: SettingsLook.inkSub(root.dark)
+                }
+
+                MouseArea {
+                    id: clearArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        input.text = ""
+                        root.cleared()
+                    }
+                }
             }
         }
     }
-
-    // Back to the default (empty).
-    SettingRoundButton {
-        visible: root.clearable
-        x: field.x + field.width + 12
-        y: Math.max(0, (root.height - height) / 2)
-        icon: "close"
-        enabled: root.value !== ""
-        opacity: enabled ? 1 : 0.4
-        onClicked: {
-            input.text = ""
-            root.cleared()
-        }
-    }
-
-    // The saved value changed from elsewhere.
-    onValueChanged: if (!input.activeFocus) input.text = root.value
 }

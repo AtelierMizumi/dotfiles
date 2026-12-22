@@ -1,82 +1,117 @@
 import QtQuick
 import Quickshell
+import qs.services
 import qs.modules.common
 
-// "Pick one": a name on the left and a row of SettingChips to its right that
-// wraps if there are many. Full width of its row.
-//
-//   SettingChoice {
-//       label: "Mode"
-//       options: [{ id: "light", label: "Light", icon: "light_mode" }, ...]
-//       current: ThemeService.mode
-//       onPicked: id => ThemeService.setMode(id)
-//   }
-// An option may carry `icon`, `swatch` (colours), `edge` / `variant` (a tiny
-// screen drawing) or nothing.
+// ColorOS 17 option chooser row: label/sublabel on top, clean wrapping rounded pills below,
+// with unified long-press / right-click context menu support.
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
+    readonly property bool dark: mt.dark
 
     property string label: ""
     property string sublabel: ""
     property var options: []
     property string current: ""
     property real labelWidth: 196
+    property string settingKey: ""
+    property string copyValue: ""
+    property string pinId: ""
+    property string advancedLabel: ""
+    property var customActions: []
 
     signal picked(string id)
+    signal advancedRequested()
 
-    width: parent ? parent.width : 600
-    height: Math.max(labelColumn.implicitHeight, chips.implicitHeight)
+    width: parent ? parent.width : 560
+    implicitWidth: width
+    implicitHeight: col.implicitHeight + 16
+    height: implicitHeight
 
-    Column {
-        id: labelColumn
-        y: Math.max(0, (root.height - implicitHeight) / 2)
-        width: root.labelWidth - 14
-        spacing: 2
+    readonly property bool isModified: root.settingKey !== "" && SettingsService.isModified(root.settingKey)
 
-        Text {
-            width: parent.width
-            text: root.label
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 18
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
-            wrapMode: Text.WordWrap
-        }
-
-        Text {
-            visible: root.sublabel !== ""
-            width: parent.width
-            text: root.sublabel
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 14
-            wrapMode: Text.WordWrap
-        }
+    function openContext(mx, my) {
+        SettingsLook.openContextFor(root, mx, my, {
+            title: root.label,
+            settingKey: root.settingKey,
+            copyValue: root.copyValue !== "" ? root.copyValue : root.current,
+            pinId: root.pinId,
+            advancedLabel: root.advancedLabel,
+            customActions: root.customActions,
+            onAdvanced: root.advancedLabel !== "" ? () => root.advancedRequested() : null
+        })
     }
 
-    Flow {
-        id: chips
-        x: root.labelWidth
-        width: root.width - root.labelWidth
-        spacing: 12
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        pressAndHoldInterval: 450
+        onClicked: mouse => root.openContext(mouse.x, mouse.y)
+        onPressAndHold: mouse => root.openContext(mouse.x, mouse.y)
+    }
 
-        Repeater {
-            model: root.options
+    Column {
+        id: col
+        y: 8
+        width: parent.width
+        spacing: 10
 
-            delegate: SettingChip {
-                required property var modelData
+        Column {
+            width: parent.width
+            spacing: 2
 
-                label: modelData.label || ""
-                icon: modelData.icon || ""
-                swatch: modelData.swatch || []
-                glyphEdge: modelData.edge || ""
-                glyphVariant: modelData.variant || ""
-                selected: root.current === modelData.id
-                onClicked: root.picked(modelData.id)
+            Row {
+                spacing: 6
+                Text {
+                    text: root.label
+                    color: SettingsLook.ink(root.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 15
+                    font.weight: Font.Medium
+                }
+                Rectangle {
+                    visible: root.isModified
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: SettingsLook.accent
+                }
+            }
+
+            Text {
+                visible: root.sublabel !== ""
+                width: parent.width
+                text: root.sublabel
+                color: SettingsLook.inkSub(root.dark)
+                font.family: SettingsLook.font
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Flow {
+            width: parent.width
+            spacing: 8
+
+            Repeater {
+                model: root.options
+
+                delegate: SettingChip {
+                    required property var modelData
+
+                    label: modelData.label || ""
+                    icon: modelData.icon || ""
+                    swatch: modelData.swatch || []
+                    glyphEdge: modelData.edge || ""
+                    glyphVariant: modelData.variant || ""
+                    selected: root.current === modelData.id
+                    capH: 36
+                    fontSize: 13
+                    onClicked: root.picked(modelData.id)
+                }
             }
         }
     }

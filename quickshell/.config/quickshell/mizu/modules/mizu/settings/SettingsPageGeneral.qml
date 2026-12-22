@@ -16,6 +16,7 @@ SettingsPage {
             label: "Language"
             sublabel: "Shell interface & Live2D display language"
             current: SettingsService.get("system.language") || "vi"
+            settingKey: "system.language"
             options: [
                 { id: "vi", label: "Tiếng Việt", icon: "translate" },
                 { id: "en", label: "English", icon: "language" }
@@ -34,6 +35,7 @@ SettingsPage {
             icon: "schedule"
             label: "24-hour time"
             checked: SettingsService.flag("time.use24h")
+            settingKey: "time.use24h"
             onToggled: {
                 const on = !SettingsService.flag("time.use24h")
                 SettingsService.set("time.use24h", on)
@@ -47,6 +49,7 @@ SettingsPage {
             label: "Fahrenheit"
             detail: SettingsService.flag("weather.fahrenheit") ? "°F" : "°C"
             checked: SettingsService.flag("weather.fahrenheit")
+            settingKey: "weather.fahrenheit"
             onToggled: SettingsService.toggle("weather.fahrenheit")
         }
 
@@ -55,6 +58,7 @@ SettingsPage {
             label: "Quiet while fullscreen"
             detail: "No popups or buzz while a window is fullscreen. They still wait in the list; urgent ones break through"
             checked: SettingsService.flag("notify.quietFullscreen")
+            settingKey: "notify.quietFullscreen"
             onToggled: SettingsService.toggle("notify.quietFullscreen")
         }
 
@@ -63,6 +67,7 @@ SettingsPage {
             label: "Low battery warnings"
             detail: "A notification at 20, 15, 10 and 5 % on battery. The last two are urgent and break through do-not-disturb"
             checked: SettingsService.flag("battery.alerts")
+            settingKey: "battery.alerts"
             onToggled: SettingsService.toggle("battery.alerts")
         }
 

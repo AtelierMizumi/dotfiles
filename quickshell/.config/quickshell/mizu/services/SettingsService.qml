@@ -120,6 +120,9 @@ Singleton {
         "weather.view": "days",         // the popup's second row: days | hourly
         // Stars stuck on days in the calendar popup: "2026-10-09:2,..." (date : attribute colour 1-5).
         "calendar.marks": "",
+        // ===== Control Centre & Display =====
+        "control.pinned": [],           // ids of extra quick toggles pinned to the Control Centre
+        "display.syncBrightness": false, // when true, moving one monitor slider moves all monitors proportionally
         // ===== Colors =====
         // The palette tool follows the wallpaper. auto = light for a bright wallpaper, else dark.
         "theme.mode": "auto",
@@ -175,6 +178,26 @@ Singleton {
     // Number of keys that differ from the defaults (shown on About).
     readonly property int changedCount: Object.keys(root.values).length
 
+    // True when a known key currently differs from its default value.
+    function isModified(key) {
+        if (!(key in root.defaults))
+            return false
+        const v = root.values
+        if (!(key in v))
+            return false
+        const cur = v[key]
+        const def = root.defaults[key]
+        if (Array.isArray(cur) && Array.isArray(def))
+            return JSON.stringify(cur) !== JSON.stringify(def)
+        return cur !== def
+    }
+
+    function valuesEqual(a, b) {
+        if (Array.isArray(a) && Array.isArray(b))
+            return JSON.stringify(a) === JSON.stringify(b)
+        return a === b
+    }
+
     function set(key, value) {
         if (!(key in root.defaults))
             return
@@ -185,13 +208,25 @@ Singleton {
         // every binding that reads an option (about 190 of them across the shell), and to
         // start a save of the settings file. Only once the saved file has been read, so a
         // change made before that still gets written.
-        if (root.loaded && root.get(key) === value)
+        if (root.loaded && root.valuesEqual(root.get(key), value))
             return
         const next = Object.assign({}, root.values)
-        if (value === root.defaults[key])
+        if (root.valuesEqual(value, root.defaults[key]))
             delete next[key]
         else
             next[key] = value
+        root.values = next
+        saver.save(JSON.stringify(next))
+    }
+
+    function resetKey(key) {
+        if (!(key in root.defaults))
+            return
+        root.touched = true
+        if (!(key in root.values))
+            return
+        const next = Object.assign({}, root.values)
+        delete next[key]
         root.values = next
         saver.save(JSON.stringify(next))
     }
@@ -215,7 +250,9 @@ Singleton {
             const next = {}
             for (const k in j) {
                 // Only keys we know, of the type we expect.
-                if (k in root.defaults && typeof j[k] === typeof root.defaults[k] && j[k] !== root.defaults[k])
+                if (k in root.defaults && Array.isArray(j[k]) === Array.isArray(root.defaults[k])
+                        && typeof j[k] === typeof root.defaults[k]
+                        && !root.valuesEqual(j[k], root.defaults[k]))
                     next[k] = j[k]
             }
             root.values = next

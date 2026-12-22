@@ -1,164 +1,99 @@
 import QtQuick
 import Quickshell
-import QtQuick.Effects
+import Quickshell.Io
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.mizu.phone
-import qs.modules.mizu.quickPanel
 
-// The screen of the Settings phone: what is drawn inside the landscape
-// PhoneBody. Like QuickPanelFace.qml it is pure UI: QuickPanel.qml (through
-// SettingsStage.qml) gives it what the shell knows and turns its signals into
-// actions.
-//
-// The layout is a game's main menu, held sideways, with a page behind each
-// button. There is no list of pages beside the page; the menu IS the list:
-//
-//   MENU     (camera)  <leaning title banner>                 clock   <x>
-//            (cut-out)  ╱ 01 Quick ╱  ╱ 02 General ╱  ╱ 03 Bar ╱  ╱ 04 Desktop ╱
-//                              ╱ 05 Appearance ╱  ╱ 06 Niri ╱  ╱ 07 About ╱
-//
-//   A PAGE   (camera)  <leaning title banner>        [Menu]  clock   <x>
-//            (cut-out) ┌────────────────────────────────────────────────┐
-//                      │  the page, the whole width: a scrolling stack  │
-//                      │  of cards, each with a coloured name plate     │
-//                      └────────────────────────────────────────────────┘
-//
-// It opens on the menu: seven big leaning tiles, the second row pushed
-// half a tile to the right. Pick one and the menu shrinks away while the page
-// fades in. While a page is open the header carries a "Menu" key that goes
-// back to the tiles. Behind it all is PhoneBackdrop: a pale
-// wash with halftones, diagonal bands and stars, so the cards sit on
-// something.
-//
-// The camera cut-out is on the left edge, so everything that sits beside
-// it keeps `safeLeft` clear (what a real phone's "safe area" does).
+// ColorOS 17 Master-Detail Settings (landscape 1659x760 inside OnePlus 13).
+// Left rail: search bar + grouped rounded category cards with solid circular icon badges.
+// Right pane: active sub-page with grouped cards, Light/Dark preview, per-monitor brightness,
+// and unified long-press / right-click context menu overlay + copy toast.
 Item {
     id: face
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
-
-    // Keeps the classic (white) look in the first dark mode; see Theme.classicFor.
+    readonly property bool dark: mt.dark
     readonly property bool classicPanel: true
 
     width: 1440
     height: 760
 
-    // ===== data, given by SettingsStage.qml =====
     property var source: null
     property var notificationSource: null
-    // The monitor the panel is on, for the per-monitor shell size.
     property string screenName: ""
     property string clockText: "00:00AM"
-    property string dateText: "Sun, 20  Sep"
+    property string dateText: "Sun, 20 Sep"
 
-    // What the phone around this screen looks like, given by SettingsStage.qml.
-    // The backdrop is drawn only inside the glass (inset from the rim and
-    // bezel, with the screen's own round corners), so the phone's frame, its
-    // corners and the camera cut-out stay visible around it.
     property real screenInset: 26
-    property real cornerRadius: 92
+    property real cornerRadius: 54
     property real renderScale: 1
+    property bool active: true
+    property bool calm: true
 
-    // ===== what it asks for =====
     signal closeRequested()
-    // The search field is done with the keyboard (give it back to the panel).
     signal searchLeft()
 
-    // ===== pages =====
+    readonly property color backdropColor: SettingsLook.canvas(face.dark)
+
+    // Grouped ColorOS 17 category catalog (preserves all 7 existing page IDs + adds "display").
     readonly property var pages: [
-        { id: "quick", icon: "instant_mix", label: "Quick", title: "Quick", sub: "The things you reach for most" },
-        { id: "general", icon: "tune", label: "General", title: "General", sub: "How the shell behaves" },
-        { id: "bar", icon: "toast", label: "Bar", title: "Bar", sub: "Where it sits and what it carries" },
-        { id: "desktop", icon: "desktop_windows", label: "Desktop", title: "Desktop", sub: "Wallpaper and widgets" },
-        { id: "appearance", icon: "palette", label: "Appearance", title: "Appearance", sub: "Wallpaper, mode, scheme and accent" },
-        { id: "niri", icon: "grid_view", label: "Niri", title: "Niri", sub: "Outputs, workspaces and the config file" },
-        { id: "about", icon: "info", label: "About", title: "About", sub: "The shell and its credits" }
+        { id: "quick",      group: 0, icon: "instant_mix",     badge: "#2979ff", label: "Quick",                title: "Quick",                sub: "Most-used controls and phone model" },
+        { id: "display",    group: 0, icon: "light_mode",      badge: "#f59e0b", label: "Display & brightness", title: "Display & brightness", sub: "Theme mode, per-monitor brightness and scale" },
+        { id: "appearance", group: 0, icon: "palette",         badge: "#8b5cf6", label: "Appearance",           title: "Appearance",           sub: "Wallpaper, scheme, accent and contrast" },
+        { id: "bar",        group: 1, icon: "toast",           badge: "#06b6d4", label: "Bar",                  title: "Bar",                  sub: "Position, style, modules and size" },
+        { id: "desktop",    group: 1, icon: "desktop_windows", badge: "#10b981", label: "Desktop",              title: "Desktop",              sub: "Wallpaper, widgets and Live2D" },
+        { id: "general",    group: 1, icon: "tune",            badge: "#6366f1", label: "General",              title: "General",              sub: "Language, alerts, weather, phone and lock" },
+        { id: "niri",       group: 1, icon: "grid_view",       badge: "#14b8a6", label: "Niri",                 title: "Niri",                 sub: "Outputs, workspaces and config file" },
+        { id: "about",      group: 2, icon: "info",            badge: "#64748b", label: "About",                title: "About",                sub: "Shell info, defaults and credits" }
     ]
 
     property int pageIndex: 0
-
-    // true = the menu of tiles is showing, false = a page is.
-    property bool hub: true
-    // 1 = the menu is fully there, 0 = a page is. Glides between the two.
-    property real hubP: hub ? 1 : 0
-    Behavior on hubP {
-        NumberAnimation {
-            duration: 340
-            easing.type: Easing.OutCubic
-        }
-    }
-
-    // The page position the carousel is at, which glides to pageIndex (but
-    // jumps straight there when it comes up from the menu, so you don't see
-    // the page you last had sliding away).
-    property real pos: pageIndex
-    Behavior on pos {
-        enabled: !face.hub
-        NumberAnimation {
-            duration: 380
-            easing.type: Easing.OutCubic
-        }
-    }
-
-    // Pages are built the first time they're shown (then kept, so scroll
-    // positions survive) and the rest are warmed up in the background.
     property var visited: pages.map((page, i) => i === 0)
 
     function visit(i) {
-        if (visited[i])
+        if (i < 0 || i >= pages.length || visited[i])
             return
         const v = visited.slice()
         v[i] = true
         visited = v
     }
 
-    // Open page i (from the menu or from another page).
     function go(i) {
         pageIndex = Math.max(0, Math.min(pages.length - 1, i))
-        hub = false
+        visit(pageIndex)
+        if (searching)
+            clearSearch()
     }
 
-    // Open the page with this id (a page of `pages`); an unknown id does nothing.
     function goTo(id) {
         const i = pages.findIndex(p => p.id === id)
         if (i >= 0)
             go(i)
     }
 
-    // Back to the menu.
     function showHub() {
-        hub = true
+        searchField.focus = false
     }
 
-    // Next / previous page. Does nothing on the menu.
     function step(d) {
-        if (hub)
-            return
         go(pageIndex + d)
+    }
+
+    function remember() {
+        SettingsService.set("settings.page", pages[pageIndex].id)
+    }
+
+    function restorePage() {
+        const saved = SettingsService.get("settings.page")
+        const i = pages.findIndex(p => p.id === saved)
+        if (i >= 0)
+            go(i)
     }
 
     onPageIndexChanged: {
         visit(pageIndex)
-        swap.restart()
         face.remember()
-    }
-
-    onHubChanged: {
-        swap.restart()
-        face.remember()
-    }
-
-    function remember() {
-        SettingsService.set("settings.page", hub ? "" : pages[pageIndex].id)
-    }
-
-    function restorePage() {
-        const i = pages.findIndex(p => p.id === SettingsService.get("settings.page"))
-        if (i >= 0)
-            go(i)
     }
 
     Component.onCompleted: {
@@ -174,11 +109,6 @@ Item {
         }
     }
 
-    // Only counts while the panel is on screen.
-    property bool active: true
-
-    // Every page that has been built goes back to its top when the Settings
-    // come up (the pages themselves are kept, so this is what resets them).
     function scrollPagesToTop() {
         for (let i = 0; i < pageRepeater.count; i++) {
             const slot = pageRepeater.itemAt(i)
@@ -188,23 +118,15 @@ Item {
     }
 
     onActiveChanged: {
-        if (active && hub)
-            face.scrollPagesToTop()
-        if (!active)
-            search.clear()
+        if (!active) {
+            clearSearch()
+            contextMenu.hide()
+        }
     }
 
-    // False while the phone is still turning in / out or ringing out
-    // (SettingsStage hands it down). The pages that have not been built yet are
-    // warmed up one by one on the timer below, and building a page is a few
-    // hundred items on the one thread that also drives the turn: done DURING the
-    // turn, those builds were stalls in the middle of the animation. They wait
-    // until the phone has landed instead (and are built incrementally between
-    // frames, see the Loader below). Defaults to true, so nothing else changes.
-    property bool calm: true
-
+    // Background warmup of unvisited pages once the phone settles.
     Timer {
-        interval: 280
+        interval: 260
         repeat: true
         running: face.active && face.calm
         onTriggered: {
@@ -218,273 +140,26 @@ Item {
         }
     }
 
-    // ===== layout numbers =====
-    readonly property real safeLeft: 96
-    readonly property real safeRight: 50
-
-    // Pages use the whole width.
-    readonly property real pageX: safeLeft
-    readonly property real pageTop: 114
-    readonly property real pageWidth: width - safeLeft - safeRight
-    readonly property real pageHeight: 594
-
-    // The menu: two rows, the first one the longer (seven pages: four over three),
-    // the second pushed right. With an odd count it sits half a tile in, like
-    // bricks; with an even one, a small step.
-    readonly property real hubGapX: 26
-    readonly property real hubGapY: 30
-    readonly property int hubCols: Math.ceil(pages.length / 2)
-    readonly property real hubTileW: Math.floor((pageWidth - (pages.length % 2 ? 0 : 34) - (hubCols - 1) * hubGapX - 10) / hubCols)
-    readonly property real hubStagger: pages.length % 2 ? Math.floor((hubTileW + hubGapX) / 2) : 34
-    readonly property real hubTileH: Math.floor((pageHeight - hubGapY - 16) / 2)
-
-    // What the cards sit on (SettingsPage uses it for its fades).
-    readonly property color backdropColor: backdrop.color
-
-    // The backdrop lives inside a screen-shaped window. It is laid out in the
-    // face's own coordinates (so the stars and bands sit where they were
-    // drawn) and then cropped to the glass with a rounded mask.
-    Item {
-        id: screenArea
-
-        x: face.screenInset
-        y: face.screenInset
-        width: face.width - 2 * face.screenInset
-        height: face.height - 2 * face.screenInset
-        z: -10
-
-        layer.enabled: true
-        layer.smooth: true
-        // At the density the face itself is drawn at (twice the screen's, like
-        // screenMask below). Left at its default the backdrop is one texel per
-        // design unit and gets blown up soft when it lands on the phone.
-        layer.textureSize: Qt.size(Math.ceil(width * face.renderScale * 2),
-                                   Math.ceil(height * face.renderScale * 2))
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: screenMask
-        }
-
-        PhoneBackdrop {
-            id: backdrop
-            x: -face.screenInset
-            y: -face.screenInset
-            width: face.width
-            height: face.height
-        }
+    // ===== context menu + clipboard + toast =====
+    function openContextMenu(spec, gx, gy) {
+        contextMenu.show(spec, gx, gy)
     }
 
-    Item {
-        id: screenMask
-        width: screenArea.width
-        height: screenArea.height
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        layer.textureSize: Qt.size(Math.ceil(width * face.renderScale * 2),
-                                   Math.ceil(height * face.renderScale * 2))
-
-        Rectangle {
-            anchors.fill: parent
-            color: "black"
-            radius: Math.max(0, face.cornerRadius - face.screenInset)
-            antialiasing: true
-        }
+    function showToast(msg) {
+        toastText.text = msg
+        toast.opacity = 1
+        toastTimer.restart()
     }
 
-    // ===== header =====
-    property int shownPage: -1
-
-    readonly property var hubInfo: ({ icon: "settings", title: "Settings", sub: "Pick what you want to change" })
-    readonly property var shownInfo: shownPage < 0 ? hubInfo : pages[shownPage]
-
-    SequentialAnimation {
-        id: swap
-        NumberAnimation {
-            target: titleBlock
-            property: "opacity"
-            to: 0
-            duration: 80
-        }
-        ScriptAction { script: face.shownPage = face.hub ? -1 : face.pageIndex }
-        NumberAnimation {
-            target: titleBlock
-            property: "opacity"
-            to: 1
-            duration: 200
-        }
+    Process {
+        id: clipProc
+        command: ["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", ""]
     }
 
-    // The title banner: a lit leaning plate, as long as its words.
-    Item {
-        id: banner
-
-        x: face.safeLeft - 8
-        y: 28
-        height: 70
-        width: bannerKey.capW + 8
-
-        LeanKey {
-            id: bannerKey
-
-            capW: Math.max(420, 92 + Math.max(titleText.implicitWidth, subText.implicitWidth) + 120)
-            capH: 66
-            skew: 0.26 * mt.settingsLean
-            radius: 26
-            lit: true
-            litP: 1
-            borderBase: 4
-            borderLit: 4
-            ringExtra: 5
-            shadowBaseX: 5
-            shadowBaseY: 4
-            flatShadow: true
-
-            Behavior on capW {
-                NumberAnimation {
-                    duration: 300
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.2
-                }
-            }
-
-            Item {
-                id: titleBlock
-                anchors.fill: parent
-
-                Rectangle {
-                    x: 54 - width / 2
-                    y: (bannerKey.capH - height) / 2
-                    width: 34
-                    height: 34
-                    radius: 10
-                    rotation: 45
-                    color: mt.colBg
-                    border.width: 3
-                    border.color: mt.colBorder
-                    antialiasing: true
-                }
-
-                MaterialIcon {
-                    x: 54 - width / 2
-                    y: (bannerKey.capH - height) / 2
-                    size: 24
-                    name: face.shownInfo.icon
-                    weight: mt.settingsIconWeight
-                    // Outline like every other icon (Theme.iconFill); this one
-                    // used to be forced solid, which turned the gear into a blob.
-                    color: mt.colBorder
-                }
-
-                Column {
-                    x: 92
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        id: titleText
-                        text: face.shownInfo.title
-                        color: mt.litInk
-                        font.family: mt.fontFamily
-                        // The lit band inside the plate is 48 px tall (66 - 2 * (4 + 5));
-                        // 26 + 15 = 41 px of text leaves it centred with ~3 px each side
-                        // (it was 29 + 17 = 46: touching both edges).
-                        font.pixelSize: 25
-                        font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
-                        lineHeight: 26
-                        lineHeightMode: Text.FixedHeight
-                    }
-
-                    Text {
-                        id: subText
-                        text: face.shownInfo.headerSub !== undefined ? face.shownInfo.headerSub : face.shownInfo.sub
-                        color: mt.litInkSoft(0.78)
-                        font.family: mt.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        lineHeight: 15
-                        lineHeightMode: Text.FixedHeight
-                    }
-                }
-            }
-
-            // a star at the far end of the plate
-            MaterialIcon {
-                x: bannerKey.capW - 52
-                y: 8
-                size: 24
-                name: "star"
-                weight: mt.settingsIconWeight
-                rotation: 14
-                color: mt.colBg
-            }
-        }
-    }
-
-    // Clock + date in a leaning chip, beside the close button: the status
-    // line of the phone.
-    LeanKey {
-        id: clockChip
-
-        x: closeButton.x - 16 - capW - 6
-        y: 34
-        capW: Math.max(clockLabel.implicitWidth, dateLabel.implicitWidth) + 62
-        capH: 56
-        skew: 0.26 * mt.settingsLean
-        radius: 20
-        flatShadow: true
-
-        Column {
-            anchors.centerIn: parent
-
-            Text {
-                id: clockLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: face.clockText
-                color: mt.pInk
-                font.family: mt.fontFamily
-                font.pixelSize: 21
-                font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
-                lineHeight: 24
-                lineHeightMode: Text.FixedHeight
-            }
-
-            Text {
-                id: dateLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: face.dateText
-                color: mt.pInkSub
-                font.family: mt.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-                lineHeight: 16
-                lineHeightMode: Text.FixedHeight
-            }
-        }
-    }
-
-    SettingRoundButton {
-        id: closeButton
-        x: face.width - face.safeRight - width
-        y: 33
-        size: 58
-        icon: "close"
-        onClicked: face.closeRequested()
-    }
-
-    // ===== back to the menu =====
-    LeanNavKey {
-        id: menuKey
-
-        x: clockChip.x - 24 - width
-        y: 38
-        icon: "apps"
-        label: "Menu"
-        opacity: 1 - face.hubP
-        visible: opacity > 0.01
-        enabled: !face.hub
-        onClicked: face.showHub()
+    Timer {
+        id: toastTimer
+        interval: 1800
+        onTriggered: toast.opacity = 0
     }
 
     // ===== search =====
@@ -492,6 +167,18 @@ Item {
     property var results: []
     property int selected: 0
     readonly property bool searching: searchText.trim() !== ""
+
+    function clearSearch() {
+        searchField.text = ""
+        searchText = ""
+        results = []
+    }
+
+    function typeIntoSearch(character) {
+        searchField.forceActiveFocus()
+        if (character && character.length > 0)
+            searchField.text += character
+    }
 
     onSearchTextChanged: {
         if (searching) {
@@ -503,7 +190,7 @@ Item {
 
     Timer {
         id: searchTimer
-        interval: 120
+        interval: 100
         onTriggered: face.rebuildResults()
     }
 
@@ -548,24 +235,12 @@ Item {
             }
         }
         results = out
-    }
-
-    onResultsChanged: selected = 0
-
-    function stepResult(d) {
-        if (results.length === 0)
-            return
-        selected = Math.max(0, Math.min(results.length - 1, selected + d))
-        const top = 18 + selected * 82
-        if (top < resultsFlick.contentY)
-            resultsFlick.contentY = top - 18
-        else if (top + 68 > resultsFlick.contentY + resultsFlick.height)
-            resultsFlick.contentY = top + 68 + 18 - resultsFlick.height
+        selected = 0
     }
 
     function openResult(r) {
         const slot = pageRepeater.itemAt(r.page)
-        search.clear()
+        clearSearch()
         go(r.page)
         searchLeft()
         Qt.callLater(() => {
@@ -588,301 +263,539 @@ Item {
         }
     }
 
-    function typeIntoSearch(character) {
-        search.begin(character)
-    }
-
-    SearchPill {
-        id: search
-        x: menuKey.x - 24 - width
-        y: 36
-        width: 280
-        height: 52
-        placeholder: "Search settings"
-        stepKeys: true
-        onTextChanged: face.searchText = text
-        onStepped: direction => face.stepResult(direction)
-        onLeave: {
-            if (face.results.length > 0)
-                face.openResult(face.results[Math.min(face.selected, face.results.length - 1)])
-            else
-                face.searchLeft()
-        }
-    }
-
     Keys.onEscapePressed: {
-        search.clear()
-        face.searchLeft()
-    }
-
-    // ===== the menu =====
-    Item {
-        id: hubArea
-
-        x: face.pageX
-        y: face.pageTop
-        width: face.pageWidth
-        height: face.pageHeight
-        opacity: face.hubP
-        scale: 0.96 + 0.04 * face.hubP
-        visible: opacity > 0.01
-        enabled: face.hub
-
-        Repeater {
-            model: face.pages
-
-            delegate: HubTile {
-                required property var modelData
-                required property int index
-
-                readonly property int col: index % face.hubCols
-                readonly property int row: Math.floor(index / face.hubCols)
-
-                x: col * (face.hubTileW + face.hubGapX) + row * face.hubStagger
-                y: 4 + row * (face.hubTileH + face.hubGapY)
-                tileW: face.hubTileW
-                tileH: face.hubTileH
-                slot: index
-                number: index + 1
-                icon: modelData.icon
-                label: modelData.label
-                subtitle: modelData.sub
-                onClicked: face.go(index)
-            }
+        if (contextMenu.open) {
+            contextMenu.hide()
+            return
         }
+        if (searching) {
+            clearSearch()
+            searchLeft()
+            return
+        }
+        face.closeRequested()
     }
 
-    // ===== the pages =====
-    Item {
-        id: pageArea
-        x: face.pageX
-        // 12 higher than the menu's top, so the jump chips fit under the
-        // banner; a page without chips pushes its cards back down by the same
-        // 12 (SettingsPage.topGap), so they sit where they always did.
-        y: face.pageTop - 12
-        width: face.pageWidth
-        height: face.pageHeight + 12
+    // ===== layout geometry =====
+    readonly property real safeLeft: 76
+    readonly property real railW: 360
+
+    // Base rounded canvas matching OnePlus 13 landscape screen
+    Rectangle {
+        id: bg
+        anchors.fill: parent
+        radius: Math.max(0, face.cornerRadius)
+        color: SettingsLook.canvas(face.dark)
         clip: true
-        opacity: 1 - face.hubP
-        visible: opacity > 0.01
-        enabled: !face.hub
+        antialiasing: true
 
-        Repeater {
-            id: pageRepeater
-            model: face.pages
-
-            delegate: Loader {
-                id: slot
-
-                required property var modelData
-                required property int index
-
-                readonly property real d: slot.index - face.pos
-
-                width: pageArea.width
-                height: pageArea.height
-                // Pages beside the current one slide in sideways while they
-                // fade, a little smaller when away.
-                x: d * 90
-                opacity: Math.max(0, 1 - Math.abs(d) * 1.7)
-                scale: 1 - Math.min(1, Math.abs(d)) * 0.03
-                visible: opacity > 0.01
-                enabled: slot.index === face.pageIndex
-                active: face.visited[slot.index] === true
-                // A page that is only being warmed up in the background is built
-                // a slice at a time between frames, so it never stalls anything.
-                // The page you just asked for (pageIndex has already moved to it
-                // when it becomes active) is built at once, as before.
-                asynchronous: slot.index !== face.pageIndex
-                onLoaded: {
-                    if (face.searching)
-                        searchTimer.restart()
-                }
-                sourceComponent: face.pageComponents[slot.modelData.id]
-            }
-        }
-    }
-
-    // The search results: one row per setting that matches, over the pages.
-    Item {
-        id: searchArea
-        x: face.pageX
-        y: face.pageTop - 12
-        width: face.pageWidth
-        height: face.pageHeight + 12
-        clip: true
-        opacity: face.searching ? 1 : 0
-        visible: opacity > 0.01
-        enabled: face.searching
-
-        Behavior on opacity {
-            NumberAnimation { duration: 120 }
-        }
-
+        // Left rail background
         Rectangle {
-            anchors.fill: parent
-            color: face.backdropColor
+            x: 0
+            y: 0
+            width: face.safeLeft + face.railW + 24
+            height: parent.height
+            color: SettingsLook.rail(face.dark)
+
+            // Hairline divider between rail and detail pane
+            Rectangle {
+                anchors.right: parent.right
+                width: 1
+                height: parent.height
+                color: SettingsLook.divider(face.dark)
+            }
         }
 
-        Text {
-            visible: face.results.length === 0
-            anchors.centerIn: parent
-            text: "No settings found"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
-        }
+        // ===== LEFT RAIL =====
+        Item {
+            id: rail
+            x: face.safeLeft
+            y: 22
+            width: face.railW
+            height: parent.height - 44
 
-        WheelScroll { scroller: resultsFlick }
-        Flickable {
-            id: resultsFlick
-            anchors.fill: parent
-            contentWidth: width
-            contentHeight: resultsColumn.height + 40
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
+            Row {
+                id: railHeader
+                width: parent.width
+                height: 44
 
-            Column {
-                id: resultsColumn
-                x: 4
-                y: 18
-                width: parent.width - 16
-                spacing: 14
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: SettingsLook.t("Settings", "Cài đặt")
+                    color: SettingsLook.ink(face.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 28
+                    font.weight: Font.Bold
+                }
 
-                Repeater {
-                    model: face.results
+                Item { width: Math.max(8, rail.width - 210); height: 1 }
 
-                    delegate: Rectangle {
-                        id: row
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: face.clockText
+                    color: SettingsLook.inkSub(face.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                }
+            }
 
-                        required property var modelData
-                        required property int index
+            // Pill search box
+            Rectangle {
+                id: searchBox
+                y: 56
+                width: parent.width
+                height: 42
+                radius: 21
+                color: SettingsLook.card(face.dark)
+                border.width: searchField.activeFocus ? 1.5 : 1
+                border.color: searchField.activeFocus ? SettingsLook.accent : SettingsLook.hairline(face.dark)
+                antialiasing: true
 
-                        width: resultsColumn.width
-                        height: 68
-                        radius: 20
-                        color: row.index === face.selected ? mt.pSurfaceHover : mt.pSurface
-                        border.width: 3
-                        border.color: mt.pLine
-                        antialiasing: true
+                MaterialIcon {
+                    x: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "search"
+                    size: 19
+                    color: SettingsLook.inkSub(face.dark)
+                }
 
-                        MaterialIcon {
-                            x: 26
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: 28
-                            name: row.modelData.icon !== "" ? row.modelData.icon : "settings"
-                            weight: mt.settingsIconWeight
-                            color: mt.pInk
-                        }
+                TextInput {
+                    id: searchField
+                    anchors { left: parent.left; leftMargin: 42; right: clearSearchBtn.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    clip: true
+                    color: SettingsLook.ink(face.dark)
+                    selectionColor: SettingsLook.accent
+                    selectedTextColor: "#ffffff"
+                    font.family: SettingsLook.font
+                    font.pixelSize: 14
+                    onTextChanged: face.searchText = text
+                    Keys.onDownPressed: if (face.results.length > 0) face.selected = Math.min(face.results.length - 1, face.selected + 1)
+                    Keys.onUpPressed: if (face.results.length > 0) face.selected = Math.max(0, face.selected - 1)
+                    Keys.onReturnPressed: {
+                        if (face.results.length > 0)
+                            face.openResult(face.results[Math.min(face.selected, face.results.length - 1)])
+                    }
+                    Keys.onEscapePressed: {
+                        face.clearSearch()
+                        face.searchLeft()
+                    }
 
-                        Column {
-                            x: 78
-                            anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        visible: searchField.text === "" && !searchField.activeFocus
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: SettingsLook.t("Search settings", "Tìm kiếm cài đặt")
+                        color: SettingsLook.inkFaint(face.dark)
+                        font: searchField.font
+                    }
+                }
 
-                            Text {
-                                text: row.modelData.label
-                                color: mt.pInk
-                                font.family: mt.fontFamily
-                                font.pixelSize: 20
-                                font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                Rectangle {
+                    id: clearSearchBtn
+                    visible: searchField.text !== ""
+                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    width: 24
+                    height: 24
+                    radius: 12
+                    color: SettingsLook.pill(face.dark)
+
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        name: "close"
+                        size: 15
+                        color: SettingsLook.inkSub(face.dark)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: face.clearSearch()
+                    }
+                }
+            }
+
+            // Grouped rounded category cards (ColorOS 17 Settings hierarchy)
+            Flickable {
+                y: 112
+                width: parent.width
+                height: parent.height - 112
+                contentHeight: groupCol.implicitHeight + 12
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                    id: groupCol
+                    width: parent.width
+                    spacing: 14
+
+                    Repeater {
+                        model: [0, 1, 2]
+
+                        delegate: Rectangle {
+                            id: groupCard
+                            required property int modelData
+                            readonly property var items: face.pages.map((p, idx) => Object.assign({}, p, { idx: idx })).filter(p => p.group === groupCard.modelData)
+
+                            width: groupCol.width
+                            implicitHeight: catCol.implicitHeight + 12
+                            radius: 20
+                            color: SettingsLook.card(face.dark)
+                            border.width: 1
+                            border.color: SettingsLook.hairline(face.dark)
+                            antialiasing: true
+
+                            Column {
+                                id: catCol
+                                x: 6
+                                y: 6
+                                width: parent.width - 12
+                                spacing: 2
+
+                                Repeater {
+                                    model: groupCard.items
+
+                                    delegate: Rectangle {
+                                        id: catRow
+                                        required property var modelData
+                                        readonly property bool isActive: !face.searching && face.pageIndex === modelData.idx
+
+                                        width: catCol.width
+                                        height: 50
+                                        radius: 14
+                                        color: catRow.isActive
+                                            ? SettingsLook.cardActive(face.dark)
+                                            : (catArea.containsMouse ? SettingsLook.cardHover(face.dark) : "transparent")
+                                        antialiasing: true
+
+                                        Behavior on color { ColorAnimation { duration: 110 } }
+
+                                        Rectangle {
+                                            x: 10
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 30
+                                            height: 30
+                                            radius: 15
+                                            color: catRow.modelData.badge
+                                            antialiasing: true
+
+                                            MaterialIcon {
+                                                anchors.centerIn: parent
+                                                name: catRow.modelData.icon
+                                                size: 17
+                                                fill: 1
+                                                color: "#ffffff"
+                                            }
+                                        }
+
+                                        Text {
+                                            x: 52
+                                            width: parent.width - 80
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            elide: Text.ElideRight
+                                            text: catRow.modelData.label
+                                            color: catRow.isActive ? SettingsLook.accent : SettingsLook.ink(face.dark)
+                                            font.family: SettingsLook.font
+                                            font.pixelSize: 14
+                                            font.weight: catRow.isActive ? Font.DemiBold : Font.Medium
+                                        }
+
+                                        MaterialIcon {
+                                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                            name: "chevron_right"
+                                            size: 18
+                                            color: catRow.isActive ? SettingsLook.accent : SettingsLook.inkFaint(face.dark)
+                                        }
+
+                                        MouseArea {
+                                            id: catArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: face.go(catRow.modelData.idx)
+                                        }
+                                    }
+                                }
                             }
-
-                            Text {
-                                text: face.pages[row.modelData.page].label + (row.modelData.card !== "" ? "  ·  " + row.modelData.card : "")
-                                color: mt.pInkSub
-                                font.family: mt.fontFamily
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
-                            }
-                        }
-
-                        MouseArea {
-                            id: rowArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: face.selected = row.index
-                            onClicked: face.openResult(row.modelData)
                         }
                     }
                 }
             }
         }
-    }
 
-    Component {
-        id: quickPage
-        SettingsPageQuick {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
+        // ===== RIGHT DETAIL PANE =====
+        Item {
+            id: detailPane
+            x: face.safeLeft + face.railW + 52
+            y: 22
+            width: parent.width - x - 34
+            height: parent.height - 36
+
+            // Detail header + close button
+            Item {
+                id: detailHeader
+                width: parent.width
+                height: 58
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 56
+                    spacing: 2
+
+                    Text {
+                        text: face.searching
+                            ? SettingsLook.t("Search results", "Kết quả tìm kiếm")
+                            : face.pages[face.pageIndex].title
+                        color: SettingsLook.ink(face.dark)
+                        font.family: SettingsLook.font
+                        font.pixelSize: 22
+                        font.weight: Font.Bold
+                    }
+
+                    Text {
+                        text: face.searching
+                            ? (face.results.length + (face.results.length === 1 ? " match" : " matches"))
+                            : face.pages[face.pageIndex].sub
+                        color: SettingsLook.inkSub(face.dark)
+                        font.family: SettingsLook.font
+                        font.pixelSize: 12
+                    }
+                }
+
+                Rectangle {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: 38
+                    height: 38
+                    radius: 19
+                    color: closeArea.containsMouse ? SettingsLook.pillHover(face.dark) : SettingsLook.pill(face.dark)
+                    antialiasing: true
+
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        name: "close"
+                        size: 20
+                        color: SettingsLook.ink(face.dark)
+                    }
+
+                    MouseArea {
+                        id: closeArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: face.closeRequested()
+                    }
+                }
+            }
+
+            // Active page container
+            Item {
+                id: pageArea
+                y: 66
+                width: parent.width
+                height: parent.height - 66
+                clip: true
+                opacity: face.searching ? 0 : 1
+                visible: opacity > 0.01
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                Repeater {
+                    id: pageRepeater
+                    model: face.pages
+
+                    delegate: Loader {
+                        id: slot
+                        required property var modelData
+                        required property int index
+
+                        width: pageArea.width
+                        height: pageArea.height
+                        opacity: slot.index === face.pageIndex ? 1 : 0
+                        visible: opacity > 0.01
+                        enabled: slot.index === face.pageIndex
+                        active: face.visited[slot.index] === true
+                        asynchronous: slot.index !== face.pageIndex
+                        sourceComponent: face.pageComponents[slot.modelData.id]
+
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                        onLoaded: {
+                            if (face.searching)
+                                searchTimer.restart()
+                        }
+                    }
+                }
+            }
+
+            // Search results view
+            Item {
+                id: searchArea
+                y: 66
+                width: parent.width
+                height: parent.height - 66
+                clip: true
+                opacity: face.searching ? 1 : 0
+                visible: opacity > 0.01
+                enabled: face.searching
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                Text {
+                    visible: face.results.length === 0
+                    anchors.centerIn: parent
+                    text: SettingsLook.t("No matching settings", "Không tìm thấy cài đặt phù hợp")
+                    color: SettingsLook.inkSub(face.dark)
+                    font.family: SettingsLook.font
+                    font.pixelSize: 15
+                }
+
+                Flickable {
+                    anchors.fill: parent
+                    contentHeight: resCol.implicitHeight + 24
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Column {
+                        id: resCol
+                        width: parent.width - 14
+                        spacing: 8
+
+                        Repeater {
+                            model: face.results
+
+                            delegate: Rectangle {
+                                id: resRow
+                                required property var modelData
+                                required property int index
+
+                                width: resCol.width
+                                height: 60
+                                radius: 16
+                                color: resRow.index === face.selected || resArea.containsMouse
+                                    ? SettingsLook.cardHover(face.dark)
+                                    : SettingsLook.card(face.dark)
+                                border.width: 1
+                                border.color: resRow.index === face.selected ? SettingsLook.accent : SettingsLook.hairline(face.dark)
+                                antialiasing: true
+
+                                Rectangle {
+                                    x: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 32
+                                    height: 32
+                                    radius: 16
+                                    color: SettingsLook.pill(face.dark)
+
+                                    MaterialIcon {
+                                        anchors.centerIn: parent
+                                        name: resRow.modelData.icon !== "" ? resRow.modelData.icon : "settings"
+                                        size: 18
+                                        color: SettingsLook.ink(face.dark)
+                                    }
+                                }
+
+                                Column {
+                                    x: 58
+                                    width: parent.width - 96
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 1
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: resRow.modelData.label
+                                        color: SettingsLook.ink(face.dark)
+                                        font.family: SettingsLook.font
+                                        font.pixelSize: 15
+                                        font.weight: Font.Medium
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: face.pages[resRow.modelData.page].label + (resRow.modelData.card !== "" ? "  ·  " + resRow.modelData.card : "")
+                                        color: SettingsLook.inkSub(face.dark)
+                                        font.family: SettingsLook.font
+                                        font.pixelSize: 12
+                                    }
+                                }
+
+                                MaterialIcon {
+                                    anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                                    name: "chevron_right"
+                                    size: 18
+                                    color: SettingsLook.inkFaint(face.dark)
+                                }
+
+                                MouseArea {
+                                    id: resArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: face.selected = resRow.index
+                                    onClicked: face.openResult(resRow.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Context menu popover overlay
+        SettingContextMenu {
+            id: contextMenu
+            onCopyRequested: value => {
+                clipProc.command = ["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", value]
+                clipProc.running = true
+            }
+            onToastRequested: msg => face.showToast(msg)
+        }
+
+        // Subtle confirmation toast
+        Rectangle {
+            id: toast
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 24 }
+            width: toastText.implicitWidth + 32
+            height: 36
+            radius: 18
+            color: face.dark ? "#2c2d33" : "#1c1c1e"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
+            opacity: 0
+            visible: opacity > 0.01
+            z: 250
+            antialiasing: true
+
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            Text {
+                id: toastText
+                anchors.centerIn: parent
+                color: "#ffffff"
+                font.family: SettingsLook.font
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
         }
     }
 
-    Component {
-        id: generalPage
-        SettingsPageGeneral {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
+    // ===== page loaders =====
+    Component { id: quickPage;      SettingsPageQuick      { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: displayPage;    SettingsPageDisplay    { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: appearancePage; SettingsPageAppearance { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: barPage;        SettingsPageBar        { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: desktopPage;    SettingsPageDesktop    { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: generalPage;    SettingsPageGeneral    { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: niriPage;       SettingsPageNiri       { host: face; width: pageArea.width; height: pageArea.height } }
+    Component { id: aboutPage;      SettingsPageAbout      { host: face; width: pageArea.width; height: pageArea.height } }
 
-    Component {
-        id: barPage
-        SettingsPageBar {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
-
-    Component {
-        id: desktopPage
-        SettingsPageDesktop {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
-
-    Component {
-        id: appearancePage
-        SettingsPageAppearance {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
-
-    Component {
-        id: niriPage
-        SettingsPageNiri {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
-
-    Component {
-        id: aboutPage
-        SettingsPageAbout {
-            host: face
-            width: pageArea.width
-            height: pageArea.height
-        }
-    }
-
-    // Which component builds the page with each id of `pages`.
     readonly property var pageComponents: ({
         quick: quickPage,
-        general: generalPage,
+        display: displayPage,
+        appearance: appearancePage,
         bar: barPage,
         desktop: desktopPage,
-        appearance: appearancePage,
+        general: generalPage,
         niri: niriPage,
         about: aboutPage
     })
