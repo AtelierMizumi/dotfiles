@@ -338,7 +338,7 @@ Item {
             ringExtra: 5
             shadowBaseX: 5
             shadowBaseY: 4
-            flatShadow: mt.quickFlat
+            flatShadow: true
 
             Behavior on capW {
                 NumberAnimation {
@@ -432,7 +432,7 @@ Item {
         capH: 56
         skew: 0.26 * mt.settingsLean
         radius: 20
-        flatShadow: mt.quickFlat
+        flatShadow: true
 
         Column {
             anchors.centerIn: parent

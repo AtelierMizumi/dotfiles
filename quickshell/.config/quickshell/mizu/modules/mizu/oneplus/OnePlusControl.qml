@@ -21,8 +21,12 @@ Item {
         return all.find(m => m.name === root.phone.screenName) ?? all[0] ?? null
     }
 
-    OneText { x: 24; y: 56; text: root.clock; size: 44; font.family: OneLook.tall; font.weight: Font.Medium }
-    OneText { x: 144; y: 84; text: root.day; color: OneLook.inkSoft }
+    OneClock { id: time; x: 24; y: 58; text: root.clock; size: 40 }
+    OneText {
+        anchors { left: time.right; leftMargin: 12; baseline: time.baseline }
+        text: root.day
+        color: OneLook.inkSoft
+    }
 
     component HeadKey: MouseArea {
         property alias name: glyph.name

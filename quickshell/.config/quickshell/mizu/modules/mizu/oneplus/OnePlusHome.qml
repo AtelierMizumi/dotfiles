@@ -1,7 +1,7 @@
 import QtQuick
 import qs.modules.common.widgets
 
-// The home screen: the tall clock with OnePlus' red 1, the eight apps used most after the four in the dock, and search.
+// The home screen: the large clock with OnePlus' red 1, the eight apps used most after the four in the dock, and search.
 Item {
     id: root
 
@@ -21,25 +21,11 @@ Item {
         font.weight: Font.Medium
     }
 
-    Row {
-        y: 88
-        height: 214
+    OneClock {
+        y: 96
         anchors.horizontalCenter: parent.horizontalCenter
-
-        Repeater {
-            model: root.clock.split("")
-
-            Text {
-                required property string modelData
-
-                text: modelData
-                color: modelData === "1" ? OneLook.one : OneLook.ink
-                height: 214
-                verticalAlignment: Text.AlignVCenter
-                font { family: OneLook.tall; pixelSize: 118; weight: Font.Medium }
-                transform: Scale { origin.y: 107; yScale: 1.85 }
-            }
-        }
+        text: root.clock
+        size: 112
     }
 
     Grid {

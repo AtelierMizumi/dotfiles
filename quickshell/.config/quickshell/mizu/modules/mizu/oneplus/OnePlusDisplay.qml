@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Services.UPower
 import Quickshell.Widgets
 import qs.services
 import qs.modules.common.widgets
@@ -68,6 +69,7 @@ Item {
 
     SystemClock { id: sys; precision: SystemClock.Minutes }
     readonly property string clock: Qt.formatTime(sys.date, SettingsService.flag("time.use24h") ? "HH:mm" : "h:mm")
+    readonly property var battery: UPower.displayDevice
     readonly property string day: OneLook.day(sys.date)
 
     MouseArea { anchors.fill: parent }      // the display keeps its own taps: a tap beside the phone is what puts it away
@@ -175,6 +177,12 @@ Item {
             spacing: 6
             MaterialIcon { visible: root.phone.source.bluetoothOn; name: "bluetooth"; size: 17; color: OneLook.ink }
             MaterialIcon { name: root.phone.source.networkKind === "ethernet" ? "settings_ethernet" : root.phone.source.wifiOn ? "wifi" : "wifi_off"; size: 17; color: OneLook.ink }
+            Row {
+                visible: root.battery !== null && root.battery.isLaptopBattery
+                spacing: 2
+                MaterialIcon { name: UPower.onBattery ? "battery_full" : "battery_charging_full"; size: 17; fill: 1; color: OneLook.ink }
+                OneText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) : ""; size: 13; strong: true }
+            }
         }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 21; height: 21; radius: 11; color: "black" }
 

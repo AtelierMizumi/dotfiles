@@ -1,6 +1,6 @@
 # The phone becomes a OnePlus 13 running ColorOS - design
 
-Status: approved 2026-12-22. Steps 1 and 2 are done; the classic phone is still the default.
+Status: approved 2026-12-22. Steps 1, 2 and 5 are done, on the branch `feat/oneplus-phone`: there is only this phone now.
 Prototype: `~/.local/state/agent-artifacts/dotfiles/2026-12/oneplus-phone/` (throwaway; `try.sh` drives its gestures).
 
 ## Why
@@ -84,7 +84,22 @@ What the phone adds to its shell, in MB. "GPU" is what the process holds from th
   402 + 207 against 401 + 219.
 - Not seen yet: the real desktop, two monitors, real playing media, a monitor whose brightness can be set.
 
-## Must hold before it becomes the default
+## Step 5 and the new body: what landed (2026-12-22)
+
+- **Model:** `scripts/phone/make_oneplus13.py` models it in Blender from OnePlus' own pictures; `build-oneplus13.sh` rebuilds
+  `assets/phones/oneplus-13`. `add-phone.sh <model> <id>` turns any GLB, OBJ, FBX, STL or USD into another phone, in
+  `~/.local/share/mizu/phones`. Both go through `import_phone.py`; the shell reads its `phone.json` itself, because Qt's
+  own runtime loader needs the assimp package, which is not installed.
+- **In the hand:** right drag turns it freely (a quaternion, about the screen's axes) and it coasts. Less than 7 px is still a
+  right click. Wheel: zoom. Escape, a double right click, or a tap on the display or beside the phone: back to the front.
+- **Side keys:** volume (repeats while held), power (short: display off with a glowing clock; held: power menu), alert slider
+  (Do Not Disturb). They work standing and turned. The flash is a lamp.
+- **Moved over:** Settings (the phone lies on its side), the power menu, Super+P, calculator, clipboard, emoji, web search.
+- **Removed:** the tilted 2.5D bodies, their stages, launcher and quick panel, the rising-phone alert, and files nothing
+  reached. IPC names and key binds are unchanged.
+- `scripts/dev/try-shell.sh` runs a checkout in place of the installed shell and brings that back afterwards.
+
+## Must hold before it is merged
 
 - 60 fps while it moves on the Intel GPU at 1080p.
 - Hidden: no frames drawn, and no audio analysis unless something visible shows it.

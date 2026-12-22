@@ -86,22 +86,9 @@ QtObject {
     readonly property color colDivider: Tokens.surfaceDivider
     readonly property color colSubText: Tokens.inkMuted
 
-    // The phone mock-up's plastics (PhoneBody.qml).
-    readonly property color phoneRimHighlight: Tokens.phoneRimHighlight
-    readonly property color phoneBezel: Tokens.phoneBezel
-    readonly property color phoneWallLight: Tokens.phoneWallLight
-    readonly property color phoneWallMid: Tokens.phoneWallMid
-    readonly property color phoneWallDark: Tokens.phoneWallDark
-    readonly property color phoneHardware: Tokens.phoneHardware
-    readonly property color phoneLens: Tokens.phoneLens
-    readonly property color phoneLensGlint: Tokens.phoneLensGlint
-    readonly property real phoneShadowAlpha: Tokens.phoneShadowAlpha
-
     // How the palette tool fitted each surface to the wallpaper behind it.
     readonly property color barHousing: Tokens.barHousing
     readonly property real barAlpha: Tokens.barAlpha
-    readonly property color phoneHousing: Tokens.phoneHousing
-    readonly property real phoneAlpha: Tokens.phoneAlpha
     readonly property color widgetHousing: Tokens.widgetHousing
     readonly property real widgetAlpha: Tokens.widgetAlpha
 
@@ -135,15 +122,9 @@ QtObject {
     readonly property int shadowOffset: 4
     readonly property int outerRingWidth: 4
 
-    // The phone's geometry: one place for the rim and bezel thickness, so PhoneBody and every dimming scrim that has
-    // to cover exactly the visible glass stay in step.
-    readonly property real phoneRimWidth: 10
-    readonly property real phoneBezelWidth: 9
-    readonly property real phoneScreenInset: phoneRimWidth + phoneBezelWidth
+    // The screen the phone's dialogs were laid out for: how far it is inside their 654 units, and its corners.
+    readonly property real phoneScreenInset: 19
     readonly property real phoneCornerRadius: 100
-
-    // The Quick Panel phone in its flat (2D) look: a setting, and always while Game Mode is on.
-    readonly property bool quickFlat: SettingsService.flag("quick.flat") || GameModeService.enabled
 
     // A standing bar (left or right edge): how wide the bar body and its pills are.
     readonly property int barVBody: 72

@@ -31,12 +31,8 @@ PanelWindow {
     required property var networkSource
     required property var traySource
 
-    // The shell-wide Quick Panel (see shell.qml); the notification bell opens it.
+    // The phone (see shell.qml); the notification bell opens it.
     required property var phone
-
-    // The shell-wide picker (see shell.qml). The bar has no button for it any more (the utility keys are gone);
-    // kept so shell.qml's instantiation does not change.
-    property var picker: null
 
     // Which edge this bar is on (services/BarPositionService.qml chooses
     // it; it arrives here through modelData and is fixed for the life of

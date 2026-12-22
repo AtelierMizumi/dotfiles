@@ -21,7 +21,7 @@ Singleton {
     readonly property var finishes: body && body.finishes ? body.finishes : []
     readonly property color finish: {
         const f = finishes.find(e => e.name === SettingsService.get("phone.finish")) ?? finishes[0]
-        return f ? f.color : "#ffffff"
+        return f ? f.color : Qt.color("white")
     }
 
     function refresh() { scan.running = true }

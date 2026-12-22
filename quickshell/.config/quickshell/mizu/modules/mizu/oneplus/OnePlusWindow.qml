@@ -21,7 +21,7 @@ PanelWindow {
 
     required property var phone
     property int drawn: 0
-    readonly property bool ready: OnePhones.body !== null && drawn >= 3      // the first frames, drawn out of sight, are the slow ones
+    readonly property bool ready: OnePhones.body !== null && drawn >= 4      // the first frames are the slow ones
     readonly property bool shown: phone.open || body.y3 < height + 559 || !ready
     readonly property bool turned: S.angle(hand.q) > 0.01        // it is being looked at from another side
     readonly property bool wide: phone.place === "settings"  // Settings: it lies on its side
@@ -217,7 +217,7 @@ PanelWindow {
 
         RectangularShadow {
             readonly property real across: Math.abs(Math.cos(body.yaw * Math.PI / 180))
-            visible: opacity > 0 && win.shown
+            visible: opacity > 0 && win.shown && win.ready
             opacity: win.turned ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 260 } }
             width: (440 * across + 49 * (1 - across)) * body.size
@@ -238,6 +238,9 @@ PanelWindow {
             x: Math.round(body.x3 - width / 2)
             y: Math.round(win.restY - height / 2)
             visible: win.shown
+            // Until its meshes and shaders are ready it is drawn in place but too faint to see: out of view nothing
+            // would be built, and the first visible frame would stand still.
+            opacity: win.ready ? 1 : 0.004
             environment: SceneEnvironment {
                 backgroundMode: SceneEnvironment.Transparent
                 antialiasingMode: SceneEnvironment.MSAA
@@ -257,7 +260,7 @@ PanelWindow {
             DirectionalLight { eulerRotation: Qt.vector3d(-30, -28, 0); brightness: 0.55 }
 
             Node {
-                y: win.restY - body.y3
+                y: win.ready ? win.restY - body.y3 : 0
                 z: -(OnePhones.body ? OnePhones.body.front : 0) * body.size
                 scale: Qt.vector3d(1, 1, 1).times(body.size * hand.zoom)
                 rotation: Qt.quaternion(hand.q[0], hand.q[1], hand.q[2], hand.q[3])

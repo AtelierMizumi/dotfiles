@@ -73,7 +73,7 @@ Item {
         lit: root.lit || (root.hoverLights && root.hovered)
         hovered: root.hovered
         pressed: (area.pressed && root.clickable) || root.keyPulse
-        flatShadow: mt.quickFlat
+        flatShadow: true
 
         readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))
         readonly property real badgeX: 48

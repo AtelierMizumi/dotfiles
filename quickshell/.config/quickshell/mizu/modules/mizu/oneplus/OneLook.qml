@@ -18,7 +18,7 @@ QtObject {
     readonly property color stop: "#d8322f"      // shutting down
     readonly property color active: Qt.tint("#1b6fe6", Qt.alpha(Qt.hsva(Tokens.accent.hsvHue, Math.min(Tokens.accent.hsvSaturation, 0.62), 0.9, 1), 0.18))
     readonly property string sans: Theme.fontFamily
-    readonly property string tall: "Barlow Condensed"
+    readonly property string clock: "Adwaita Sans"     // Inter: every weight, and the nearest here to OnePlus Sans
     readonly property bool vi: SettingsService.get("system.language") !== "en"
 
     function t(english, vietnamese) { return vi ? vietnamese : english }

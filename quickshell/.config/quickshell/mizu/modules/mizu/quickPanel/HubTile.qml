@@ -49,7 +49,7 @@ Item {
         lit: root.hovered
         hovered: root.hovered
         pressed: area.pressed
-        flatShadow: mt.quickFlat
+        flatShadow: true
         borderBase: 4
         borderLit: 4.5
         ringExtra: 7

@@ -197,16 +197,8 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         tiles_file = MIZU_DIR / "modules/common/functions/QuickTiles.js"
         content = tiles_file.read_text(encoding="utf-8")
         self.assertIn('"l2d"', content)
-        toggles_file = MIZU_DIR / "modules/mizu/quickPanel/QuickPanelToggles.qml"
-        toggles_content = toggles_file.read_text(encoding="utf-8")
-        self.assertIn('case "l2d"', toggles_content)
-        face_file = MIZU_DIR / "modules/mizu/quickPanel/QuickPanelFace.qml"
-        content = face_file.read_text(encoding="utf-8")
-        self.assertIn("property bool l2dOn", content)
-        self.assertIn("signal l2dToggled()", content)
-        stage_file = MIZU_DIR / "modules/mizu/quickPanel/QuickPanelStage.qml"
-        content = stage_file.read_text(encoding="utf-8")
-        self.assertIn("onL2dToggled: stageRoot.controller.source.toggleL2d()", content)
+        control = (MIZU_DIR / "modules/mizu/oneplus/OnePlusControl.qml").read_text(encoding="utf-8")
+        self.assertRegex(control, r'"Live2D"; on: root\.source\.l2dOn; onTapped: root\.source\.toggleL2d\(\)')
         source_file = MIZU_DIR / "services/QuickSource.qml"
         content = source_file.read_text(encoding="utf-8")
         self.assertIn("function toggleL2d()", content)

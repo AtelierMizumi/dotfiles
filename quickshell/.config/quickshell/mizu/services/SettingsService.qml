@@ -60,27 +60,19 @@ Singleton {
         // locale on the shell process). Empty = the locale's short date.
         "time.dateFormat": "",
         "weather.fahrenheit": false,
-        // How a new notification announces itself: phone (the Quick Panel's phone rises and buzzes; the default) | popups (a stack of cards in the corner).
-        "notify.style": "phone",
         // The Quick Panel's Notifications tile: false is do-not-disturb (nothing announces itself).
         "notify.on": true,
         // Hold announcements back (no popup / rising phone / buzz) while the focused monitor shows a fullscreen window. Same as do-not-disturb otherwise: they still land in the list, critical ones still break through.
         "notify.quietFullscreen": false,
-        "notify.buzz": true,
         // Low-battery notifications at 20 / 15 / 10 / 5 % while running on battery (services/BatteryAlertService.qml). A desktop with no battery never sees them.
         "battery.alerts": true,
         "panel.hotEdge": true,
         "panel.hotDwell": 140,
-        "panel.peek": 76,
         // Seconds after closing the Quick Panel or LauncherPhone before its window and face tree unload (0 = keep resident).
         "panel.idleUnloadSec": 300,
-        // The Quick Panel phone drawn flat (2D: no tilt, no side wall, buttons cast their shadow straight down like the bar's pills) instead of the 2.5D pose.
-        "quick.flat": false,
-        // Which phone opens for quick settings, notifications and apps: classic | oneplus (modules/mizu/oneplus).
+        // Which phone it is (an id from OnePhones.qml) and which of its colours, "" = its first.
         "phone.model": "oneplus-13",
         "phone.finish": "",
-        // The soft shadow under every phone (Quick Panel, Apps, Wallpapers, Settings). Off = no shadow at all.
-        "quick.phoneShadow": true,
         // A plain letter typed while the phone is up on Quick starts a search on the Apps screen.
         "panel.typeToSearch": true,
         // Which window opens when you pick the avatar or banner: auto (kdialog, else zenity, else yad) | kdialog | zenity (the desktop portal's dialog) | yad.

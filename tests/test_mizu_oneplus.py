@@ -1,13 +1,15 @@
-"""The OnePlus phone (modules/mizu/oneplus): it stays behind its setting, and keeps the rules its prototype taught.
+"""The OnePlus phone (modules/mizu/oneplus): its models, its entry points, and the rules its prototype taught.
 
 Design: docs/superpowers/specs/2026-12-22-oneplus-phone-design.md
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
 
-SHELL = Path(__file__).resolve().parent.parent / "quickshell/.config/quickshell/mizu"
+ROOT = Path(__file__).resolve().parent.parent
+SHELL = ROOT / "quickshell/.config/quickshell/mizu"
 ONE = SHELL / "modules/mizu/oneplus"
 MEMBER = re.compile(r"\b(?:property\s+(?:alias|[\w<>.]+)|function|signal)\s+(\w+)")
 
@@ -21,30 +23,103 @@ def code(path):
     return re.sub(r"//.*", "", read(path))
 
 
-class SwitchTest(unittest.TestCase):
-    def test_the_classic_phone_is_the_default(self):
-        self.assertRegex(read("services/SettingsService.qml"), r'"phone\.model":\s*"classic"')
+class PhonesTest(unittest.TestCase):
+    """The models to choose from (assets/phones, made by scripts/phone)."""
 
-    def test_the_settings_page_offers_both(self):
+    def test_the_default_model_is_shipped(self):
+        chosen = re.search(r'"phone\.model":\s*"([^"]+)"', read("services/SettingsService.qml")).group(1)
+        self.assertIn(f'standard: "{chosen}"', read("modules/mizu/oneplus/OnePhones.qml"))
+        self.assertTrue((SHELL / "assets/phones" / chosen / "phone.json").is_file())
+
+    def test_every_shipped_model_is_whole(self):
+        for path in (SHELL / "assets/phones").glob("*/phone.json"):
+            text = path.read_text(encoding="utf-8")
+            self.assertRegex(text[:200], r'^\{"format":1,"name":"[^"]+"', "OnePhones.qml reads the name from the first 200 bytes")
+            data = json.loads(text)
+            self.assertLessEqual(data["display"][0], data["size"][0])
+            for part in data["parts"]:
+                n = len(part["p"]) // 3
+                self.assertEqual(len(part["n"]), len(part["p"]))
+                self.assertLess(max(part["i"]), n)
+                self.assertLess(part["look"], len(data["looks"]))
+                if data["looks"][part["look"]].get("map"):
+                    self.assertEqual(len(part["t"]), 2 * n)
+            for look in data["looks"]:
+                for key in ("map", "roughMap", "metalMap"):
+                    if look.get(key):
+                        self.assertTrue((path.parent / look[key]).is_file(), look[key])
+
+    def test_the_oneplus_has_its_three_keys_where_they_belong(self):
+        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
+        side = {p["key"]: 1 if sum(p["p"][0::3]) > 0 else -1 for p in data["parts"] if p["key"]}
+        self.assertEqual(side, {"power": 1, "volume": 1, "slider": -1})
+
+    def test_the_settings_page_offers_them(self):
         page = read("modules/mizu/settings/SettingsPageQuick.qml")
         self.assertIn('SettingsService.set("phone.model"', page)
-        for choice in ("classic", "oneplus"):
-            self.assertIn(f'id: "{choice}"', page)
+        self.assertIn("OnePhones.list", page)
 
-    def test_the_shell_hands_it_over_only_when_chosen(self):
-        shell = read("shell.qml")
-        self.assertRegex(shell, r'readonly property bool onePlus: SettingsService\.get\("phone\.model"\) === "oneplus"')
-        self.assertRegex(shell, r"successor: shellRoot\.onePlus \? onePhone : null")
 
-    def test_the_old_entry_points_lead_to_it(self):
-        panel = read("modules/mizu/quickPanel/QuickPanel.qml")
-        for name in ("showOn", "toggleOn", "openAppsOn", "toggleAppsOn"):
-            body = panel.split(f"function {name}(", 1)[1][:260]
-            self.assertIn("root.successor", body, f"{name} ignores the chosen phone")
-        self.assertIn("root.successor", read("services/MizuIpc.qml").split("function launcher()", 1)[1][:200])
+class OnePhoneTest(unittest.TestCase):
+    """There is one phone, and everything opens on it."""
 
-    def test_a_notification_does_not_raise_the_old_phone(self):
-        self.assertRegex(read("shell.qml"), r'alertStyle: shellRoot\.onePlus .*"popups"')
+    def test_nothing_unreachable_is_left_of_the_old_ones(self):
+        for gone in ("modules/mizu/phone/PhoneBody.qml", "modules/mizu/quickPanel/QuickPanel.qml",
+                     "modules/mizu/launcher/LauncherPhone.qml", "modules/mizu/display"):
+            self.assertFalse((SHELL / gone).exists(), gone)
+
+    def test_the_names_key_binds_and_scripts_use_remain(self):
+        phone = read("modules/mizu/oneplus/OnePlusPhone.qml")
+        for target in ("phone", "quickpanel", "launcherphone", "applauncher", "wallpaperpicker", "settings"):
+            block = phone.split(f'target: "{target}"', 1)
+            self.assertEqual(len(block), 2, target)
+            for name in ("toggle", "show", "hide"):
+                self.assertIn(f"function {name}(", block[1].split("IpcHandler", 1)[0], target)
+        ipc = read("services/MizuIpc.qml")
+        for name in ("launcher", "display", "quick", "settings", "clipboard", "dnd", "lock"):
+            self.assertRegex(ipc, rf"function {name}\(\): void")
+
+    def test_the_screen_selector_offers_the_modes_the_script_knows(self):
+        offered = set(re.findall(r'mode:\s*"(\w+)"', read("modules/mizu/oneplus/OnePlusCast.qml")))
+        script = (ROOT / "niri/.config/niri/scripts/niri-display-mode").read_text(encoding="utf-8")
+        self.assertIn("pc | extend | second | mirror", script)
+        self.assertEqual(offered, {"pc", "extend", "second", "mirror"})
+        config = (ROOT / "niri/.config/niri/config.kdl").read_text(encoding="utf-8")
+        self.assertRegex(config, r"Mod\+P [^\n]*shell-ipc display")
+
+    def test_what_ends_the_session_asks_twice(self):
+        power = read("modules/mizu/oneplus/OnePlusPower.qml")
+        for action in ("powerOff", "reboot", "logout", "hibernate", "firmwareReboot"):
+            row = next(line for line in power.splitlines() if f"source.{action}()" in line)
+            self.assertIn("sure: true", row, action)
+
+    def test_a_short_press_of_power_never_reaches_the_machine(self):
+        keys = code("modules/mizu/oneplus/OnePlusKeys.qml")
+        self.assertIn("phone.toggleScreen()", keys)
+        self.assertNotRegex(keys, r"\.(sleep|lock|powerOff)\(")
+
+    def test_the_window_is_unloaded_when_idle(self):
+        self.assertRegex(read("services/SettingsService.qml"), r'"panel\.idleUnloadSec"\s*:\s*300\b')
+        gate = read("modules/mizu/oneplus/IdleGate.qml")
+        for need in ("property bool activeUse", "property int timeoutSec", "property bool loaded", "function wake()"):
+            self.assertIn(need, gate)
+
+
+class ClockTest(unittest.TestCase):
+    """Every large clock is OneClock: letters in their own proportions, and OnePlus' red 1."""
+
+    def test_the_large_clocks_share_one_look(self):
+        for name in ("OnePlusHome", "OnePlusGlow", "OnePlusControl", "OnePlusNotes"):
+            text = code(f"modules/mizu/oneplus/{name}.qml")
+            self.assertRegex(text, r"OneClock\s*\{[^}]*text: root\.clock", name)
+            self.assertNotRegex(text, r"OneText\s*\{[^}]*text: root\.clock", name)
+
+    def test_every_1_is_red(self):
+        self.assertRegex(code("modules/mizu/oneplus/OneClock.qml"), r'=== "1" \? OneLook\.one : ')
+
+    def test_no_text_of_the_phone_is_stretched(self):
+        for path in sorted(ONE.glob("*.qml")):
+            self.assertNotRegex(code(path.relative_to(SHELL)), r"\b[xy]Scale\b|font\.stretch", path.name)
 
 
 class RulesTest(unittest.TestCase):
@@ -58,6 +133,12 @@ class RulesTest(unittest.TestCase):
         top = window.split("PanelWindow {", 1)[1].split("View3D", 1)[0]
         self.assertNotRegex(top, r"\n    visible:", "Qt Quick 3D aborts when its window is hidden and shown again")
         self.assertIn("WlrLayer.Background", top)
+
+    def test_the_phone_is_built_before_it_rises(self):
+        # Out of view it is not drawn at all, so the first visible frame did the work and stood still for a second.
+        window = code("modules/mizu/oneplus/OnePlusWindow.qml")
+        self.assertRegex(window, r"opacity: win\.ready \? 1 : 0\.0\d+")
+        self.assertRegex(window, r"y: win\.ready \? win\.restY - body\.y3 : 0")
 
     def test_the_search_field_keeps_the_keyboard_everywhere(self):
         drawer = code("modules/mizu/oneplus/OnePlusDrawer.qml")

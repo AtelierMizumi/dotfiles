@@ -508,6 +508,8 @@ Item {
                 }
 
                 Rectangle {
+                    id: rowFill
+                    readonly property color ink: mt.inkOn(color)
                     anchors.fill: parent
                     anchors.rightMargin: 4
                     anchors.bottomMargin: 4
@@ -524,6 +526,7 @@ Item {
                         name: rowItem.modelData.glyph
                         size: 32
                         fill: 1
+                        color: rowFill.ink
                     }
 
                     Column {
@@ -538,7 +541,7 @@ Item {
                             width: parent.width
                             text: rowItem.modelData.title
                             elide: Text.ElideRight
-                            color: mt.pInk
+                            color: rowFill.ink
                             font.family: mt.fontFamily
                             font.pixelSize: 22
                             font.weight: Font.ExtraBold
@@ -549,7 +552,7 @@ Item {
                             text: rowItem.confirming ? "Press Enter again to confirm" : rowItem.modelData.sub
                             visible: text !== ""
                             elide: Text.ElideRight
-                            color: mt.pInkSub
+                            color: Qt.alpha(rowFill.ink, 0.8)
                             font.family: mt.fontFamily
                             font.pixelSize: 15
                             font.weight: Font.Bold

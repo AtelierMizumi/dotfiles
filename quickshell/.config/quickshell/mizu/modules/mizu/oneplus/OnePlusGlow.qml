@@ -20,18 +20,7 @@ Rectangle {
         y: 190
         spacing: 6
         opacity: 0.86
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            Repeater {
-                model: root.clock.split("")
-                Text {
-                    required property string modelData
-                    text: modelData
-                    color: modelData === "1" ? OneLook.one : OneLook.ink
-                    font { family: OneLook.tall; pixelSize: 118; weight: Font.Light }
-                }
-            }
-        }
+        OneClock { anchors.horizontalCenter: parent.horizontalCenter; text: root.clock; size: 104; weight: Font.Light }
         OneText { anchors.horizontalCenter: parent.horizontalCenter; text: root.day; color: OneLook.inkSoft; size: 17 }
         Item { width: 1; height: 14 }
         Row {

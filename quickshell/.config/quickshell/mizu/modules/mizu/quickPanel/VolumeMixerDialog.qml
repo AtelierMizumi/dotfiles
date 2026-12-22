@@ -102,7 +102,7 @@ Item {
     }
 
     Rectangle {
-        x: 40 + (mt.quickFlat ? 0 : 5)
+        x: 40
         y: 200 + 4
         width: 575
         height: 940

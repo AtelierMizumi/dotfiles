@@ -22,24 +22,10 @@ import qs.services
 //             an entry goes when you dismiss it (click / swipe it in the
 //             panel), when you clear them all (the "Notifications" tag),
 //             or when it's the oldest past `maxEntries`.
-//   toast     the notification that just arrived. There's no popup of its
-//             own any more: the Quick Panel (QuickPanel.qml) is the alert.
-//             When something arrives the phone comes up if it isn't
-//             already, buzzes, and shows this one as a card at the top of
-//             its screen (QuickPanelFace.qml's heads-up) for a few
-//             seconds. toastActive says whether that card is showing right
-//             now; toast itself stays put after so the card can keep its
-//             text while it slides away. `alerted` is the one-shot signal
-//             the phone listens to for its buzz.
-//
 //   popups    the stack of cards on screen (NotificationPopup.qml), newest
-//             first. Which of the two alerts a new notification gets is
-//             `alertStyle` (Settings > General, "notify.style"): "phone"
-//             (the default) does what the toast paragraph above describes
-//             and shows no popups; "popups" pushes it onto this stack and
-//             leaves the phone alone. A popup is only the announcement: its
-//             notification stays in `entries` (the Quick Panel's list) when
-//             the popup times out or is closed, and goes from there only
+//             first. A popup is only the announcement: its notification
+//             stays in `entries` (the phone's list) when the popup times
+//             out or is closed, and goes from there only
 //             when you dismiss it (right click or swipe on the popup, the
 //             same as in the list). The timing lives here, not in the cards:
 //             one 200 ms tick, which skips a popup while the pointer is on
@@ -55,8 +41,7 @@ import qs.services
 // notification in the list; right click removes it.
 //
 // Do not disturb: shell.qml ties doNotDisturb to the Quick Panel's
-// Notifications tile — OFF means nothing announces itself (no popup, or no
-// rising / buzz / card in phone style). Notifications still arrive in the
+// Notifications tile — OFF means nothing announces itself (no popup). Notifications still arrive in the
 // panel's list, and "critical" ones (the app says it's urgent: low battery,
 // ...) always break through.
 //
@@ -90,12 +75,6 @@ Scope {
     property var entries: []
     readonly property int count: entries.length
 
-    property var toast: null
-    property bool toastActive: false
-
-    // "phone" | "popups": how a new notification announces itself (see the
-    // header). shell.qml binds it to the "notify.style" setting.
-    property string alertStyle: "phone"
     property bool popupsSuppressed: false
 
     // The popup stack: entries (the same objects as in `entries`), newest
@@ -108,11 +87,6 @@ Scope {
     property int maxPopups: 3
     property var popupLeft: ({})
     property var popupHeld: ({})
-
-    // Fired once for every notification that's allowed to alert (not held
-    // back by do-not-disturb) — QuickPanel.qml raises and buzzes the
-    // phone on it. Sent after toast / toastActive are already updated.
-    signal alerted(var entry)
 
     // The history keeps at most this many; the oldest are dropped first.
     property int maxEntries: 100
@@ -383,14 +357,8 @@ Scope {
         // own "copied" / "saved" note (the preview card already says so), and
         // everything while Edit Desktop is open (it would sit on the board).
         const quiet = EditMode.active || LockState.phase !== "idle" || isScreenshotNote(e)
-        if (!quiet && (!root.held || e.urgency === 2)) {
-            if (alertStyle === "popups") {
-                if (!popupsSuppressed)
-                    pushPopup(e)
-            } else {
-                showToast(e)
-            }
-        }
+        if (!quiet && !popupsSuppressed && (!root.held || e.urgency === 2))
+            pushPopup(e)
     }
 
     // The shell's own screenshot confirmations (scripts/system/region-action.sh).
@@ -418,8 +386,6 @@ Scope {
         closeLive(list[i])
         list.splice(i, 1)
         commit(list)
-        if (toastActive && toast !== null && toast.key === key)
-            hideToast()
     }
 
     // A whole group (everything from one source) at once.
@@ -436,15 +402,12 @@ Scope {
                 list.push(entries[i])
         }
         commit(list)
-        if (toastActive && toast !== null && gone[toast.key])
-            hideToast()
     }
 
     function clearAll() {
         for (let i = 0; i < entries.length; i++)
             closeLive(entries[i])
         commit([])
-        hideToast()
         clearPopups()
     }
 
@@ -539,29 +502,11 @@ Scope {
         }
     }
 
-    // ===== the toast =====
-    function showToast(entry) {
-        toast = entry
-        toastActive = true
-        alerted(entry)
-        toastTimer.interval = readMs(entry)
-        toastTimer.restart()
-    }
 
     // How long an announcement stays (toast or popup): long ones a little
     // longer, critical ones longer still.
     function readMs(entry) {
         return PopupPolicy.readMs(entry)
-    }
-
-    function hideToast() {
-        toastActive = false
-        toastTimer.stop()
-    }
-
-    Timer {
-        id: toastTimer
-        onTriggered: root.hideToast()
     }
 
     // ===== the popups =====
@@ -641,18 +586,8 @@ Scope {
         function onPhaseChanged() {
             if (LockState.phase !== "idle") {
                 root.clearPopups()
-                root.hideToast()
             }
         }
-    }
-
-    // Switched from one style to the other in Settings: put the other
-    // one's leftovers away.
-    onAlertStyleChanged: {
-        if (alertStyle === "popups")
-            hideToast()
-        else
-            clearPopups()
     }
 
     // Quickshell's defaults for what we tell apps we can display are what this needs —

@@ -42,7 +42,7 @@ Item {
         lit: root.selected
         hovered: root.hovered
         pressed: area.pressed
-        flatShadow: mt.quickFlat
+        flatShadow: true
         ringExtra: 5
 
         readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.litInk.r, mt.litInk.g, mt.litInk.b, litP))

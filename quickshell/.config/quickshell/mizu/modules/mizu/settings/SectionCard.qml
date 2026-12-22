@@ -72,7 +72,7 @@ Item {
 
     // hard shadow
     Rectangle {
-        x: mt.quickFlat ? 0 : 5
+        x: 0
         y: 4
         width: card.width
         height: card.height
@@ -123,7 +123,7 @@ Item {
         radius: 15
         shadowBaseX: 3
         shadowBaseY: 3
-        flatShadow: mt.quickFlat
+        flatShadow: true
         idleColor: root.accent
 
         Rectangle {

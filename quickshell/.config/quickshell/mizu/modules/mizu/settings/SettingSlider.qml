@@ -96,7 +96,7 @@ Item {
             ringExtra: 0
             shadowBaseX: 2
             shadowBaseY: 2
-            flatShadow: mt.quickFlat
+            flatShadow: true
             lit: root.dragging
 
             Text {
@@ -194,7 +194,7 @@ Item {
             }
 
             Rectangle {
-                x: 6.5 + (mt.quickFlat ? 0 : 2)
+                x: 6.5
                 y: 6.5 + 2
                 width: 15
                 height: 15

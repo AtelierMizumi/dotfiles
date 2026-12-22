@@ -26,7 +26,6 @@ ALLOWED = {
     "modules/common/widgets/NumberPlate.qml": (1, "numeral fill inside its own white ring"),
     "modules/common/widgets/ShellBadge.qml": (1, "outline around a white glyph"),
     "modules/common/widgets/PhoneBackdrop.qml": (0, ""),
-    "modules/mizu/launcher/AppPlaceholder.qml": (1, "outline around a white letter"),
     "modules/mizu/launcher/WebCard.qml": (1, "one of the search engines' badge fills"),
     "modules/mizu/bar/BarTip.qml": (1, "the tooltip's background"),
     "modules/mizu/bar/ScrollHint.qml": (1, "the dot's background"),

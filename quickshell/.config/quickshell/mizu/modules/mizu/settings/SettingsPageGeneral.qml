@@ -50,17 +50,6 @@ SettingsPage {
             onToggled: SettingsService.toggle("weather.fahrenheit")
         }
 
-        SettingChoice {
-            label: "Notification alert"
-            sublabel: "Phone: the Quick Panel's phone rises. Popups: a stack of cards in the corner"
-            current: SettingsService.get("notify.style")
-            options: [
-                { id: "phone", label: "Phone", icon: "smartphone" },
-                { id: "popups", label: "Popups", icon: "notifications_active" }
-            ]
-            onPicked: id => SettingsService.set("notify.style", id)
-        }
-
         SettingToggle {
             icon: "do_not_disturb_on"
             label: "Quiet while fullscreen"
@@ -75,14 +64,6 @@ SettingsPage {
             detail: "A notification at 20, 15, 10 and 5 % on battery. The last two are urgent and break through do-not-disturb"
             checked: SettingsService.flag("battery.alerts")
             onToggled: SettingsService.toggle("battery.alerts")
-        }
-
-        SettingToggle {
-            icon: "vibration"
-            label: "Buzz on arrival"
-            detail: SettingsService.get("notify.style") === "phone" ? "" : "Phone alert only"
-            checked: SettingsService.flag("notify.buzz")
-            onToggled: SettingsService.toggle("notify.buzz")
         }
 
         SettingAction {

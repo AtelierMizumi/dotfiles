@@ -16,7 +16,7 @@ SettingsPage {
             height: 96
 
             Rectangle {
-                x: mt.quickFlat ? 0 : 5
+                x: 0
                 y: 4
                 width: 90
                 height: 90
