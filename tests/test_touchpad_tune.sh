@@ -39,22 +39,22 @@ grep -q 'accel-speed 0 (default)' <<<"$out"; grep -q 'scroll-factor 1 (default)'
 
 # Stepping from defaults inserts active lines inside the touchpad block only.
 run scroll + >/dev/null
-touchpad | grep -qx '        scroll-factor 1.1'; ok
+grep -qx '        scroll-factor 1.1' < <(touchpad); ok
 run accel - >/dev/null
-touchpad | grep -qx '        accel-speed -0.1'; ok
+grep -qx '        accel-speed -0.1' < <(touchpad); ok
 [[ $(mouse_line) == 1 ]]; ok
-touchpad | grep -q '// accel-speed 0.2'; ok
+grep -q '// accel-speed 0.2' < <(touchpad); ok
 
 # Explicit values replace the existing line instead of adding a second one.
 run scroll 0.8 >/dev/null
-touchpad | grep -qx '        scroll-factor 0.8'
+grep -qx '        scroll-factor 0.8' < <(touchpad)
 [[ $(touchpad | grep -c 'scroll-factor') == 1 ]]; ok
 
 # Values are clamped to niri's accepted ranges.
 run accel 5 >/dev/null
-touchpad | grep -qx '        accel-speed 1'; ok
+grep -qx '        accel-speed 1' < <(touchpad); ok
 run scroll 0 >/dev/null
-touchpad | grep -qx '        scroll-factor 0.1'; ok
+grep -qx '        scroll-factor 0.1' < <(touchpad); ok
 
 # A failed validation restores the previous bytes and exits nonzero.
 cp "$tmp/config.kdl" "$tmp/before-fail.kdl"
