@@ -81,6 +81,12 @@ class ColorOSSettingsPrimitivesTest(unittest.TestCase):
         self.assertNotIn("HubTile", src)
         self.assertNotIn("LeanNavKey", src)
 
+    def test_no_settings_file_uses_thick_sekaipop_borders_or_hard_shadows(self):
+        for path in sorted(SETTINGS.glob("*.qml")):
+            src = path.read_text(encoding="utf-8")
+            self.assertNotRegex(src, r"border\.width:\s*[3-9]", f"{path.name} still has thick SekaiPop border")
+            self.assertNotIn("pLineShadow", src, f"{path.name} still uses pLineShadow")
+
 
 if __name__ == "__main__":
     unittest.main()

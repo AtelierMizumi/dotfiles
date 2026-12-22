@@ -78,9 +78,9 @@ SettingsPage {
                 width: page.tileWidth + 40
                 height: 96
                 radius: 22
-                color: tile.isFocused ? mt.pSurfaceHover : mt.pSurface
-                border.width: 3
-                border.color: tile.isFocused ? mt.colBorder : mt.pLine
+                color: tile.isFocused ? SettingsLook.cardActive(page.dark) : SettingsLook.pill(page.dark)
+                border.width: tile.isFocused ? 1.5 : 1
+                border.color: tile.isFocused ? SettingsLook.accent : SettingsLook.hairline(page.dark)
                 antialiasing: true
 
                 MaterialIcon {
@@ -183,9 +183,9 @@ SettingsPage {
                         width: 52
                         height: 44
                         radius: 15
-                        color: badge.modelData.is_active ? mt.accentCyan : mt.pSurface
-                        border.width: 3
-                        border.color: badge.modelData.is_focused ? mt.colBorder : mt.pLine
+                        color: badge.modelData.is_active ? SettingsLook.accent : SettingsLook.pill(page.dark)
+                        border.width: badge.modelData.is_focused ? 2 : 1
+                        border.color: badge.modelData.is_focused ? SettingsLook.accent : SettingsLook.hairline(page.dark)
                         antialiasing: true
 
                         Text {

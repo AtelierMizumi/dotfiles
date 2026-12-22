@@ -195,9 +195,9 @@ SettingsPage {
                     width: wpGrid.cellW
                     height: wpGrid.cellH
                     radius: 14
-                    color: mt.pSurfaceHover
-                    border.width: 3
-                    border.color: wpCell.current ? mt.accentMint : wpCell.hovered ? mt.pInkSub : mt.pLine
+                    color: SettingsLook.pill(page.dark)
+                    border.width: wpCell.current ? 2 : 1
+                    border.color: wpCell.current ? SettingsLook.accent : (wpCell.hovered ? SettingsLook.inkSub(page.dark) : SettingsLook.hairline(page.dark))
                     antialiasing: true
 
                     Behavior on border.color {

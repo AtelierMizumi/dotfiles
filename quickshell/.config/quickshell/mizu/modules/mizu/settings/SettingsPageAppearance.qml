@@ -332,9 +332,9 @@ SettingsPage {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: mt.pSurfaceHover
-            border.width: 3
-            border.color: mt.pLine
+            color: SettingsLook.pill(page.dark)
+            border.width: 1
+            border.color: SettingsLook.hairline(page.dark)
             antialiasing: true
         }
 
@@ -416,9 +416,9 @@ SettingsPage {
             width: 360
             height: 203
             radius: 22
-            color: mt.pSurfaceHover
-            border.width: 3
-            border.color: mt.pLine
+            color: SettingsLook.pill(page.dark)
+            border.width: 1
+            border.color: SettingsLook.hairline(page.dark)
             antialiasing: true
 
             RoundClip {
@@ -559,9 +559,9 @@ SettingsPage {
                     width: grid.cellW
                     height: grid.cellH
                     radius: 14
-                    color: mt.pSurfaceHover
-                    border.width: 3
-                    border.color: cell.current ? mt.accentMint : cell.hovered ? mt.pInkSub : mt.pLine
+                    color: SettingsLook.pill(page.dark)
+                    border.width: cell.current ? 2 : 1
+                    border.color: cell.current ? SettingsLook.accent : (cell.hovered ? SettingsLook.inkSub(page.dark) : SettingsLook.hairline(page.dark))
                     antialiasing: true
 
                     Behavior on border.color {
@@ -852,8 +852,8 @@ SettingsPage {
                     height: 46
                     radius: 14
                     color: swatch.modelData.color
-                    border.width: 3
-                    border.color: mt.pLine
+                    border.width: 1
+                    border.color: SettingsLook.hairline(page.dark)
                     antialiasing: true
                 }
 
@@ -941,9 +941,9 @@ SettingsPage {
                         width: parent.width
                         height: parent.height
                         radius: 14
-                        color: mt.pSurfaceHover
-                        border.width: 3
-                        border.color: cell.value >= 0 && cell.value < page.textContrast ? mt.warning : mt.pLine
+                        color: SettingsLook.pill(page.dark)
+                        border.width: 1
+                        border.color: cell.value >= 0 && cell.value < page.textContrast ? mt.warning : SettingsLook.hairline(page.dark)
                         antialiasing: true
 
                         Rectangle {
