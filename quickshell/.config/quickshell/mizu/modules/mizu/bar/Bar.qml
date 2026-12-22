@@ -744,7 +744,7 @@ PanelWindow {
                 onKeyboardLayoutClicked: keyboardLayout.next()
 
                 notificationCount: win.phone?.notificationSource?.count ?? 0
-                notificationsMuted: !(win.phone?.source?.notificationsOn ?? true)
+                notificationsMuted: (win.phone?.notificationSource?.held ?? false) || !(win.phone?.source?.notificationsOn ?? true)
 
                 // Who has the microphone, what is playing, or the screen (PrivacyService).
                 privacyMic: PrivacyService.micLive
@@ -782,6 +782,36 @@ PanelWindow {
                 // niri focuses a workspace by output + index, so a click on a non-focused monitor's bar
                 // lands on its own monitor.
                 onWorkspaceRequested: workspace => Compositor.focusWorkspace(win.screen.name, workspace)
+            }
+        }
+    }
+
+    // Deliver newly arrived notifications into the one-line bar pill when notify.style === "bar".
+    property string lastNoticeKey: ""
+    Connections {
+        target: win.phone?.notificationSource ?? null
+        function onEntriesChanged() {
+            const ns = win.phone.notificationSource
+            if (!ns || !ns.entries || ns.entries.length === 0)
+                return
+            const head = ns.entries[0]
+            const key = String(head.key || "")
+            if (key === "" || key === win.lastNoticeKey)
+                return
+            const firstSeen = win.lastNoticeKey === ""
+            win.lastNoticeKey = key
+            if (!ns.loaded || firstSeen)
+                return
+            if ((SettingsService.get("notify.style") || "bar") !== "bar")
+                return
+            if (statusBar && statusBar.barNotice) {
+                statusBar.barNotice.present({
+                    app: head.app || "",
+                    summary: head.title || "",
+                    body: head.body || "",
+                    icon: head.icon || "",
+                    critical: head.urgency === 2
+                })
             }
         }
     }
