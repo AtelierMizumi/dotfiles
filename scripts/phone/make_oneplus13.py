@@ -84,6 +84,7 @@ MAT = {
     "barrel": material("barrel", "#060708", 0, 0.4, spec=0.12),
     "ring": material("ring", "#4a5056", 1, 0.25),
     "element": material("element", "#16303a", 0.75, 0.05, 1),
+    "element_uw": material("element_uw", "#1b2c3f", 0.72, 0.06, 1),
     "element2": material("element2", "#1d2346", 0.75, 0.05, 1),
     "cover": material("cover", "#000000", 0, 0.02, 0, alpha=0.10, spec=0.3),
     "flash": material("flash", "#f3e9cf", 0, 0.35, 0.6),
@@ -249,7 +250,14 @@ for s in (-1, 1):
         add(f"band_{s}_{y}", v, [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], "band", weighted=False)
 
 # ---------- front ----------
-slab("glass", [(3.6, FRONT - 0.6), (3.8, FRONT + 0.5)] + arc((10.5, FRONT + 0.4), (6.7, 2.1), 180, 90, 8), "glass", False, True, sharp=50)
+# Micro quad-curved glass: smoothly wraps down over all 4 edges & corners to meet the frame while keeping the central plateau at z=24.5
+glass_curve = [(3.5, FRONT - 0.8), (3.6, FRONT - 0.2)]
+for i in range(13):
+    t = i / 12
+    d = 3.6 + 7.6 * (1 - math.cos(t * Q))
+    z = (FRONT - 0.2) + 2.7 * math.sin(t * Q)
+    glass_curve.append((d, z))
+slab("glass", glass_curve, "glass", False, True, sharp=58)
 solid("earpiece", outline(64, 2.4, 1.19, 6), 24.3, 24.56, "gap", at=(0, 461.6, 0), weighted=False)
 
 # ---------- back ----------
@@ -306,13 +314,27 @@ for x, y, kind in LENSES:
         for a in (0, 1):
             poly = [(-19, -0.55), (19, -0.55), (19, 0.55), (-19, 0.55)]
             solid(f"flash_cross{a}", [(p[a], p[1 - a]) for p in poly], -46.6, -47.05, "band", c, weighted=False)
+    elif kind == "wide":
+        # Top-left (seen from behind): smallest circular inner lens opening, deep dark bezel
+        turned("wide_barrel", [(40.8, -47.4), (39.4, -45.2), (31.0, -44.6), (28.0, -42.8), (19.6, -42.2), (16.0, -40.8)], "barrel", c, n=72, sharp=20, back=True)
+        turned("wide_ring", [(16.2, -41.0), (15.3, -41.7), (14.2, -41.0), (13.8, -39.4)], "ring", c, n=72, sharp=50, back=True)
+        turned("wide_inner", [(14.0, -39.8), (13.2, -38.6), (12.8, -37.0)], "barrel", c, n=72, sharp=20, back=True)
+        dome = [(12.6 * math.cos(math.radians(a)), -37.6 - 3.6 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -41.2)]
+        turned("wide_element", dome, "element", c, False, True, n=48, sharp=60, back=True)
+    elif kind == "ultra":
+        # Top-right (seen from behind): medium circular inner lens opening
+        turned("ultra_barrel", [(40.8, -47.4), (39.5, -45.1), (32.2, -44.4), (29.6, -42.6), (22.0, -42.0), (19.2, -40.6)], "barrel", c, n=72, sharp=20, back=True)
+        turned("ultra_ring", [(19.4, -40.8), (18.4, -41.6), (17.2, -40.8), (16.8, -39.2)], "ring", c, n=72, sharp=50, back=True)
+        turned("ultra_inner", [(17.0, -39.6), (16.1, -38.4), (15.7, -36.8)], "barrel", c, n=72, sharp=20, back=True)
+        dome = [(15.5 * math.cos(math.radians(a)), -37.4 - 4.0 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -41.4)]
+        turned("ultra_element", dome, "element_uw", c, False, True, n=48, sharp=60, back=True)
     else:
-        turned(f"{kind}_barrel", [(40.8, -47.4), (39.6, -44.6), (33, -43.8), (32.4, -42.2), (27.4, -41.4)], "barrel", c, n=72, sharp=20, back=True)
-        turned(f"{kind}_ring", [(27.6, -41.6), (26.6, -42.4), (25.4, -41.6), (25, -40)], "ring", c, n=72, sharp=50, back=True)
-        turned(f"{kind}_inner", [(25.2, -40.4), (21.5, -39), (20.6, -37)], "barrel", c, n=72, sharp=20, back=True)
-        glass = "element2" if kind == "tele" else "element"
-        dome = [(19.8 * math.cos(math.radians(a)), -37.6 - 5.0 * math.sin(math.radians(a))) for a in range(0, 90, 11)] + [(0.3, -42.6)]
-        turned(f"{kind}_element", dome, glass, c, False, True, n=48, sharp=60, back=True)
+        # Bottom-left (seen from behind): telephoto — largest circular optic of the three, restrained to match real photos
+        turned("tele_barrel", [(40.8, -47.4), (39.6, -44.9), (33.8, -44.2), (32.0, -42.5), (24.8, -41.8)], "barrel", c, n=72, sharp=20, back=True)
+        turned("tele_ring", [(25.0, -42.0), (24.0, -42.8), (22.6, -42.0), (22.1, -40.2)], "ring", c, n=72, sharp=50, back=True)
+        turned("tele_inner", [(22.3, -40.6), (21.2, -39.2), (20.7, -37.4)], "barrel", c, n=72, sharp=20, back=True)
+        dome = [(20.4 * math.cos(math.radians(a)), -38.0 - 4.8 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -42.8)]
+        turned("tele_element", dome, "element2", c, False, True, n=56, sharp=60, back=True)
     turned(f"{kind}_cover", [(40.6, -48.0)], "cover", c, True, n=72, weighted=False, back=True)
 
 
