@@ -19,12 +19,13 @@ Featuring a dual-shell architecture (**Mizu** via Quickshell & **Noctalia** fall
 
 ---
 
-## 🍱 Two Rices, One Codebase
+## 🍱 Variants, One Codebase
 
 | Variant | Branch | Description |
 |---|---|---|
 | **Mizu Lite** | [`main`](https://github.com/AtelierMizumi/dotfiles) | Clean, minimal rice — static image wallpaper with dynamic Material You palette. |
 | **Mizu Full** | [`feat/mizu-l2d`](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d) | Everything in Lite + interactive [mizu-l2d](https://github.com/AtelierMizumi/mizu-l2d) wallpaper daemon, model browser, and live character theming. |
+| **Mizu OnePlus 13** | [`feat/oneplus-phone`](https://github.com/AtelierMizumi/dotfiles/tree/feat/oneplus-phone) | Replaces the 2.5D classic phone with a custom Blender-modeled **OnePlus 13** (free 3D rotation, working side keys, ColorOS 17-style controls) + isolated SDDM session `Niri (OnePlus 13)`. |
 
 ---
 
@@ -50,9 +51,19 @@ https://github.com/user-attachments/assets/b070eecb-941b-4eb0-bc86-1fac5ce8fecc
 | ![Live2D Wallpaper](docs/screenshots/live2d-wallpaper.jpg) | ![Live2D Theme Palette](docs/screenshots/live2d-theme.jpg) |
 | **Interactive Live2D Background**<br/>Cubism Core on `wlr-layer-shell` with pointer follow | **Dynamic Palette Extraction**<br/>Tokens and niri focus rings generated from model textures |
 | ![Phone Launcher](docs/screenshots/launcher.jpg) | ![Quick Panel](docs/screenshots/quick-panel.jpg) |
-| **3D Perspective Phone Launcher**<br/>Smooth physics-based app grid rising from screen edge | **Quick Settings Panel**<br/>Wi-Fi, Bluetooth, Audio, Per-Monitor Brightness & Live2D tile |
+| **Legacy 2.5D Phone Launcher**<br/>Previous classic phone body (retired on `feat/oneplus-phone`) | **Legacy Quick Settings Panel**<br/>Previous panel layout |
 | ![Desktop Widgets](docs/screenshots/widgets.jpg) | ![Settings Panel](docs/screenshots/settings.jpg) |
 | **Desktop Widgets**<br/>Da Nang weather, calendar, clock, and player card | **Settings & Model Picker**<br/>Folder chips, paginated thumbnails, and placement controls |
+
+### OnePlus 13 Phone (`feat/oneplus-phone`)
+*Custom Blender model (`scripts/phone/make_oneplus13.py`) with right-drag free 3D rotation, working side keys (volume, power, alert slider), and ColorOS 17-inspired UI.*
+
+| | |
+|:---:|:---:|
+| ![OnePlus 13 App Drawer](docs/screenshots/oneplus-home.jpg) | ![OnePlus 13 Control Centre](docs/screenshots/oneplus-control.jpg) |
+| **App Drawer & Search**<br/>Full-bleed vertical OnePlus 13 frame with live search | **Control Centre**<br/>Wi-Fi, Bluetooth, audio, brightness, media & quick toggles |
+| ![OnePlus 13 Landscape Settings](docs/screenshots/oneplus-settings.jpg) | ![OnePlus 13 Display Mode](docs/screenshots/oneplus-display.jpg) |
+| **Landscape Settings**<br/>Phone rotates onto its side for Settings navigation | **Display Mode Switcher**<br/>Laptop-only, extend, mirror, or external-only output |
 
 </div>
 
@@ -97,6 +108,20 @@ scripts/switch-shell.sh noctalia    # Activate Noctalia fallback
 scripts/switch-shell.sh toggle      # Toggle between them
 scripts/switch-shell.sh status      # Inspect active shell state
 ```
+
+### SDDM Session: `Niri (OnePlus 13)`
+Run this branch as its own login session on SDDM without touching the plain `Niri` entry:
+```sh
+# Preview without modifying system files
+bash scripts/session/install-session.sh --dry-run
+
+# Install to /usr/local/share/wayland-sessions/niri-oneplus.desktop
+sudo bash scripts/session/install-session.sh
+
+# Remove later
+sudo bash scripts/session/install-session.sh --uninstall
+```
+Then select **Niri (OnePlus 13)** from the SDDM session list. You can also test it in-place inside a running Niri session via `scripts/dev/try-shell.sh`.
 
 ### Verification & Testing
 ```sh
