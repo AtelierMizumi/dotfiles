@@ -1,9 +1,8 @@
 import QtQuick
 import Quickshell
 import qs.services
-import "../quickPanel/QuickPanelMath.js" as QPM
 
-// Hybrid idle-unload gate for heavy phone windows (QuickPanel and LauncherPhone).
+// Keeps the phone's heavy window unloaded until it is needed, and unloads it again when it has been idle.
 // Keeps the stage unloaded at cold boot (saving ~100+ MB RSS), wakes immediately
 // on first use, stays resident across quick re-opens, and unloads after
 // `timeoutSec` seconds of idle (0 = never unload once opened).
@@ -22,7 +21,7 @@ Scope {
     }
 
     function scheduleIfIdle() {
-        if (QPM.shouldUnloadAfterIdle(gate.activeUse, gate.timeoutSec)) {
+        if (!gate.activeUse && gate.timeoutSec > 0) {
             if (gate.loaded)
                 unloadTimer.restart()
         } else {
@@ -48,7 +47,7 @@ Scope {
         id: unloadTimer
         interval: Math.max(1000, gate.timeoutSec * 1000)
         onTriggered: {
-            if (QPM.shouldUnloadAfterIdle(gate.activeUse, gate.timeoutSec)) {
+            if (!gate.activeUse && gate.timeoutSec > 0) {
                 gate.loaded = false
                 gcTimer.restart()
             }

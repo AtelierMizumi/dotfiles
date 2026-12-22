@@ -1,5 +1,5 @@
 // Where a drag on the OnePlus phone's display leads. Places: home, drawer (all apps), and two sheets pulled over them,
-// control (the control centre) and notes (the notifications). Pure functions; the node tests load them.
+// control (the control centre) and notes (the notifications); power and cast (Super+P) cover it whole. Pure functions; the node tests load them.
 
 const EDGE = 70        // px at the bottom that belong to the "go home" swipe
 const TRAVEL = 420     // px of drag that open a sheet fully
@@ -27,7 +27,7 @@ function release(place, startX, startY, dy, width, height) {
     }
     if (isSheet(place))
         return dy < -TRAVEL * 0.22 ? "home" : place
-    return dy > NUDGE * 1.5 ? "home" : place
+    return place === "drawer" && dy > NUDGE * 1.5 ? "home" : place
 }
 
 if (typeof module !== "undefined")

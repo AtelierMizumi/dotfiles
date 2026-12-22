@@ -12,12 +12,16 @@ Item {
     id: root
 
     required property var phone
+    required property var keys                    // OnePlusKeys
     readonly property string place: phone.place
 
     property string sheet: "control"              // the sheet on screen now, or the last one
     property bool dragging: false
     property real pull: G.isSheet(place) ? 1 : 0  // 0: no sheet, 1: all the way down
     property real rise: place === "drawer" ? 1 : 0
+    readonly property bool covered: place === "power" || place === "cast"
+    property real cover: covered ? 1 : 0
+    Behavior on cover { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     Behavior on pull { enabled: !root.dragging; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
     Behavior on rise { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     onPlaceChanged: {
@@ -57,7 +61,7 @@ Item {
             phone.go(next)
     }
 
-    Keys.onEscapePressed: back()      // from a field in one of the lists
+    Keys.onEscapePressed: phone.win.stepBack()      // from a field in one of the lists
 
     width: 420
     height: 917
@@ -95,7 +99,7 @@ Item {
             phone: root.phone
             clock: root.clock
             day: root.day
-            opacity: Math.max(0, 1 - Math.max(root.pull * 3.2, root.rise * 2))
+            opacity: Math.max(0, 1 - Math.max(root.pull * 3.2, root.rise * 2, root.cover * 2))
             visible: opacity > 0
             scale: 1 - 0.06 * Math.max(root.pull, root.rise)
             onLaunched: app => root.launch(app)
@@ -105,7 +109,7 @@ Item {
         // The blurred wallpaper everything but home stands on.
         Item {
             anchors.fill: parent
-            opacity: Math.min(1, Math.max(root.pull * 3, root.rise * 2))
+            opacity: Math.min(1, Math.max(root.pull * 3, root.rise * 2, root.cover * 2))
             visible: opacity > 0
             MultiEffect {
                 anchors.fill: parent
@@ -131,8 +135,15 @@ Item {
             shown: root.rise > 0
             active: root.place === "drawer"
             onLaunched: app => root.launch(app)
-            onTyped: if (root.place !== "drawer") root.phone.go("drawer")
-            onBackRequested: root.back()
+            onTyped: {
+                if (root.phone.screenOff || root.covered || (root.place !== "drawer" && !SettingsService.flag("panel.typeToSearch")))
+                    drawer.clear()
+                else if (root.place !== "drawer")
+                    root.phone.go("drawer")
+            }
+            onBackRequested: root.phone.win.stepBack()
+            onSteered: by => root.place === "power" ? power.move(by) : root.place === "cast" ? cast.move(by) : undefined
+            onEntered: root.place === "power" ? power.enter() : root.place === "cast" ? cast.enter() : undefined
             onPulledDown: root.phone.go("home")
         }
 
@@ -151,6 +162,11 @@ Item {
             visible: opacity > 0 && root.sheet === "notes"
             OnePlusNotes { id: notes; anchors.fill: parent; phone: root.phone; clock: root.clock; day: root.day }
         }
+
+        OnePlusPower { id: power; anchors.fill: parent; phone: root.phone; active: root.place === "power"; enabled: active; visible: opacity > 0
+            opacity: active ? root.cover : 0; scale: 0.94 + 0.06 * root.cover }
+        OnePlusCast { id: cast; anchors.fill: parent; phone: root.phone; active: root.place === "cast"; enabled: active; visible: opacity > 0
+            opacity: active ? root.cover : 0; scale: 0.94 + 0.06 * root.cover }
 
         OneText { x: 28; y: 17; text: root.clock; size: 15; strong: true; opacity: 1 - Math.min(1, root.pull * 3) }
         Row {
@@ -171,6 +187,9 @@ Item {
             radius: 2
             color: Qt.rgba(1, 1, 1, 0.9)
         }
+
+        OnePlusGlow { anchors.fill: parent; phone: root.phone; clock: root.clock; day: root.day }
+        OnePlusHud { anchors.fill: parent; phone: root.phone; keys: root.keys }
     }
 
     component Drag: DragHandler {
@@ -196,7 +215,7 @@ Item {
     }
 
     // Anywhere, unless a list there scrolls by itself ...
-    Drag { enabled: !lists.busy && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
+    Drag { enabled: !lists.busy && !root.phone.screenOff && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
 
     // ... and always from the bottom edge.
     Item {
@@ -204,6 +223,6 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 34
-        Drag { enabled: !lists.busy; pressY: root.height }
+        Drag { enabled: !lists.busy && !root.phone.screenOff; pressY: root.height }
     }
 }

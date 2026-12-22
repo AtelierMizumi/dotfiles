@@ -7,14 +7,11 @@ import qs.modules.common
 import qs.modules.mizu.background
 import qs.modules.mizu.bar
 import qs.modules.mizu.desktopWidgets
-import qs.modules.mizu.display
-import qs.modules.mizu.launcher
 import qs.modules.mizu.lock
 import qs.modules.mizu.notificationPopup
 import qs.modules.mizu.onScreenDisplay
 import qs.modules.mizu.oneplus
 import qs.modules.mizu.polkit
-import qs.modules.mizu.quickPanel
 
 ShellRoot {
     id: shellRoot
@@ -101,7 +98,7 @@ ShellRoot {
     // Quick Panel & Launcher state
     QuickSource {
         id: quickState
-        active: panel.up || panel.settingsShown || onePhone.open
+        active: phone.open
         networkWanted: SettingsService.flag("bar.visible") && SettingsService.flag("bar.resources")
     }
 
@@ -109,9 +106,7 @@ ShellRoot {
         id: notificationState
         doNotDisturb: !quickState.notificationsOn
         quietWhenFullscreen: SettingsService.flag("notify.quietFullscreen")
-        // The classic phone does not rise beside the OnePlus one: until that one tells on the bar, cards in the corner do.
-        alertStyle: shellRoot.onePlus && SettingsService.get("notify.style") === "phone" ? "popups" : SettingsService.get("notify.style")
-        popupsSuppressed: panel.up || onePhone.open
+        popupsSuppressed: phone.open
     }
 
     NotificationPopup {
@@ -122,89 +117,12 @@ ShellRoot {
         id: appState
     }
 
-    LauncherPhone {
-        id: launcherPhone
-        source: appState
-        quickPanel: panel
-    }
-
-    QuickPanel {
-        id: panel
-        source: quickState
-        notificationSource: notificationState
-        barWindows: bars.instances
-        picker: wallpaperEntry
-        appSource: appState
-        launcher: launcherPhone
-        successor: shellRoot.onePlus ? onePhone : null
-    }
-
-    readonly property bool onePlus: SettingsService.get("phone.model") === "oneplus"
-    onOnePlusChanged: onePhone.close()
-
+    readonly property var thePhone: phone      // `phone: phone` would name the new object's own property
     OnePlusPhone {
-        id: onePhone
+        id: phone
         source: quickState
         notificationSource: notificationState
         appSource: appState
-        classic: panel
-        launcher: launcherPhone
-        onOpenChanged: {
-            if (onePhone.open) {
-                panel.close()
-                launcherPhone.close()
-                displayPhone.close()
-            }
-        }
-    }
-
-    DisplayPhone {
-        id: displayPhone
-        quickPanel: panel
-        launcher: launcherPhone
-    }
-
-    QtObject {
-        id: wallpaperEntry
-
-        function openOn(screen, which) {
-            panel.openWallpapers(screen, which)
-        }
-
-        function toggleOn(screen, which) {
-            panel.toggleWallpapersOn(screen, which)
-        }
-    }
-
-    Connections {
-        target: panel
-
-        function onOpenChanged() {
-            if (panel.open) {
-                onePhone.close()
-                launcherPhone.close()
-                displayPhone.close()
-            }
-        }
-
-        function onSettingsOpenChanged() {
-            if (panel.settingsOpen) {
-                onePhone.close()
-                launcherPhone.close()
-                displayPhone.close()
-            }
-        }
-    }
-
-    Connections {
-        target: launcherPhone
-
-        function onOpenChanged() {
-            if (launcherPhone.open) {
-                displayPhone.close()
-                onePhone.close()
-            }
-        }
     }
 
     // The Bar: one per screen on the configured position
@@ -221,8 +139,7 @@ ShellRoot {
         Bar {
             traySource: trayState
             networkSource: quickState
-            quickPanel: panel
-            picker: wallpaperEntry
+            phone: shellRoot.thePhone
         }
     }
 
@@ -258,10 +175,8 @@ ShellRoot {
 
     // Unified Mizu IPC handler
     MizuIpc {
-        launcher: launcherPhone
-        quickPanel: panel
-        displayPhone: displayPhone
-        successor: shellRoot.onePlus ? onePhone : null
+        phone: shellRoot.thePhone
+        source: quickState
     }
 
     // Desktop Widgets: staggered lifecycle and lock sleep support

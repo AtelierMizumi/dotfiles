@@ -120,7 +120,7 @@ SettingsPage {
     }
 
     SectionCard {
-        title: "Quick Panel"
+        title: "Phone"
 
         SettingToggle {
             icon: "swipe_up"
@@ -141,36 +141,12 @@ SettingsPage {
             onMoved: v => SettingsService.set("panel.hotDwell", v)
         }
 
-        SettingSlider {
-            width: page.halfWidth
-            icon: "vertical_align_top"
-            label: "How much of the phone shows"
-            from: 40
-            to: 100
-            step: 2
-            suffix: "%"
-            value: SettingsService.get("panel.peek")
-            onMoved: v => SettingsService.set("panel.peek", v)
-        }
-
         SettingToggle {
             icon: "keyboard"
             label: "Type to search apps"
             detail: SettingsService.flag("panel.typeToSearch") ? "A letter opens Apps" : "OFF"
             checked: SettingsService.flag("panel.typeToSearch")
             onToggled: SettingsService.toggle("panel.typeToSearch")
-        }
-
-        // Behind the Quick and Apps screens alike (PanelImages.phoneWallpaperFor).
-        SettingChoice {
-            label: "Phone wallpaper"
-            sublabel: "Behind the Quick and Apps screens, seen as an LCD. Desktop: the current wallpaper"
-            current: PanelImages.phoneMode === "off" ? "off" : "desktop"
-            options: [
-                { id: "off", label: "Off", icon: "hide_image" },
-                { id: "desktop", label: "Desktop", icon: "wallpaper" }
-            ]
-            onPicked: id => SettingsService.set("phone.wallpaper", id)
         }
     }
 

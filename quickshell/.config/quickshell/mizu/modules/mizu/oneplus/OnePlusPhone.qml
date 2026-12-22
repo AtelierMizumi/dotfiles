@@ -1,23 +1,24 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.services
-import qs.modules.mizu.phone
 
-// The OnePlus phone (Settings > Quick > Phone model). Always resident and tiny; the window is built on the first
-// opening and destroyed after `panel.idleUnloadSec` out of sight. The Quick Panel and the launcher hand their openings
-// to it while it is the chosen phone (their `successor`).
+// The phone: quick settings, notifications, apps and search, Settings, the power menu and the screen selector (Super+P).
+// Always resident and tiny; the window is built on the first opening and destroyed after `panel.idleUnloadSec` out of
+// sight. Which phone it looks like: OnePhones.qml.
 Scope {
     id: root
 
     required property var source                // QuickSource
     required property var notificationSource
     required property var appSource
-    property var classic: null                    // the classic phone: Settings and the power menu still live there
-    property var launcher: null                 // and the clipboard here
 
     property bool open: false
-    property string place: "home"               // home | drawer | control | notes, see OnePlusGesture.js
+    property string place: "home"               // home | drawer | control | notes | power | cast | settings
+    property bool screenOff: false              // the power key: only the clock glows
+    property string settingsPage: ""            // the page Settings should turn to
+    property string wantedText: ""              // what the search field should hold ("clip ", "calc ", ...)
     property var targetScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
     readonly property string screenName: targetScreen ? targetScreen.name : ""
     property var builtScreen: null              // the monitor the living window is on
@@ -26,11 +27,15 @@ Scope {
 
     readonly property var win: lazy.item
 
-    function go(name) { place = name }
+    function go(name) {
+        screenOff = false
+        place = name
+    }
 
     function openOn(screen, name) {
         if (screen)
             targetScreen = screen
+        screenOff = false
         place = name || "home"
         now = Date.now()
         if (win && builtScreen !== targetScreen) {
@@ -47,21 +52,45 @@ Scope {
 
     function toggleOn(screen, name) {
         const here = open && (!screen || screen === targetScreen)
-        if (here && place === (name || "home"))
+        const want = name || "control"
+        if (here && place === want)
             close()
         else if (here)
-            go(name || "home")
+            go(want)
         else
-            openOn(screen, name)
+            openOn(screen, want)
     }
 
     function close() { open = false }
 
-    function openSettings() { const s = targetScreen; close(); if (classic) classic.openSettings(s) }
-    function openPower() { const s = targetScreen; close(); if (classic) classic.togglePowerOn(s) }
-    function openClipboard() { const s = targetScreen; close(); if (launcher) launcher.openWithText(s, "clip ") }
+    // The search field, holding this: a card's word ("clip ", "emoji ", ...) or anything else.
+    function openWithText(screen, text) {
+        openOn(screen, "drawer")
+        wantedText = ""
+        wantedText = text
+    }
+    function openMode(name, toggle) {
+        const word = String(name || "").trim().toLowerCase()
+        const known = ["calc", "clip", "color", "emoji", "web"].includes(word)
+        if (toggle && open && place === "drawer")
+            close()
+        else if (known)
+            openWithText(focused(), word + " ")
+        else
+            openOn(focused(), "drawer")
+    }
+
+    function openSettings(screen, page) {
+        openOn(screen ?? targetScreen, "settings")
+        settingsPage = page || ""
+    }
+    function openPower() { openOn(targetScreen, "power") }
+    function openClipboard() { openWithText(targetScreen, "clip ") }
     function lock() { close(); LockState.lock() }
     function snip() { close(); snipTimer.restart() }
+    function toggleScreen() { screenOff = !screenOff }
+
+    function focused() { return Compositor.focusedScreen() }
 
     Timer { id: snipTimer; interval: 450; onTriggered: root.source.runTileAction("screenSnip") }
     Timer { interval: 30000; repeat: true; running: root.open; onTriggered: root.now = Date.now() }
@@ -78,10 +107,11 @@ Scope {
         }
     }
 
-    PhoneIdleGate {
+    IdleGate {
         id: gate
         activeUse: root.open || (root.win !== null && root.win.shown)
     }
+    Binding { target: OnePhones; property: "wanted"; value: gate.loaded }
 
     LazyLoader {
         id: lazy
@@ -89,11 +119,104 @@ Scope {
         OnePlusWindow { phone: root }
     }
 
+    // ===== IPC: the names the key binds and scripts use =====
     IpcHandler {
-        target: "oneplus"
-        function toggle(): void { root.toggleOn(Compositor.focusedScreen(), "home") }
-        function go(name: string): void { root.openOn(Compositor.focusedScreen(), name) }
+        target: "phone"
+        function toggle(): void { root.toggleOn(root.focused(), "control") }
+        function show(): void { root.openOn(root.focused(), "control") }
         function hide(): void { root.close() }
-        function state(): string { return (root.open ? root.place : "away") + (root.win ? "" : " unloaded") }
+        function go(name: string): void {
+            const place = ({ quick: "control", apps: "drawer", wallpapers: "settings", session: "power" })[name] ?? name
+            if (place === "settings")
+                root.openSettings(root.focused(), name === "wallpapers" ? "appearance" : "")
+            else if (["home", "drawer", "control", "notes", "power", "cast"].includes(place))
+                root.openOn(root.focused(), place)
+        }
+        function back(): void { if (root.open && root.win) root.win.stepBack() }
+        function home(): void { root.openOn(root.focused(), "home") }
+        function state(): string { return (root.open ? root.place : "away") + (root.screenOff ? " dark" : "") + (root.win ? "" : " unloaded") }
+    }
+    IpcHandler {
+        target: "quickpanel"
+        function toggle(): void { root.toggleOn(root.focused(), "control") }
+        function show(): void { root.openOn(root.focused(), "control") }
+        function hide(): void { root.close() }
+        function keepAwake(): void { root.source.toggleKeepAwake() }
+    }
+    IpcHandler {
+        target: "launcherphone"
+        function toggle(): void { root.toggleOn(root.focused(), "drawer") }
+        function show(): void { root.openOn(root.focused(), "drawer") }
+        function hide(): void { if (root.place === "drawer") root.close() }
+        function mode(name: string): void { root.openMode(name, false) }
+        function toggleMode(name: string): void { root.openMode(name, true) }
+    }
+    IpcHandler {
+        target: "applauncher"
+        function toggle(): void { root.toggleOn(root.focused(), "drawer") }
+        function show(): void { root.openOn(root.focused(), "drawer") }
+        function hide(): void { if (root.place === "drawer") root.close() }
+    }
+    IpcHandler {
+        target: "wallpaperpicker"
+        function toggle(): void { root.open && root.place === "settings" ? root.close() : root.openSettings(root.focused(), "appearance") }
+        function show(): void { root.openSettings(root.focused(), "appearance") }
+        function hide(): void { if (root.place === "settings") root.close() }
+    }
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { root.open && root.place === "settings" ? root.close() : root.openSettings(root.focused(), "") }
+        function show(): void { root.openSettings(root.focused(), "") }
+        function hide(): void { if (root.place === "settings") root.close() }
+        function page(name: string): void { root.openSettings(root.focused(), name === "l2d" ? "live2d" : name) }
+    }
+
+    // ===== the hot edge: rest the pointer at the bottom centre =====
+    readonly property bool hotEdge: SettingsService.flag("panel.hotEdge")
+    readonly property real hotWidth: 360
+    readonly property real hotHeight: 4
+    property double hotBlockedUntil: 0
+    onOpenChanged: if (!open) hotBlockedUntil = Date.now() + 1200
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: hot
+            required property var modelData
+            property bool armed: true
+
+            screen: modelData
+            visible: root.hotEdge
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            anchors { bottom: true }
+            implicitWidth: root.hotWidth
+            implicitHeight: root.hotHeight
+
+            Item {
+                anchors.fill: parent
+                HoverHandler {
+                    onHoveredChanged: {
+                        if (!hovered) {
+                            hot.armed = true
+                            dwell.stop()
+                        } else if (root.open || Date.now() < root.hotBlockedUntil) {
+                            hot.armed = false
+                        } else if (hot.armed) {
+                            dwell.restart()
+                        }
+                    }
+                }
+            }
+            Timer {
+                id: dwell
+                interval: Math.max(1, SettingsService.get("panel.hotDwell"))
+                onTriggered: {
+                    hot.armed = false
+                    root.openOn(hot.modelData, "control")
+                }
+            }
+        }
     }
 }

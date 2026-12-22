@@ -32,7 +32,7 @@ PanelWindow {
     required property var traySource
 
     // The shell-wide Quick Panel (see shell.qml); the notification bell opens it.
-    required property var quickPanel
+    required property var phone
 
     // The shell-wide picker (see shell.qml). The bar has no button for it any more (the utility keys are gone);
     // kept so shell.qml's instantiation does not change.
@@ -152,9 +152,9 @@ PanelWindow {
     Item {
         id: hotCut
         readonly property bool on: win.barPosition === "bottom" && !win.passive
-        && !!win.quickPanel && !!win.quickPanel.hotEdge
-        width: on ? Math.min(win.width, win.quickPanel.hotWidth) : 0
-        height: on ? win.quickPanel.hotHeight : 0
+        && !!win.phone && !!win.phone.hotEdge
+        width: on ? Math.min(win.width, win.phone.hotWidth) : 0
+        height: on ? win.phone.hotHeight : 0
         x: (win.width - width) / 2
         y: win.height - height
     }
@@ -708,7 +708,7 @@ PanelWindow {
                 onMediaNextRequested: mediaSource.next()
                 onMediaPreviousRequested: mediaSource.previous()
 
-                onNotificationsToggleRequested: win.quickPanel.toggleOn(win.screen)
+                onNotificationsToggleRequested: win.phone.toggleOn(win.screen)
 
                 cpuPercent: resourceSource.cpuPercent
                 memPercent: resourceSource.memPercent
@@ -740,13 +740,13 @@ PanelWindow {
                 statusSpeakerIcon: StatusIconsService.speakerIcon
                 statusSpeakerState: StatusIconsService.speakerState
                 statusDetail: StatusIconsService.detail
-                onStatusClicked: win.quickPanel.toggleOn(win.screen)
+                onStatusClicked: win.phone.toggleOn(win.screen)
 
                 keyboardLayoutCode: keyboardLayout.code
                 onKeyboardLayoutClicked: keyboardLayout.next()
 
-                notificationCount: win.quickPanel?.notificationSource?.count ?? 0
-                notificationsMuted: !(win.quickPanel?.source?.notificationsOn ?? true)
+                notificationCount: win.phone?.notificationSource?.count ?? 0
+                notificationsMuted: !(win.phone?.source?.notificationsOn ?? true)
 
                 // Who has the microphone, what is playing, or the screen (PrivacyService).
                 privacyMic: PrivacyService.micLive

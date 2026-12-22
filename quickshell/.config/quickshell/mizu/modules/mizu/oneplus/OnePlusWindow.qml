@@ -3,9 +3,15 @@ import QtQuick.Effects
 import QtQuick3D
 import Quickshell
 import Quickshell.Wayland
+import qs.services
 import qs.modules.common
+import qs.modules.mizu.settings
+import "OnePlusSpin.js" as S
 
-// The phone's window: the 3D body, and the display laid over it once it stands still.
+// The phone's window: the 3D body, and the display laid over it whenever it stands still and straight.
+//
+// The right button takes the phone in the hand: it turns freely, coasts, and stays as it is left. The wheel brings it
+// closer. A double right click, Escape, or a tap on its display or beside it turns it back.
 //
 // Never hide this window: Qt Quick 3D 6.12 aborts when a window with a View3D is unmapped and mapped again. While the
 // phone is away it sits on the lowest layer (so a fullscreen game can still be scanned out) and draws nothing; after
@@ -15,9 +21,12 @@ PanelWindow {
 
     required property var phone
     property int drawn: 0
-    readonly property bool ready: drawn >= 3      // the first frames, drawn below the screen, are the slow ones
+    readonly property bool ready: OnePhones.body !== null && drawn >= 3      // the first frames, drawn out of sight, are the slow ones
     readonly property bool shown: phone.open || body.y3 < height + 559 || !ready
+    readonly property bool turned: S.angle(hand.q) > 0.01        // it is being looked at from another side
+    readonly property bool wide: phone.place === "settings"  // Settings: it lies on its side
     readonly property alias face: display
+    readonly property alias stage: stage
 
     Component.onCompleted: screen = phone.builtScreen     // once, not bound: see above
 
@@ -27,31 +36,65 @@ PanelWindow {
     WlrLayershell.namespace: "mizu-oneplus"
     WlrLayershell.keyboardFocus: phone.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { left: true; right: true; top: true; bottom: true }
-    mask: Region { item: win.phone.open ? whole : none }
+    mask: Region { item: win.phone.open ? stage : none }
 
-    Item { id: none }
-    Item { id: whole; anchors.fill: parent }
-
-    readonly property real k: Math.min(1.4, (height - 112) / 937)      // design units to pixels
-    readonly property real restX: width - 28 - 220 * k                 // it stands at the right, beside the work
+    readonly property real kUp: Math.min(1.4, (height - 112) / 937)      // design units to pixels, standing
+    readonly property real kWide: Math.min((width - 150) / 937, (height - 150) / 440)
+    readonly property real restX: wide ? width / 2 : width - 28 - 220 * kUp            // it stands at the right, beside the work,
+    readonly property real handX: Math.max(width / 2, width - 40 - 500 * kUp)          // and comes out from there to be turned
     readonly property real restY: height / 2 + 4
 
-    FrameAnimation { running: !win.ready; onTriggered: win.drawn++ }
+    function faceFront() {
+        coast.running = false
+        if (!turned)
+            return
+        hand.from = hand.q
+        hand.zoom = 1
+        home.restart()
+    }
 
+    // Escape, or `ipc call phone back`: one step back.
+    function stepBack() {
+        if (turned)
+            faceFront()
+        else if (phone.screenOff)
+            phone.toggleScreen()
+        else if (wide)
+            phone.go("home")
+        else
+            display.back()
+    }
+
+    onWideChanged: { faceFront(); if (wide) wideLoader.wanted = true; listen() }
+    function listen() {
+        if (wide && wideLoader.item)
+            wideLoader.item.forceActiveFocus()
+        else
+            display.listen()
+    }
+
+    FrameAnimation { running: !win.ready && OnePhones.body !== null; onTriggered: win.drawn++ }
+
+    // ===== where it is =====
     QtObject {
         id: body
 
         readonly property bool up: win.phone.open && win.ready
         property real yaw: up ? 360 : 205             // it turns once, back to front, on its way up
         property real pitch: up ? 0 : 16
-        property real roll: up ? 0 : -13
+        property real roll: up ? (win.wide ? 90 : 0) : -13
+        property real size: win.wide ? win.kWide : win.kUp
+        property real x3: win.turned && !win.wide ? win.handX : win.restX
         property real y3: up ? win.restY : win.height + 560
-        readonly property bool still: up && yaw === 360 && pitch === 0 && roll === 0 && y3 === win.restY
-        onStillChanged: if (still) display.listen()
+        readonly property bool still: up && !win.turned && yaw === 360 && pitch === 0 && y3 === win.restY && x3 === win.restX
+            && roll === (win.wide ? 90 : 0) && size === (win.wide ? win.kWide : win.kUp)
+        onStillChanged: if (still) win.listen()
 
         Behavior on yaw { NumberAnimation { duration: body.up ? 900 : 420; easing.type: body.up ? Easing.OutQuint : Easing.InQuad } }
         Behavior on pitch { NumberAnimation { duration: 900; easing.type: Easing.OutQuint } }
-        Behavior on roll { NumberAnimation { duration: 900; easing.type: Easing.OutQuint } }
+        Behavior on roll { NumberAnimation { duration: 620; easing.type: Easing.OutQuint } }
+        Behavior on size { enabled: body.up; NumberAnimation { duration: 620; easing.type: Easing.OutQuint } }
+        Behavior on x3 { enabled: body.up; NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
         Behavior on y3 {
             NumberAnimation {
                 duration: body.up ? 700 : 360
@@ -60,75 +103,266 @@ PanelWindow {
         }
     }
 
-    MouseArea { anchors.fill: parent; onClicked: win.phone.close() }
-
-    RectangularShadow {
-        readonly property real side: Math.abs(Math.cos(body.yaw * Math.PI / 180))
-        visible: win.shown
-        width: (440 * side + 49 * (1 - side)) * win.k
-        height: 937 * win.k
-        x: win.restX - width / 2 + 4
-        y: body.y3 - height / 2 + 16
-        radius: 46
-        blur: 54
-        color: Qt.rgba(0, 0, 0, 0.42)
-        rotation: -body.roll
+    // ===== in the hand =====
+    QtObject {
+        id: hand
+        property var q: S.FRONT
+        property var from: S.FRONT
+        property real back: 0
+        property real vx: 0
+        property real vy: 0
+        property real zoom: 1
+        readonly property real perPixel: 0.34      // degrees
+        Behavior on zoom { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        onBackChanged: if (home.running) q = S.blend(from, S.FRONT, back)
+    }
+    NumberAnimation {
+        id: home
+        target: hand
+        property: "back"
+        from: 0
+        to: 1
+        duration: 520
+        easing.type: Easing.OutCubic
+        onFinished: hand.q = S.FRONT
+    }
+    FrameAnimation {
+        id: coast
+        running: false
+        onTriggered: {
+            const dt = Math.min(0.05, frameTime), slow = Math.exp(-2.6 * dt)
+            hand.vx *= slow
+            hand.vy *= slow
+            hand.q = S.turn(hand.q, hand.vx * dt, hand.vy * dt, hand.perPixel)
+            if (Math.hypot(hand.vx, hand.vy) < 14) {
+                running = false
+                if (S.angle(hand.q) < 9)
+                    win.faceFront()
+            }
+        }
+    }
+    Connections {
+        target: win.phone
+        function onOpenChanged() { win.faceFront() }
     }
 
-    View3D {     // centred on the resting phone, so at rest it is seen straight on
-        width: 860 * win.k
-        height: win.height
-        x: win.restX - width / 2
-        y: win.restY - height / 2
-        visible: win.shown
-        environment: SceneEnvironment {
-            backgroundMode: SceneEnvironment.Transparent
-            antialiasingMode: SceneEnvironment.MSAA
-            antialiasingQuality: SceneEnvironment.High
-            specularAAEnabled: true
-            lightProbe: Texture { source: "file://" + Directories.asset("images/studio.hdr") }      // made by scripts/dev/make_studio.py
-            probeExposure: 0.95
+    Item { id: none }
+
+    Item {
+        id: stage
+
+        anchors.fill: parent
+
+        DragHandler {
+            property real lastX: 0
+            property real lastY: 0
+            acceptedButtons: Qt.RightButton
+            target: null
+            dragThreshold: 7      // less is a right click, which opens the list behind a tile
+            grabPermissions: PointerHandler.CanTakeOverFromAnything
+            enabled: win.phone.open
+            onActiveChanged: {
+                if (active) {
+                    home.stop()
+                    coast.running = false
+                    lastX = 0
+                    lastY = 0
+                    hand.vx = 0
+                    hand.vy = 0
+                } else if (Math.hypot(hand.vx, hand.vy) > 90) {
+                    coast.running = true
+                } else if (S.angle(hand.q) < 9) {
+                    win.faceFront()
+                }
+            }
+            onActiveTranslationChanged: {
+                if (!active)
+                    return
+                const dx = activeTranslation.x - lastX, dy = activeTranslation.y - lastY
+                lastX = activeTranslation.x
+                lastY = activeTranslation.y
+                hand.vx = centroid.velocity.x
+                hand.vy = centroid.velocity.y
+                hand.q = S.turn(hand.q, dx, dy, hand.perPixel)
+            }
+        }
+        WheelHandler {
+            enabled: win.turned
+            onWheel: event => hand.zoom = Math.max(0.7, Math.min(1.7, hand.zoom * Math.exp(event.angleDelta.y / 900)))
         }
 
-        PerspectiveCamera {
-            readonly property real dist: 2600
-            z: dist
-            clipNear: 100
-            clipFar: 6000
-            fieldOfView: 2 * Math.atan(win.height / 2 / dist) * 180 / Math.PI
+        // Beside the phone; and the phone itself while it is turned.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: win.turned ? Qt.OpenHandCursor : Qt.ArrowCursor
+            onPressed: mouse => {
+                if (!win.turned || mouse.button !== Qt.LeftButton)
+                    return
+                const hit = win.touched(mouse.x, mouse.y)
+                if (hit === "power" || hit === "slider")
+                    side.press(hit, 0, 0)
+                else if (hit === "volume-up" || hit === "volume-down")
+                    side.press("volume", 0, hit === "volume-up" ? 1 : -1)
+                else if (hit === "flash")
+                    lamp.on = !lamp.on
+                else if (hit === "" || hit === "display")
+                    win.faceFront()
+            }
+            onReleased: side.release(false)
+            onCanceled: side.release(true)
+            onDoubleClicked: mouse => { if (mouse.button === Qt.RightButton) win.faceFront() }
+            onClicked: mouse => { if (!win.turned && !home.running && mouse.button === Qt.LeftButton) win.phone.close() }
         }
-        DirectionalLight { eulerRotation: Qt.vector3d(-30, -28, 0); brightness: 0.55 }
 
-        Node {
-            y: win.restY - body.y3
-            z: -24.5 * win.k
-            scale: Qt.vector3d(win.k, win.k, win.k)
-            eulerRotation: Qt.vector3d(body.pitch, 0, body.roll)
-            OnePlusBody {
-                eulerRotation.y: body.yaw
-                view: (body.yaw - 180) * Math.PI / 180
-                screen: body.still ? null : picture
+        RectangularShadow {
+            readonly property real across: Math.abs(Math.cos(body.yaw * Math.PI / 180))
+            visible: opacity > 0 && win.shown
+            opacity: win.turned ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 260 } }
+            width: (440 * across + 49 * (1 - across)) * body.size
+            height: 937 * body.size
+            x: body.x3 - width / 2 + 4
+            y: body.y3 - height / 2 + 16
+            radius: 46
+            blur: 54
+            color: Qt.rgba(0, 0, 0, 0.42)
+            rotation: -body.roll
+        }
+
+        View3D {     // it goes along with the phone, which is so always seen from straight ahead
+            id: view
+
+            width: win.wide || body.roll > 1 ? win.width : Math.min(win.width, 1190 * win.kUp)
+            height: win.height
+            x: Math.round(body.x3 - width / 2)
+            y: Math.round(win.restY - height / 2)
+            visible: win.shown
+            environment: SceneEnvironment {
+                backgroundMode: SceneEnvironment.Transparent
+                antialiasingMode: SceneEnvironment.MSAA
+                antialiasingQuality: SceneEnvironment.High
+                specularAAEnabled: true
+                lightProbe: Texture { source: "file://" + Directories.asset("images/studio.hdr") }      // made by scripts/dev/make_studio.py
+                probeExposure: 0.95
+            }
+
+            PerspectiveCamera {
+                readonly property real dist: 2600
+                z: dist
+                clipNear: 100
+                clipFar: 6000
+                fieldOfView: 2 * Math.atan(win.height / 2 / dist) * 180 / Math.PI
+            }
+            DirectionalLight { eulerRotation: Qt.vector3d(-30, -28, 0); brightness: 0.55 }
+
+            Node {
+                y: win.restY - body.y3
+                z: -(OnePhones.body ? OnePhones.body.front : 0) * body.size
+                scale: Qt.vector3d(1, 1, 1).times(body.size * hand.zoom)
+                rotation: Qt.quaternion(hand.q[0], hand.q[1], hand.q[2], hand.q[3])
+                Node {
+                    eulerRotation: Qt.vector3d(body.pitch, 0, body.roll)
+                    OnePlusBody {
+                        id: phone3d
+                        eulerRotation.y: body.yaw
+                        model: OnePhones.body
+                        folder: OnePhones.folder
+                        finish: OnePhones.finish
+                        shine: S.point(hand.q, [0, 0, 1])[0] * 70 + (body.yaw - 180) * 0.5
+                        screen: body.still ? null : body.roll > 45 && wideLoader.item ? widePicture : picture
+                        sideways: body.roll > 45 && wideLoader.item !== null
+                        power: side.power
+                        volume: side.volume
+                        slider: side.slider
+                        lamp: lamp.on
+                        Behavior on slider { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    }
+                }
+            }
+        }
+
+        // What the body wears. Copies, never the screens themselves: an item given to a 3D texture stops getting the mouse.
+        ShaderEffectSource {
+            id: picture
+            x: -9000
+            width: 420
+            height: 917
+            sourceItem: display
+            live: win.shown && !body.still
+            textureSize: Qt.size(840, 1834)
+            mipmap: true
+        }
+        ShaderEffectSource {
+            id: widePicture
+            x: -9000
+            width: 917
+            height: 420
+            sourceItem: wideLoader.item
+            live: win.shown && !body.still && body.roll > 0
+            textureSize: Qt.size(1834, 840)
+            mipmap: true
+        }
+
+        // The display itself, 1:1 once the phone stands still, so its text is pixel sharp.
+        Item {
+            x: body.still && !win.wide ? Math.round(win.restX - 210 * win.kUp) : -9000
+            y: Math.round(win.restY - 458.5 * win.kUp)
+            scale: win.kUp
+            transformOrigin: Item.TopLeft
+            OnePlusDisplay { id: display; phone: win.phone; keys: side }
+        }
+
+        // Settings, on the phone's side. Built on the first use and kept as long as the window.
+        Item {
+            readonly property real k: win.kWide * 420 / 760
+            x: body.still && win.wide ? Math.round(win.restX - 458.5 * win.kWide) : -9000
+            y: Math.round(win.restY - 210 * win.kWide)
+            scale: k
+            transformOrigin: Item.TopLeft
+            Loader {
+                id: wideLoader
+                property bool wanted: false
+                active: wanted
+                sourceComponent: OnePlusSettings { phone: win.phone; showing: win.wide && win.phone.open; calm: body.still; density: win.kWide * 420 / 760 }
+                onLoaded: win.listen()
+            }
+        }
+
+        // The side keys while it stands: they are thin, so the place to press is wider than they are.
+        Repeater {
+            model: OnePhones.body && body.still && !win.wide ? ["power", "volume", "slider"].filter(k => phone3d.keys[k]) : []
+            MouseArea {
+                required property string modelData
+                readonly property var at: phone3d.keys[modelData]
+                width: 26 * win.kUp
+                height: (at.length + 8) * win.kUp
+                x: win.restX + at.side * 224 * win.kUp - width / 2
+                y: win.restY - at.y * win.kUp - height / 2
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => side.press(modelData, 0, height / 2 - mouse.y)
+                onReleased: side.release(false)
+                onCanceled: side.release(true)
             }
         }
     }
 
-    // What the body wears. A copy, never the display itself: an item given to a 3D texture stops getting the mouse.
-    ShaderEffectSource {
-        id: picture
-        x: -9000
-        width: 420
-        height: 917
-        sourceItem: display
-        live: win.shown && !body.still
-        textureSize: Qt.size(840, 1834)
-        mipmap: true
-    }
-
-    Item {       // the display itself, 1:1 once the phone stands still, so its text is pixel sharp
-        x: body.still ? Math.round(win.restX - 210 * win.k) : -9000
-        y: Math.round(win.restY - 458.5 * win.k)
-        scale: win.k
-        transformOrigin: Item.TopLeft
-        OnePlusDisplay { id: display; phone: win.phone }
+    OnePlusKeys { id: side; phone: win.phone }
+    QtObject { id: lamp; property bool on: false }
+    // What of the phone is under the pointer: "" beside it, else a part's name. Keys are thin, so near is enough.
+    function touched(x, y) {
+        const px = x - view.x, py = y - view.y
+        let first = ""
+        for (const [dx, dy] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) {
+            const hit = view.pick(px + dx, py + dy)
+            const name = hit.objectHit ? hit.objectHit.objectName : ""
+            if (name === "volume")
+                return hit.position.y >= hit.objectHit.pivot.y ? "volume-up" : "volume-down"
+            if (name === "power" || name === "slider")
+                return name
+            if (dx === 0 && dy === 0)
+                first = name
+        }
+        return first
     }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.services
+import qs.modules.mizu.oneplus
 
 // Quick: the things you reach for most, so they're a tap away instead of a
 // page deep. Everything here is also somewhere else (the Quick Panel's
@@ -35,36 +36,23 @@ SettingsPage {
     }
 
     SectionCard {
-        title: "Quick Panel"
+        title: "Phone"
 
         SettingChoice {
             label: "Phone model"
-            sublabel: "Quick settings, notifications and apps. Settings and Super+P stay on the classic phone for now"
-            current: SettingsService.get("phone.model")
-            options: [
-                { id: "classic", label: "Classic", icon: "smartphone" },
-                { id: "oneplus", label: "OnePlus 13", icon: "view_in_ar" }
-            ]
+            sublabel: "Add another from any 3D model with scripts/phone/add-phone.sh. Right drag turns the phone, the wheel zooms"
+            current: OnePhones.chosen ? OnePhones.chosen.id : ""
+            options: OnePhones.list.map(p => ({ id: p.id, label: p.name, icon: "smartphone" }))
             onPicked: id => SettingsService.set("phone.model", id)
+            Component.onCompleted: OnePhones.refresh()
         }
 
         SettingChoice {
-            label: "Phone"
-            sublabel: "Tilted 2.5D, or flat 2D, for this panel and the Settings (always flat in Game Mode)"
-            current: SettingsService.flag("quick.flat") ? "flat" : "tilted"
-            options: [
-                { id: "tilted", label: "2.5D", icon: "view_in_ar" },
-                { id: "flat", label: "2D", icon: "crop_portrait" }
-            ]
-            onPicked: id => SettingsService.set("quick.flat", id === "flat")
-        }
-
-        SettingToggle {
-            icon: "blur_on"
-            label: "Phone shadow"
-            detail: "A soft shadow under the phone (Quick Panel, Apps, Wallpapers, Settings)"
-            checked: SettingsService.flag("quick.phoneShadow")
-            onToggled: SettingsService.toggle("quick.phoneShadow")
+            visible: OnePhones.finishes.length > 0
+            label: "Finish"
+            current: (OnePhones.finishes.find(f => f.name === SettingsService.get("phone.finish")) ?? OnePhones.finishes[0] ?? { name: "" }).name
+            options: OnePhones.finishes.map(f => ({ id: f.name, label: f.name, icon: "palette" }))
+            onPicked: id => SettingsService.set("phone.finish", id)
         }
     }
 

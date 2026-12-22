@@ -14,7 +14,7 @@ assert.strictEqual(end("home", 210, 500, -40), "home", "a nudge up does nothing"
 assert.strictEqual(end("home", 210, 900, -200), "away", "up from the bottom edge puts the phone away")
 
 // ===== from anywhere else, the bottom edge leads home =====
-for (const place of ["control", "notes", "drawer"]) {
+for (const place of ["control", "notes", "drawer", "power", "cast"]) {
     assert.strictEqual(end(place, 210, 900, -200), "home", place + ": up from the bottom edge")
     assert.strictEqual(end(place, 210, 900, -20), place, place + ": a nudge from the bottom edge stays")
 }
@@ -22,6 +22,8 @@ assert.strictEqual(end("control", 210, 500, -200), "home", "a sheet is pushed up
 assert.strictEqual(end("control", 210, 500, -30), "control", "a nudge leaves the sheet open")
 assert.strictEqual(end("control", 210, 300, 200), "control", "pulling an open sheet further changes nothing")
 assert.strictEqual(end("drawer", 210, 120, 200), "home", "the apps are pulled down to close")
+
+assert.strictEqual(end("power", 210, 300, 200), "power", "a drag over the power menu chooses nothing")
 
 // ===== the sheet follows the finger =====
 assert.deepStrictEqual(G.follow("home", 320, 60, 210, W, H), { sheet: "control", pull: 0.5 }, "half way down")
