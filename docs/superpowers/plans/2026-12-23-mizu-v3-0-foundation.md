@@ -39,6 +39,23 @@ distance-field shader. `GrowPanel` and `Slot` carry the two rules about size, so
 **Every new worktree** starts with `cp <this worktree>/pipewire/clean-voice-pvad/libclean_voice_pvad.so pipewire/clean-voice-pvad/` (built, not in git); without it
 seven microphone tests fail. Then `bash tests/run-all.sh` must report 0 failed before any work.
 
+### Status, 2026-12-23
+
+Tasks 0 and 2 to 6 are done; of Task 1 only the official CPU baseline is open (it needs the game closed). What differs from the text below, and what the tracks
+have to know:
+
+- **Blur:** the inset region passed on all three layers at 100, 125 and 150 % (`scripts/dev/blur-proof.sh [dir] [scale]`). Use
+  `BackgroundEffect.blurRegion: pane.blurRegion`. The niri rule is `xray true`: through the glass one sees the blurred wallpaper, not the windows.
+- **Cost:** still glass is free, every redraw on it is not. The load comes from three things that redraw all the time: the song dots (60 a second), the old lyrics
+  (30) and the old clock (10). Count again with `scripts/dev/count-frames.sh`. Over Live2D a widget should use the tint without blur.
+- `GlassPane` takes its pixel size from the shader itself, there is no `dpr` property. Shader checksums are in `scripts/dev/shaders.sha256`.
+- `GrowPanel.openFrom(item, content, place)`, where `place(height)` returns the target rect (`GrowMath.beside`, `below`, `above`).
+- Also there: `GlassText`, `GlassIcon`, `PressArea` (tap or hold), `FocusMark`, `SlotText.percent` and `.count`. `scripts/dev/glass-gallery.sh <out.png> [scale]
+  [page]` draws all parts on the CPU, also while a game runs.
+- `OneLook` and `SettingsLook` were *not* turned into aliases: their "on" is a blue fill under white glyphs, white would hide them. Tracks A and D replace them with
+  the controls that use them. The move of `control.pinned` goes to track A, which owns the tile names.
+- No `--seed`: the nested shell is set up over IPC (`toggle`, not `show`: qs keeps that name). `nested-shell.sh player` is the silent player.
+
 ### Task 0: A base the tracks can start from
 
 - [ ] **Step 1:** With the owner's permission for local commits: on `feat/design-v3`, commit the work copied from `quickpanel-split` (11 files) as

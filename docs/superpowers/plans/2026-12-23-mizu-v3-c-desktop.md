@@ -30,6 +30,7 @@ face files. Choosing what to show is pure JavaScript.
 - A lyric line longer than the widget, and Japanese text without spaces (Task 3).
 - Lyrics with line times only: no fake word timing, the line lights as a whole (Task 3).
 - No network for weather, or data from yesterday: the old values with their age, not a blank (Task 1).
+- A Live2D wallpaper behind the cards: tint only, no blur, and the text stays readable (Task 1).
 - Saved positions of the old, larger cards: still on the screen after the change (Task 1).
 
 ---
@@ -43,7 +44,7 @@ face files. Choosing what to show is pure JavaScript.
 in the next 12, else "").
 
 - [ ] **Step 1: Failing test:** six hours from the next full hour, across midnight; advice "Mưa từ 15 giờ" and "" ; fewer than six hours left.
-- [ ] **Step 2:** `ClockFace` 188 px, weight 220, the ones of the hour red, no box. `WeatherFace` 392 x 176. A click opens the day panel's weather line.
+- [ ] **Step 2:** Nothing in the clock redraws between two minutes (the old one draws 10 times a second). `ClockFace` 188 px, weight 220, the ones of the hour red, no box. `WeatherFace` 392 x 176. A click opens the day panel's weather line.
 - [ ] **Step 3:** A saved position is clamped to the screen with the new size. **Step 4:** Shots over a bright and a dark wallpaper; measure text contrast,
   at least 4.5:1. Commit `feat(widgets): new clock and weather`.
 

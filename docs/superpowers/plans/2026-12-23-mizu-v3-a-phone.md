@@ -67,7 +67,7 @@ draws a catalogue. One `GrowPanel` lives in the phone's window, which already co
 - [ ] **Step 1: Failing test:** `[]` gives the twelve in the spec's order; unknown and repeated ids are dropped; an unavailable id is left out; new ids
   missing from `saved` join at the end.
 - [ ] **Step 2:** Lay out as mockup v3 on the 420 x 917 display: side margin 22, gap 12, top row 180 high, player 136, tiles 78 in four columns.
-- [ ] **Step 3:** Remove the row of pinned toggles; "pin" in Settings now shows or hides a tile through `control.tiles`. Wire tap and hold from the spec's table. The player keeps previous, pause and next, and drops the dot matrix.
+- [ ] **Step 3:** Remove the row of pinned toggles and move `control.pinned` into `control.tiles` once, on load; "pin" in Settings now shows or hides a tile through `control.tiles`. Wire tap and hold from the spec's table. The player keeps previous, pause and next, and drops the dot matrix.
 - [ ] **Step 4:** Nested shots: all off, all on, long song title, no Bluetooth adapter. Commit `feat(phone): rebuild the control centre`.
 
 ### Task 3: Panels beside the phone
