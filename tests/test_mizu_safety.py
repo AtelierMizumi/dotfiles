@@ -31,6 +31,8 @@ ALLOWED_PROGRAMS = {
     "systemd-inhibit", "systemctl", "loginctl", "python3", "pkill", "setsid", "nice", "magick", "busctl",
     # setpriv only sets PR_SET_PDEATHSIG, so a helper (the Keep Awake inhibitor) dies with the shell; no new rights.
     "setpriv",
+    # OnePlus 13 remote control (services/PhoneLinkService.qml): explicit --serial only, never Waydroid; timeout bounds adb.
+    "scrcpy", "adb", "timeout",
 }
 
 # What the Control Centre's tiles switch (services/ToggleTool.qml, `run`; WaydroidService.qml, `spawn`): the owner's own tools

@@ -111,6 +111,13 @@ assert.strictEqual(T.displays(off("eDP-1"), false).mode, "second")
 assert.deepStrictEqual(T.displays("Error: cannot connect", false), { mode: "", laptop: "", outside: [] })
 assert.deepStrictEqual(T.displays("", false), { mode: "", laptop: "", outside: [] })
 
+// where the phone comes back when monitors went or came
+assert.strictEqual(T.landing(["eDP-1", "HDMI-A-1"], "HDMI-A-1"), "HDMI-A-1", "its monitor is still there")
+assert.strictEqual(T.landing(["eDP-1"], "HDMI-A-1"), "eDP-1", "laptop only")
+assert.strictEqual(T.landing(["HDMI-A-1", "eDP-1"], "DP-3"), "eDP-1")
+assert.strictEqual(T.landing(["HDMI-A-1"], "eDP-1"), "HDMI-A-1", "external only")
+assert.strictEqual(T.landing([], "eDP-1"), "", "none yet: wait")
+
 // ===== quiet until =====
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime()
 assert.strictEqual(T.quietUntil("hour", at(23, 23, 10)), at(24, 0, 10))

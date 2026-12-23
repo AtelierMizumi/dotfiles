@@ -160,6 +160,11 @@ function displays(text, mirrored) {
     }
 }
 
+// The monitor the phone opens on again after they changed: its own, else the laptop's, else the first; "" when there is none.
+function landing(names, wanted) {
+    return names.includes(wanted) ? wanted : names.find(n => /^(eDP|LVDS|DSI)/.test(n)) ?? names[0] ?? ""
+}
+
 // ===== quiet =====
 
 // When "hour" or "morning" (07:00) ends, in ms; 0 for anything else.
@@ -175,4 +180,4 @@ function quietUntil(choice, now) {
     return end.getTime()
 }
 
-if (typeof module !== "undefined") module.exports = { warp, tailscale, dns, vpnActive, vpnStep, waydroid, fcitx, inputMethods, language, eq, deviceOf, nextPreset, displays, quietUntil }
+if (typeof module !== "undefined") module.exports = { warp, tailscale, dns, vpnActive, vpnStep, waydroid, fcitx, inputMethods, language, eq, deviceOf, nextPreset, displays, landing, quietUntil }

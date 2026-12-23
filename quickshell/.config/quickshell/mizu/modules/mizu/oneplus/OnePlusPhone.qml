@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
+import "../../../services/ToggleParse.js" as P
 
 // The phone: quick settings, notifications, apps and search, Settings, the power menu and the screen selector (Super+P).
 // Always resident and tiny; the window is built on the first opening and destroyed after `panel.idleUnloadSec` out of
@@ -99,15 +100,30 @@ Scope {
     Timer { id: snipTimer; interval: 450; onTriggered: root.source.runTileAction("screenSnip") }
     Timer { interval: 30000; repeat: true; running: root.open; onTriggered: root.now = Date.now() }
 
-    // A monitor came or went: a window that lost its screen must not be mapped again.
+    // A monitor came or went: a window that lost its screen must not be mapped again. An open phone comes back, on its own
+    // monitor if that is still there, else on the laptop's.
+    property string comeBack: ""
+    function settle() {
+        const name = P.landing(Quickshell.screens.map(s => s.name), screenName)
+        if (name === "")
+            return                         // none at this moment; the next one says so again
+        targetScreen = Quickshell.screens.find(s => s.name === name)
+        builtScreen = targetScreen
+        rebuilding = false
+        if (comeBack !== "")
+            openOn(targetScreen, comeBack)
+        comeBack = ""
+    }
     Connections {
         target: Quickshell
         function onScreensChanged() {
-            if (!root.win)
-                return
-            root.close()
-            root.rebuilding = true
-            Qt.callLater(() => root.rebuilding = false)
+            if (root.open)
+                root.comeBack = root.place
+            if (root.win || root.rebuilding) {
+                root.close()
+                root.rebuilding = true
+                Qt.callLater(root.settle)
+            }
         }
     }
 

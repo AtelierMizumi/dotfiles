@@ -31,15 +31,14 @@ Item {
             sheet = place
         if (place !== "drawer")
             drawer.clear()
-        lists.dismiss()
+        side?.hide()
     }
+    readonly property var side: phone.win ? phone.win.side : null
     Component.onCompleted: if (G.isSheet(place)) sheet = place
 
     function listen() { drawer.listen() }
     function back() {
-        if (lists.busy)
-            lists.dismiss()
-        else if (place !== "home")
+        if (place !== "home")
             phone.go("home")
         else
             phone.close()
@@ -158,7 +157,7 @@ Item {
 
         Sheet {
             visible: opacity > 0 && root.sheet === "control"
-            OnePlusControl { anchors.fill: parent; phone: root.phone; dialogs: lists; clock: root.clock; day: root.day }
+            OnePlusControl { anchors.fill: parent; phone: root.phone; clock: root.clock; day: root.day }
         }
         Sheet {
             visible: opacity > 0 && root.sheet === "notes"
@@ -185,8 +184,6 @@ Item {
             }
         }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 21; height: 21; radius: 11; color: "black" }
-
-        OnePlusDialogs { id: lists; phone: root.phone; onBusyChanged: if (!busy) root.listen() }
 
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 9 }
@@ -223,7 +220,7 @@ Item {
     }
 
     // Anywhere, unless a list there scrolls by itself ...
-    Drag { enabled: !lists.busy && !root.phone.screenOff && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
+    Drag { enabled: !root.phone.screenOff && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
 
     // ... and always from the bottom edge.
     Item {
@@ -231,6 +228,6 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 34
-        Drag { enabled: !lists.busy && !root.phone.screenOff; pressY: root.height }
+        Drag { enabled: !root.phone.screenOff; pressY: root.height }
     }
 }

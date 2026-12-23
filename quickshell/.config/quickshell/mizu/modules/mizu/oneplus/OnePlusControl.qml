@@ -11,7 +11,6 @@ Item {
     id: root
 
     required property var phone
-    required property var dialogs
     property string clock: ""
     property string day: ""
     readonly property var source: phone.source
@@ -22,18 +21,9 @@ Item {
         return all.find(m => m.name === root.phone.screenName) ?? all[0] ?? null
     }
 
-    function details(id, item) {
-        if (id === "wifi")
-            dialogs.networkDialogOpen = true
-        else if (id === "bluetooth")
-            dialogs.bluetoothDialogOpen = true
-        else if (id === "eq")
-            dialogs.audioDialogKind = "speaker"
-        else if (id === "mic")
-            dialogs.audioDialogKind = "microphone"
-        else if (id === "eyes")
-            dialogs.nightLightDialogOpen = true
-    }
+    readonly property var side: phone.win ? phone.win.side : null
+    readonly property string openId: side ? side.openId : ""
+    function details(id, item, how) { side.show(id, item, how) }
 
     // ===== what the tiles do =====
     // `on`: white. `tap` may return a word, which stands under the tile for a moment: what it is now.
@@ -53,7 +43,7 @@ Item {
         capture: { there: true, on: false, tap: () => root.phone.snip() },
         l2d: { there: l2dUnit.there, on: root.source.l2dOn, tap: () => root.source.toggleL2d() },
         waydroid: { there: WaydroidService.available, on: WaydroidService.running, service: WaydroidService,
-            tap: item => WaydroidService.running ? root.details("waydroid", item) : WaydroidService.start() },
+            tap: item => WaydroidService.running ? root.details("waydroid", item, { stop: true }) : WaydroidService.start() },
         phone: { there: true, on: false, tap: item => root.details("phone", item) }
     })
     readonly property var saved: SettingsService.get("control.tiles")
@@ -111,6 +101,7 @@ Item {
         title: cable ? "Ethernet" : "Wi-Fi"
         detail: !on ? OneLook.t("Off", "Tắt") : !cable && root.source.wifiName === "" ? OneLook.t("Not connected", "Chưa kết nối") : root.source.networkDetail
         on: root.source.networkOn
+        lent: root.openId === "wifi"
         onTapped: cable ? root.details("wifi", wifi) : root.source.toggleNetwork()
         onHeld: root.details("wifi", wifi)
     }
@@ -123,6 +114,7 @@ Item {
         title: "Bluetooth"
         detail: !on ? OneLook.t("Off", "Tắt") : root.source.bluetoothDevice !== "" ? root.source.bluetoothDevice : OneLook.t("On", "Bật")
         on: root.source.bluetoothOn
+        lent: root.openId === "bluetooth"
         onTapped: root.source.toggleBluetooth()
         onHeld: root.details("bluetooth", bluetooth)
     }
@@ -178,6 +170,7 @@ Item {
             tone: act.tone ?? Glass.blue
             on: act.on
             expandable: true
+            lent: root.openId === modelData
             label: root.saidBy === modelData ? root.said
                 : act.service?.error ? OneLook.t("Failed", "Không được")
                 : act.service?.busy ? OneLook.t("Wait…", "Đang đổi…") : OneLook.t(info.en, info.vi)
