@@ -17,7 +17,7 @@ SidePage {
     GlassRow {
         objectName: "eyes:toggle"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "light_mode"
         title: OneLook.t("Night Light", "Đèn đêm")
         detail: root.source.nightLightOn ? root.source.nightLightTemperature + " K" : OneLook.t("Off", "Tắt")
@@ -52,7 +52,7 @@ SidePage {
     GlassRow {
         objectName: "eyes:auto"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "schedule"
         title: OneLook.t("Schedule", "Lịch tự động")
         detail: root.source.nightLightAutoFrom + ":00 – " + root.source.nightLightAutoTo + ":00"
@@ -81,7 +81,7 @@ SidePage {
     GlassRow {
         objectName: "eyes:theme"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "contrast"
         title: OneLook.t("Dark mode", "Chế độ tối")
         detail: root.isDark ? OneLook.t("Dark", "Tối") : OneLook.t("Light", "Sáng")

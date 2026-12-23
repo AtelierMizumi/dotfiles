@@ -17,7 +17,7 @@ Rectangle {
     width: 316
     height: 44
     radius: 14
-    color: Glass.tileOff
+    color: Glass.fill
 
     TextInput {
         id: input

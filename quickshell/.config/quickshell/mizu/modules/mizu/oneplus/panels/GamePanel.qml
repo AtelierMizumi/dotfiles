@@ -11,7 +11,7 @@ SidePage {
     GlassRow {
         objectName: "game:mode"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "sports_esports"
         title: OneLook.t("Game Mode", "Chế độ game")
         detail: root.source.gameModeOn ? OneLook.t("Animations & blur reduced", "Giảm hiệu ứng & mờ") : OneLook.t("Normal desktop effects", "Hiệu ứng bình thường")
@@ -30,7 +30,7 @@ SidePage {
     GlassRow {
         objectName: "game:awake"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "coffee"
         title: OneLook.t("Keep awake", "Giữ màn sáng")
         detail: root.source.keepAwakeOn ? OneLook.t("Screen will not sleep", "Không tự tắt màn") : OneLook.t("Normal sleep timer", "Theo giờ ngủ thường")

@@ -32,6 +32,9 @@ assert.deepStrictEqual(P.pickDevice(wifiOnly), {
 // Only Waydroid connected -> null (never target Waydroid).
 assert.strictEqual(P.pickDevice("List of devices attached\n192.168.240.112:5555 device model:Waydroid\n"), null)
 
+// Waydroid at another address is still Waydroid.
+assert.strictEqual(P.pickDevice("List of devices attached\n192.168.250.7:5555 device product:lineage_waydroid_x86_64 model:WayDroid_x86_64_Device\n"), null)
+
 // Unauthorized / offline devices are reported as not ready, never mirrored.
 const unauth = "List of devices attached\nd958c8cd unauthorized usb:3-1 transport_id:2\n"
 assert.deepStrictEqual(P.pickDevice(unauth), {

@@ -12,7 +12,7 @@ SidePage {
     GlassRow {
         objectName: "l2d:power"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "auto_awesome"
         title: OneLook.t("Live2D wallpaper", "Hình nền Live2D")
         detail: L2dService.running ? L2dService.currentModel : L2dService.statusText
@@ -22,7 +22,7 @@ SidePage {
     GlassRow {
         objectName: "l2d:lock"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: L2dService.placementLocked ? "lock" : "lock_open"
         title: OneLook.t("Lock position", "Khoá vị trí")
         detail: L2dService.placementLocked ? OneLook.t("Cannot be dragged", "Không thể kéo") : OneLook.t("Drag to reposition", "Kéo để đổi chỗ")
@@ -32,7 +32,7 @@ SidePage {
     GlassRow {
         objectName: "l2d:tips"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "touch_app"
         title: OneLook.t("Touch points", "Điểm chạm")
         detail: L2dService.tips ? OneLook.t("Shown on screen", "Đang hiện vùng chạm") : OneLook.t("Hidden", "Đang ẩn")
@@ -42,7 +42,7 @@ SidePage {
     GlassRow {
         objectName: "l2d:gaze"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "visibility"
         title: OneLook.t("Follow cursor", "Nhìn theo chuột")
         on: L2dService.gaze

@@ -12,7 +12,7 @@ SidePage {
     GlassRow {
         objectName: "quiet:now"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: "notifications_off"
         title: OneLook.t("Do Not Disturb", "Không làm phiền")
         detail: QuietTimer.clock !== "" ? OneLook.t("Until ", "Đến ") + QuietTimer.clock : (QuietTimer.quiet ? OneLook.t("Notifications silenced", "Đang tắt thông báo") : OneLook.t("Notifications allowed", "Đang bật thông báo"))

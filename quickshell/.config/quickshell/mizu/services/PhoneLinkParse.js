@@ -25,7 +25,8 @@ function pickDevice(adbText) {
             continue
         var serial = parts[0]
         var state = parts[1]
-        if (!isAllowedSerial(serial))
+        // Waydroid also when it has another address.
+        if (!isAllowedSerial(serial) || /waydroid/i.test(line))
             continue
         if (state !== "device" && state !== "unauthorized" && state !== "offline")
             continue

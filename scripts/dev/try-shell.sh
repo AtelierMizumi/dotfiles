@@ -33,13 +33,19 @@ finish() {
   niri msg action spawn -- "$start" >/dev/null
 }
 
-qs -c mizu kill >/dev/null 2>&1 || true
+# Every Mizu that runs, by the name of its folder: one started with `qs -p <worktree>` does not answer to `qs -c mizu`.
+# Asked to quit like this it ends well, so its shell-start ends too and does not bring it back.
+running() { qs list --all --json 2>/dev/null | jq -r '.[]? | select(.config_path | endswith("/quickshell/mizu/shell.qml")) | .pid'; }
+for pid in $(running); do
+  qs kill --pid "$pid" >/dev/null 2>&1 || true
+done
 trap finish EXIT
 trap 'exit 0' INT TERM
-for _ in {1..50}; do                                     # two at once would share the bar and the key binds
-  qs -c mizu ipc show >/dev/null 2>&1 || break
+for _ in {1..50}; do                                     # two at once would draw every bar and widget twice
+  [[ -n "$(running)" ]] || break
   sleep 0.1
 done
+[[ -z "$(running)" ]] || { echo "try-shell: another Mizu does not quit: $(running | tr '\n' ' ')" >&2; exit 1; }
 sleep 0.5
 # Only for this one process the installed Mizu's folder shows this checkout's. Its path stays the same, so the key binds
 # (qs -c mizu ipc ...) reach it.

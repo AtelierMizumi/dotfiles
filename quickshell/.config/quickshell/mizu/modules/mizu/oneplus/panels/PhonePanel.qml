@@ -34,7 +34,7 @@ SidePage {
     GlassRow {
         objectName: "phone:mirror"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: PhoneLinkService.mirroring ? "cast_connected" : "cast"
         title: PhoneLinkService.mirroring ? OneLook.t("Stop mirroring", "Tắt chiếu màn hình") : OneLook.t("Mirror & control", "Chiếu & điều khiển")
         detail: OneLook.t("scrcpy 5.1 · h265 · VA-API", "scrcpy 5.1 · h265 · VA-API")
@@ -44,7 +44,7 @@ SidePage {
     GlassRow {
         objectName: "phone:screenOff"
         width: 316
-        kind: "toggle"
+        kind: "switch"
         icon: PhoneLinkService.screenOff ? "mobile_off" : "brightness_high"
         title: OneLook.t("Keep phone screen off", "Tắt màn hình điện thoại")
         detail: OneLook.t("Control while screen stays dark", "Vẫn điều khiển khi màn tối")
