@@ -1,8 +1,9 @@
 #version 440
 
-// Bottom-anchored blurred audio aura (Gemini Live-style):
-// - Soft fading top into dark glass, richer/deeper toward bottom edge (no hard crest line).
-// - Wide dynamic amplitude driven directly by real PipeWire bass / mid / treble bands.
+// True Gemini Live-style bottom light curtain (ported from AGSL RuntimeShader pattern).
+// - One continuous vertical curtain anchored at the bottom edge (no bubbles, no harsh crest line).
+// - White-pastel hot core at bottom -> rich cover color in mid -> exponential fade into dark glass.
+// - Very low-frequency horizon tilt; real PipeWire FFT bands push height and core glow upward.
 // Bake with: bash scripts/dev/build-shaders.sh
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -29,18 +30,6 @@ float roundedBoxSdf(vec2 p, vec2 halfSize, float r) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-vec3 screenBlend(vec3 dst, vec3 src, float alpha) {
-    vec3 s = clamp(src * alpha, 0.0, 1.0);
-    return 1.0 - (1.0 - dst) * (1.0 - s);
-}
-
-float lobeGlow(vec2 px, vec2 center, vec2 radii) {
-    vec2 d = (px - center) / max(radii, vec2(1.0));
-    float r2 = dot(d, d);
-    // Soft feathered falloff so tops melt into glass with zero harsh edge.
-    return exp(-r2 * 2.1);
-}
-
 void main() {
     vec2 uv = qt_TexCoord0;
     vec2 p = (uv - 0.5) * size;
@@ -51,46 +40,40 @@ void main() {
         return;
     }
 
-    vec2 px = uv * size;
-    float w = size.x;
-    float h = size.y;
-    float up = 1.0 - uv.y; // 0 at bottom edge, 1 at top edge
-    float t = time * (0.75 + mid * 0.9);
+    // Bottom-up coordinate: up = 0 at bottom edge, 1 at top edge.
+    float up = 1.0 - uv.y;
+    float t = time * 0.85;
 
-    // Subtle horizontal drift; vertical surge comes strongly from real FFT bands.
-    vec2 c0 = vec2(w * (0.16 + 0.06 * sin(t * 0.85)),       h * 1.06);
-    vec2 c1 = vec2(w * (0.42 + 0.07 * cos(t * 0.70 + 1.2)), h * 1.06);
-    vec2 c2 = vec2(w * (0.68 + 0.07 * sin(t * 0.80 + 2.5)), h * 1.06);
-    vec2 c3 = vec2(w * (0.88 + 0.05 * cos(t * 1.05 + 3.4)), h * 1.06);
+    // Gentle low-frequency horizon tilt drifting slowly left <-> right (like Gemini Live on iOS/Android).
+    float tilt = (0.07 + mid * 0.12) * sin(uv.x * 2.8 + t)
+               + (0.03 + treble * 0.08) * cos(uv.x * 4.4 - t * 1.25);
 
-    // Low calm idle floor, large real-time beat surge.
-    vec2 r0 = vec2(w * (0.28 + bass   * 0.14), h * (0.18 + bass   * 0.78));
-    vec2 r1 = vec2(w * (0.26 + mid    * 0.14), h * (0.15 + mid    * 0.82));
-    vec2 r2 = vec2(w * (0.24 + treble * 0.12), h * (0.13 + treble * 0.78));
-    vec2 r3 = vec2(w * (0.22 + bass   * 0.12), h * (0.14 + bass   * 0.70));
+    // Real audio energy pushes the entire luminous curtain upward from the bottom edge.
+    float level = clamp(bass * 0.62 + mid * 0.30 + treble * 0.18, 0.0, 1.2);
+    float reach = 0.42 + level * 0.58; // calm bottom glow when quiet, surges cleanly toward top on beats.
+    float raw = clamp((reach + tilt - up) / max(reach, 0.01), 0.0, 1.0);
 
-    // Intensity also breathes sharply with each band so beats visibly light up.
-    float g0 = lobeGlow(px, c0, r0) * (0.28 + bass   * 0.68);
-    float g1 = lobeGlow(px, c1, r1) * (0.24 + mid    * 0.68);
-    float g2 = lobeGlow(px, c2, r2) * (0.22 + treble * 0.68);
-    float g3 = lobeGlow(px, c3, r3) * (0.24 + bass   * 0.62);
+    // Smooth exponential falloff: bright/dense at bottom, silky fade to zero at top (NO hard line).
+    float curtain = pow(raw, 2.05);
 
-    vec3 col = vec3(0.0);
-    col = screenBlend(col, color0.rgb, g0);
-    col = screenBlend(col, color1.rgb, g1);
-    col = screenBlend(col, color2.rgb, g2);
-    col = screenBlend(col, color3.rgb, g3);
+    // Subtle horizontal color sweep across the cover's lifted hues (analogous, never muddy).
+    float drift = 0.14 * sin(t * 0.65);
+    vec3 baseCol = mix(color0.rgb, color1.rgb, smoothstep(0.05, 0.72, uv.x + drift));
+    baseCol = mix(baseCol, color2.rgb, smoothstep(0.45, 1.00, uv.x - drift * 0.5) * 0.65);
 
-    // Very soft bottom-anchored feather: deep/rich at the bottom, fades smoothly to 0 upward (NO harsh crest line).
-    float verticalDepth = pow(clamp(1.0 - up * 0.92, 0.0, 1.0), 1.35);
-    float floorBoost = exp(-up * 4.5) * (0.16 + bass * 0.36);
+    // Signature Gemini Live vertical ramp: deep cover color -> vivid mid -> white-pastel bottom core.
+    float coreMask = pow(clamp(1.0 - up / max(0.28 + bass * 0.34, 0.01), 0.0, 1.0), 2.2);
+    vec3 coreCol = mix(baseCol, vec3(1.0), 0.76);
+    vec3 col = mix(baseCol * 1.08, coreCol, coreMask * (0.68 + bass * 0.32));
 
-    vec3 floorCol = mix(color0.rgb, color2.rgb, uv.x);
-    col = screenBlend(col, floorCol, floorBoost * 0.55);
-    col *= verticalDepth;
+    // Gentle bottom-edge bloom + soft top feather to preserve crisp white player text.
+    float alpha = clamp(curtain * (0.62 + level * 0.32) + coreMask * (0.18 + bass * 0.24), 0.0, 0.90);
 
-    float alpha = clamp((1.0 - (1.0 - g0) * (1.0 - g1) * (1.0 - g2) * (1.0 - g3)) * verticalDepth + floorBoost * 0.35, 0.0, 0.80);
+    // Half-level film dither against banding in wide dark gradients (matches glass.frag).
+    float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    col = clamp(col + noise / 255.0, 0.0, 1.0);
 
     float gate = mask * energy * qt_Opacity;
-    fragColor = vec4(col * gate, alpha * gate);
+    // Output premultiplied RGBA once (do NOT double-multiply alpha).
+    fragColor = vec4(col * alpha * gate, alpha * gate);
 }
