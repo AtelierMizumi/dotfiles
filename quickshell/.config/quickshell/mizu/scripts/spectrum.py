@@ -4,6 +4,7 @@
 Captures ONLY the default output sink's monitor via PipeWire (`stream.capture.sink=true`),
 never the microphone. Prints nothing while audio is silent so the shell can sleep.
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -20,22 +21,36 @@ RATE, HOP, WIN, BANDS = 48000, 800, 4096, 32
 edges = np.geomspace(45, 14000, BANDS + 1) / RATE * WIN
 window = np.hanning(WIN)
 
+# For the nested test shell: made-up music, so that nothing touches the sound system.
+DEMO = """
+import math, struct, sys, time
+n = 0
+while True:
+    beat = 0.5 + 0.5 * math.sin(n * 0.13)
+    sys.stdout.buffer.write(b"".join(struct.pack("<h", int(6000 * beat * (math.sin((n * 800 + i) * 0.011) + math.sin((n * 800 + i) * 0.13)))) for i in range(800)))
+    sys.stdout.buffer.flush()
+    n += 1
+    time.sleep(1 / 60)
+"""
+
+command = [sys.executable, "-c", DEMO] if os.environ.get("MIZU_SPECTRUM_DEMO") else [
+    "pw-record",
+    "-P",
+    "{ stream.capture.sink=true }",
+    "--rate",
+    str(RATE),
+    "--channels",
+    "1",
+    "--format",
+    "s16",
+    "--latency",
+    "16ms",
+    "--raw",
+    "-",
+]
+
 rec = subprocess.Popen(
-    [
-        "pw-record",
-        "-P",
-        "{ stream.capture.sink=true }",
-        "--rate",
-        str(RATE),
-        "--channels",
-        "1",
-        "--format",
-        "s16",
-        "--latency",
-        "16ms",
-        "--raw",
-        "-",
-    ],
+    command,
     stdout=subprocess.PIPE,
     stderr=subprocess.DEVNULL,
 )

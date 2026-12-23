@@ -5,6 +5,7 @@
 #   nested-shell.sh shot <name>         screenshot the nested screen to <state>/shots/<name>.png and print the path
 #   nested-shell.sh ipc <qs ipc args>   e.g. `ipc call quickpanel toggle` (`show` is taken by qs itself)
 #   nested-shell.sh run <command...>    start a program inside the nested session
+#   nested-shell.sh player              a silent music player on the nested shell's own bus (fake-player.py)
 #   nested-shell.sh log [lines]         tail the shell's log (default 40)
 #   nested-shell.sh status | stop
 #
@@ -28,7 +29,7 @@ STATE=${MIZU_DEV_STATE:-$CACHE/mizu-dev}
 STAGE=${RICE_STAGE:-$CACHE/rice-staging}
 
 usage() {
-  echo "usage: nested-shell.sh start <shell dir> | shot <name> | ipc <args...> | run <cmd...> | log [lines] | status | stop" >&2
+  echo "usage: nested-shell.sh start <shell dir> | shot <name> | ipc <args...> | run <cmd...> | player | log [lines] | status | stop" >&2
   exit 64
 }
 
@@ -211,6 +212,19 @@ case "${1:-}" in
     [[ $# -ge 1 ]] || usage
     socket=$(require_session) || exit 2
     NIRI_SOCKET="$socket" niri msg action spawn -- "$@"
+    ;;
+  player)
+    [[ $# -eq 1 ]] || usage
+    require_session >/dev/null || exit 2
+    shell_dir=$(cat "$STATE/shell_dir")
+    shell_pid=$(pgrep -n -f "^$(qs_binary) -p $shell_dir\$") || die "the shell is not running (see: nested-shell.sh log)"
+    # The shell has a bus of its own: the player must be on that one, and must never be on the real session's.
+    bus=$(tr '\0' '\n' <"/proc/$shell_pid/environ" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p')
+    [[ -n "$bus" && "$bus" != "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die "the nested shell has no bus of its own"
+    mkdir -p "$STATE/music"
+    DBUS_SESSION_BUS_ADDRESS="$bus" setsid python3 -B "$HERE/fake-player.py" "$STATE/music" >"$STATE/player.log" 2>&1 &
+    sleep 1
+    grep -q playing "$STATE/player.log" || die "the player did not start: $(tail -2 "$STATE/player.log")"
     ;;
   log)
     require_session >/dev/null || exit 2

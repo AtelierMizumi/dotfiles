@@ -66,7 +66,7 @@ t_start_with_a_missing_shell_dir_exits_2_and_starts_nothing() {
 t_commands_that_need_a_session_exit_2_when_none_runs() {
   local command
   setup
-  for command in "shot x" "ipc show" "run true" "log"; do
+  for command in "shot x" "ipc show" "run true" "player" "log"; do
     # shellcheck disable=SC2086
     harness $command
     [[ $CODE -eq 2 ]] || fail "'$command' exited $CODE without a session, expected 2"
