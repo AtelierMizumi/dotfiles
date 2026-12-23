@@ -12,7 +12,8 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SHELL_DIR=$(cd "$HERE/../../quickshell/.config/quickshell/mizu" && pwd)
 : "${MIZU_DEV_STATE:?set MIZU_DEV_STATE to a directory of your own}"
-nested() { bash "$HERE/nested-shell.sh" "$@"; }
+# The size of the test screen is asked of the real niri, not of its stand-in.
+nested() { MIZU_DEV_NIRI=/usr/bin/niri bash "$HERE/nested-shell.sh" "$@"; }
 
 case "${1:-}" in
   start)

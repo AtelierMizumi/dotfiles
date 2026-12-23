@@ -25,9 +25,16 @@ class SidePanelTest(unittest.TestCase):
         self.assertEqual(len(ids), 14)
         table = code(ONE / "SidePanel.qml")
         for name in ids:
-            found = re.search(rf'\b{name}: "(\w+)"', table)
+            self.assertRegex(table, rf"\b{name}: {name}Page\b")
+            found = re.search(rf"Component \{{ id: {name}Page; (\w+) \{{ phone: root\.phone; side: root; how:", table)
             self.assertIsNotNone(found, name)
             self.assertTrue((PANELS / f"{found.group(1)}.qml").is_file(), name)
+
+    def test_nothing_is_loaded_by_a_path(self):
+        # Quickshell knows a folder's files only when something imports it: every panel opened empty (2026-12-23).
+        for path in sorted((SHELL / "modules").rglob("*.qml")):
+            self.assertNotRegex(code(path), r"setSource\(\s*\"|Loader \{[^}]*source: \"[^\"]*\.qml", str(path.relative_to(SHELL)))
+        self.assertIn('import "panels"', code(ONE / "SidePanel.qml"))
 
     def test_it_grows_out_of_the_tile(self):
         src = code(ONE / "SidePanel.qml")

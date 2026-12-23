@@ -22,12 +22,12 @@ Item {
     GlassPane {
         anchors.fill: parent
         visible: !root.bare
-        radius: width / 2
+        radius: Math.min(width, height) / 2
         continuous: false
         tint: root.on ? Glass.active : (press.containsMouse ? Glass.fillHover : Glass.fill)
         Behavior on tint { ColorAnimation { duration: Glass.pressMs } }
     }
-    Rectangle { anchors.fill: parent; visible: root.bare && press.containsMouse; radius: width / 2; color: Glass.fillHover }
+    Rectangle { anchors.fill: parent; visible: root.bare && press.containsMouse; radius: Math.min(width, height) / 2; color: Glass.fillHover }
     GlassIcon { anchors.centerIn: parent; name: root.icon; size: root.size; color: root.on ? Glass.blue : Glass.ink }
     FocusMark { shown: press.activeFocus; radius: width / 2 }
 

@@ -37,7 +37,7 @@ SidePage {
             title: dev.name || key
             detail: root.source.bluetoothConnectingAddress === key
                 ? OneLook.t("Connecting…", "Đang kết nối…")
-                : (dev.battery !== undefined && dev.battery !== null && dev.battery !== "" ? dev.battery + "%" : (dev.connected ? OneLook.t("Connected", "Đã nối") : key))
+                : (Number(dev.battery) >= 0 && dev.battery !== null && dev.battery !== "" ? dev.battery + "%" : (dev.connected ? OneLook.t("Connected", "Đã nối") : key))
             on: !!dev.connected
             onHeld: root.side.copy(key)
             onTapped: dev.connected ? root.source.disconnectBluetoothDevice(key) : root.source.connectBluetoothDevice(key)

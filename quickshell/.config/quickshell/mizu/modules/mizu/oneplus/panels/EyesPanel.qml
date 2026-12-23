@@ -42,7 +42,8 @@ SidePage {
                 required property int modelData
                 width: 100
                 kind: "choice"
-                title: modelData + "K"
+                implicitHeight: 40
+                title: modelData + " K"
                 on: Math.abs(root.source.nightLightTemperature - modelData) < 150
                 onTapped: root.source.setNightLightTemperature(modelData)
             }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.modules.common.glass
+import "panels"
 import "../../common/glass/GrowMath.js" as GrowMath
 
 // Everything that floats beside the phone: a panel that grows out of the tile that was held, to the left of the phone and
@@ -13,8 +14,8 @@ Item {
     required property var phone
     required property real rightEdge       // the panel's right edge
     required property var area             // { x, y, width, height } it stays in
-    readonly property var names: ({ vpn: "VpnPanel", eq: "SoundPanel", mic: "MicPanel", screens: "ScreensPanel", game: "GamePanel", typing: "TypingPanel", quiet: "QuietPanel",
-        eyes: "EyesPanel", capture: "CapturePanel", l2d: "Live2dPanel", waydroid: "WaydroidPanel", phone: "PhonePanel", wifi: "WifiPanel", bluetooth: "BluetoothPanel" })
+    // Named here and not loaded by a path: Quickshell only knows the files that something imports, and a path fails silently.
+    readonly property var pages: ({ vpn: vpnPage, eq: eqPage, mic: micPage, screens: screensPage, game: gamePage, typing: typingPage, quiet: quietPage, eyes: eyesPage, capture: capturePage, l2d: l2dPage, waydroid: waydroidPage, phone: phonePage, wifi: wifiPage, bluetooth: bluetoothPage })
 
     readonly property alias pane: grow.pane
     readonly property alias shown: grow.shown
@@ -22,7 +23,7 @@ Item {
     property var next: ({ id: "", how: ({}) })
 
     function show(id, tile, how) {
-        if (!(id in names) || !tile)
+        if (!(id in pages) || !tile)
             return
         if (id === openId) {
             hide()
@@ -102,7 +103,23 @@ Item {
             }
             OneKey { objectName: "key:close"; width: 36; height: 36; size: 20; icon: "close"; name: OneLook.t("Close", "Đóng"); onTapped: root.hide() }
         }
-        Loader { id: body; x: 20; y: 66; width: 316 }
-        Component.onCompleted: body.setSource("panels/" + root.names[root.next.id] + ".qml", { phone: root.phone, side: root, how: root.next.how })
+        Loader { id: body; x: 20; y: 66; width: 316; sourceComponent: sheet.its }
+        property Component its: null
+        Component.onCompleted: its = root.pages[root.next.id]        // this one's own: the next panel does not change it
     }
+
+    Component { id: vpnPage; VpnPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: eqPage; SoundPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: micPage; MicPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: screensPage; ScreensPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: gamePage; GamePanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: typingPage; TypingPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: quietPage; QuietPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: eyesPage; EyesPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: capturePage; CapturePanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: l2dPage; Live2dPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: waydroidPage; WaydroidPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: phonePage; PhonePanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: wifiPage; WifiPanel { phone: root.phone; side: root; how: root.next.how } }
+    Component { id: bluetoothPage; BluetoothPanel { phone: root.phone; side: root; how: root.next.how } }
 }

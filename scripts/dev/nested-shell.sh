@@ -60,7 +60,7 @@ require_session() {
 
 # The nested screen's size as WxH; empty while niri is not answering.
 nested_size() {
-  NIRI_SOCKET=$(nested_socket) niri msg --json outputs 2>/dev/null |
+  NIRI_SOCKET=$(nested_socket) "${MIZU_DEV_NIRI:-niri}" msg --json outputs 2>/dev/null |
     jq -r 'first(.[]) | .logical | "\(.width)x\(.height)"' 2>/dev/null
 }
 

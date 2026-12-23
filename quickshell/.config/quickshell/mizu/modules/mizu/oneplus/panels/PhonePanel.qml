@@ -37,7 +37,8 @@ SidePage {
         kind: "switch"
         icon: PhoneLinkService.mirroring ? "cast_connected" : "cast"
         title: PhoneLinkService.mirroring ? OneLook.t("Stop mirroring", "Tắt chiếu màn hình") : OneLook.t("Mirror & control", "Chiếu & điều khiển")
-        detail: OneLook.t("scrcpy 5.1 · h265 · VA-API", "scrcpy 5.1 · h265 · VA-API")
+        detail: OneLook.t("In a window of its own", "Trong một cửa sổ riêng")
+        enabled: PhoneLinkService.connected || PhoneLinkService.mirroring
         on: PhoneLinkService.mirroring
         onTapped: PhoneLinkService.toggleMirror()
     }
@@ -56,6 +57,8 @@ SidePage {
     Row {
         width: 316
         spacing: 8
+        enabled: PhoneLinkService.connected
+        opacity: enabled ? 1 : 0.4
         OneKey { width: 73; height: 42; icon: "arrow_back"; name: OneLook.t("Back", "Quay lại"); onTapped: PhoneLinkService.sendKey("back") }
         OneKey { width: 73; height: 42; icon: "home"; name: "Home"; onTapped: PhoneLinkService.sendKey("home") }
         OneKey { width: 73; height: 42; icon: "layers"; name: OneLook.t("Recents", "Đa nhiệm"); onTapped: PhoneLinkService.sendKey("recents") }
@@ -66,6 +69,7 @@ SidePage {
     GlassRow {
         objectName: "phone:app:settings"
         width: 316
+        enabled: PhoneLinkService.connected
         kind: "action"
         icon: "settings"
         title: OneLook.t("Settings", "Cài đặt")
