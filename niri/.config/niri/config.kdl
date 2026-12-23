@@ -821,16 +821,9 @@ debug {
     honor-xdg-activation-with-invalid-serial
 }
 
-// Glass: the shell asks for blur itself, in the shape of each pane (ext-background-effect). `xray` blurs the wallpaper
-// alone, which niri keeps, instead of everything below: about 40 % less work whenever something on the glass changes
-// (scripts/dev/blur-cost.sh). scripts/dev/nested-niri.kdl holds the same block.
-layer-rule {
-    match namespace="^mizu-"
-    exclude namespace="^mizu-wallpaper$"
-    background-effect {
-        xray true
-    }
-}
+// Glass: no layer rule for the mizu-* surfaces. The shell asks for blur itself, in the shape of each pane, and niri then
+// blurs the wallpaper alone, the cheap kind. A `background-effect` rule would cover the whole of a surface that asks for
+// nothing at the moment: with one, the bar and every window vanished behind the phone's screen-wide window.
 
 // Focus-ring colors from the wallpaper palette, rendered by Noctalia's niri-colors user template. Includes are
 // positional, so this stays after the layout block; optional because the file only exists after the first render.

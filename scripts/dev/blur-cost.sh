@@ -20,7 +20,7 @@ measure() {  # <name> <on|off|true|false>
   local f g dir="$work/${1// /-}" pid a b what
   mkdir -p "$dir/root" "$dir/dev"
   cp "$HERE/nested-shell.sh" "$dir/dev/"
-  sed '/^\/\/ Glass:/,/^}$/d' "$HERE/nested-niri.kdl" >"$dir/dev/nested-niri.kdl"      # without the shell's own rule
+  cp "$HERE/nested-niri.kdl" "$dir/dev/"
   [[ "$2" == true || "$2" == false ]] &&
     printf 'layer-rule {\n    match namespace="^mizu-"\n    exclude namespace="^mizu-wallpaper$"\n    background-effect { xray %s; }\n}\n' "$2" >>"$dir/dev/nested-niri.kdl"
   for part in modules services scripts assets palette data; do [[ -e "$SHELL_DIR/$part" ]] && ln -s "$SHELL_DIR/$part" "$dir/root/$part"; done
