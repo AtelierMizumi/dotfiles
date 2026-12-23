@@ -150,6 +150,33 @@ class TestGcalSync(unittest.TestCase):
         self.assertEqual(len(events[0]["title"]), 80)
         self.assertEqual(len(events[0]["note"]), 240)
 
+    def test_strips_raw_urls_from_note(self):
+        ics = "\r\n".join([
+            "BEGIN:VCALENDAR",
+            "BEGIN:VEVENT",
+            "UID:url-1@google.com",
+            "DTSTART;TZID=Asia/Ho_Chi_Minh:20261224T140000",
+            "SUMMARY:Review",
+            "LOCATION:Room A",
+            "DESCRIPTION:ontap-plan. https://example.com/plan?a=1&b=2",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            "UID:url-only@google.com",
+            "DTSTART;TZID=Asia/Ho_Chi_Minh:20261224T160000",
+            "SUMMARY:Online Meet",
+            "DESCRIPTION:https://meet.google.com/abc-defg-hij",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ])
+        events = self.mod.parse_ics(
+            ics,
+            window_start=self.win_start,
+            window_end=self.win_end,
+            local_tz=self.tz,
+        )
+        self.assertEqual(events[0]["note"], "Room A · ontap-plan.")
+        self.assertEqual(events[1]["note"], "")
+
     def test_sync_rejects_non_https_and_preserves_cache_on_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Path(tmp) / "gcal.json"

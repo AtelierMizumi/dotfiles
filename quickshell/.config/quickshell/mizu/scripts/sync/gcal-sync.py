@@ -85,6 +85,12 @@ def _unescape_ics(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def _strip_urls(value: str) -> str:
+    cleaned = re.sub(r"https?://\S+", "", value)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ·,-")
+    return cleaned
+
+
 def _parse_prop(line: str) -> tuple[str, dict[str, str], str] | None:
     if ":" not in line:
         return None
@@ -292,8 +298,8 @@ def parse_ics(
                 continue
             start_date, time_str, _ = dtstart
             uid = ev.get("uid") or f"idx-{len(events)}"
-            loc = ev.get("location", "")
-            desc = ev.get("description", "")
+            loc = _strip_urls(ev.get("location", ""))
+            desc = _strip_urls(ev.get("description", ""))
             note_parts = [p for p in (loc, desc) if p]
             note = " · ".join(note_parts)[:MAX_NOTE]
             title_clean = title[:MAX_TITLE]

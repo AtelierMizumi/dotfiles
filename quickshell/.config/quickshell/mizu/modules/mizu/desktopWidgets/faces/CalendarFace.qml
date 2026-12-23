@@ -11,6 +11,7 @@ import "EventWords.js" as W
 // form to add or change one in the same place.
 Item {
     id: root
+    clip: true
     required property date today
     property bool small: true
     readonly property bool vi: SettingsService.get("system.language") !== "en"
