@@ -80,4 +80,30 @@ assert.strictEqual(P.keyCode("recents"), 187)
 assert.strictEqual(P.keyCode("power"), 26)
 assert.strictEqual(P.keyCode("unknown"), 0)
 
+// Wireless debugging validation and argv builders.
+assert.strictEqual(P.parseHostPort(" 192.168.1.10:37123 "), "192.168.1.10:37123")
+assert.strictEqual(P.parseHostPort("192.168.240.112:5555"), "")   // Waydroid blocked
+assert.strictEqual(P.parseHostPort("192.168.1.10"), "")           // missing port
+assert.strictEqual(P.parseHostPort("192.168.1.10:99999"), "")     // invalid port
+assert.strictEqual(P.parseHostPort("192.168.1.10:0"), "")
+assert.strictEqual(P.parseHostPort("bad host:5555"), "")
+assert.strictEqual(P.parseHostPort("192.168.1.10:5555;id"), "")
+
+assert.strictEqual(P.parsePairCode("123456"), "123456")
+assert.strictEqual(P.parsePairCode("123 456"), "123456")
+assert.strictEqual(P.parsePairCode("123-456"), "123456")
+assert.strictEqual(P.parsePairCode("12345"), "")
+assert.strictEqual(P.parsePairCode("abcdef"), "")
+
+assert.deepStrictEqual(P.pairArgs("192.168.1.10:37123", "123 456"), ["pair", "192.168.1.10:37123", "123456"])
+assert.deepStrictEqual(P.pairArgs("192.168.240.112:5555", "123456"), [])
+assert.deepStrictEqual(P.pairArgs("192.168.1.10:37123", "12"), [])
+
+assert.deepStrictEqual(P.connectArgs("192.168.1.10:41234"), ["connect", "192.168.1.10:41234"])
+assert.deepStrictEqual(P.connectArgs("192.168.240.112:5555"), [])
+
+assert.deepStrictEqual(P.disconnectArgs("192.168.1.10:41234"), ["disconnect", "192.168.1.10:41234"])
+assert.deepStrictEqual(P.disconnectArgs("d958c8cd"), [])                // USB cannot disconnect
+assert.deepStrictEqual(P.disconnectArgs("192.168.240.112:5555"), [])    // Waydroid blocked
+
 console.log("phone link parse passed")

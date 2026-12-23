@@ -10,44 +10,44 @@ Item {
     required property var bar
     readonly property var marks: ({ spaces: spaces, name: name, tray: tray })
 
-    // ===== workspaces: still dots, and one pill that slides over them =====
+    // ===== workspaces: dots spaced evenly around an expanding active pill =====
     readonly property int count: Math.max(1, Math.min(10, Math.round(Number(SettingsService.get("bar.workspaceCount")) || 5)))
     readonly property int active: BarProbe.fake.workspace ?? Compositor.activeOn(root.bar.screenName)
+    readonly property int shownActive: Math.max(1, Math.min(root.count, root.active))
     readonly property var occupied: Compositor.occupiedOn(root.bar.screenName)
-    Item {
+    Row {
         id: spaces
         visible: root.bar.shows("workspaces")
         x: 14
-        width: visible ? root.count * 16 : 0
+        spacing: 8
         height: parent.height
 
         Repeater {
             model: root.count
             Item {
+                id: slot
                 required property int index
-                x: index * 16
-                width: 16
+                readonly property bool current: index + 1 === root.shownActive
+                width: current ? 20 : 8
                 height: parent.height
+                Behavior on width { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2; easing.type: Easing.OutCubic } }
+
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 8; height: 8; radius: 4
-                    color: Glass.ink
-                    opacity: root.occupied.includes(index + 1) ? 0.62 : 0.30
+                    width: parent.width
+                    height: 8
+                    radius: 4
+                    color: slot.current ? Glass.active : Glass.ink
+                    opacity: slot.current ? 1 : (root.occupied.includes(slot.index + 1) ? 0.62 : 0.30)
+                    Behavior on color { enabled: !Glass.reduced; ColorAnimation { duration: Glass.openMs / 2 } }
+                    Behavior on opacity { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2 } }
                 }
                 MouseArea {
-                    anchors.fill: parent
+                    anchors { fill: parent; leftMargin: -4; rightMargin: -4 }
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Compositor.focusWorkspace(root.bar.screenName, index + 1)
+                    onClicked: Compositor.focusWorkspace(root.bar.screenName, slot.index + 1)
                 }
             }
-        }
-        // Beyond the last dot the pill waits on it: there is no place for more.
-        Rectangle {
-            x: (Math.max(1, Math.min(root.count, root.active)) - 1) * 16 - 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: 20; height: 8; radius: 4
-            color: Glass.active
-            Behavior on x { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2; easing.type: Easing.OutBack; easing.overshoot: Glass.overshoot } }
         }
     }
 
@@ -56,7 +56,7 @@ Item {
         id: name
         visible: root.bar.shows("activeWindow")
         name: Glass.t("Open windows", "Các cửa sổ đang mở")
-        x: spaces.x + spaces.width + 4
+        x: spaces.x + spaces.width + 10
         width: root.width - x - tray.width - 8
         lit: root.bar.openSide === "left"
         onTapped: root.bar.toggle("left")

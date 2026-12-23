@@ -20,6 +20,7 @@ Item {
     readonly property alias pane: grow.pane
     readonly property alias shown: grow.shown
     property string openId: ""             // the tile whose panel is open; it waits, dimmed
+    property int openSeq: 0
     property var next: ({ id: "", how: ({}) })
 
     function show(id, tile, how) {
@@ -37,10 +38,13 @@ Item {
         seat.height = b.y - a.y
         next = { id: id, how: how ?? {} }
         openId = id
+        openSeq += 1
         turn = !turn
         grow.openFrom(seat, turn ? one : other, place)
     }
     function place(height) { return GrowMath.beside(seat, 356, height, root.area, root.rightEdge) }
+    function refit() { if (openId !== "") grow.refit(place) }
+    Timer { id: refitLater; interval: 0; onTriggered: root.refit() }
     function hide() {
         if (openId === "")
             return
@@ -62,8 +66,10 @@ Item {
     component Sheet: Item {
         id: sheet
         readonly property var page: body.item
+        property int seq: 0
         implicitWidth: 356
         implicitHeight: 66 + (page ? page.implicitHeight : 0) + 20
+        onImplicitHeightChanged: if (root.openId !== "" && seq === root.openSeq) refitLater.restart()
 
         // The new content must not show for a moment before GrowPanel fades it in.
         opacity: 0
@@ -105,7 +111,10 @@ Item {
         }
         Loader { id: body; x: 20; y: 66; width: 316; sourceComponent: sheet.its }
         property Component its: null
-        Component.onCompleted: its = root.pages[root.next.id]        // this one's own: the next panel does not change it
+        Component.onCompleted: {
+            seq = root.openSeq
+            its = root.pages[root.next.id]        // this one's own: the next panel does not change it
+        }
     }
 
     Component { id: vpnPage; VpnPanel { phone: root.phone; side: root; how: root.next.how } }

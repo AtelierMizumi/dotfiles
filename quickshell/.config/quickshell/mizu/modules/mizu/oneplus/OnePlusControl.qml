@@ -15,10 +15,11 @@ Item {
     property string day: ""
     readonly property var source: phone.source
 
-    // This monitor's own brightness when it can be set, else the first one that can.
+    // Brightness slider scope: "all" adjusts every monitor proportionally; default targets the internal eDP panel.
+    readonly property bool brightAll: SettingsService.get("brightness.scope") === "all"
     readonly property var monitor: {
         const all = root.source.brightnessMonitors
-        return all.find(m => m.name === root.phone.screenName) ?? all[0] ?? null
+        return all.find(m => m.name.startsWith("eDP-")) ?? all.find(m => !m.ddc) ?? all.find(m => m.name === root.phone.screenName) ?? all[0] ?? null
     }
 
     readonly property var side: phone.win ? phone.win.side : null
@@ -125,11 +126,16 @@ Item {
         y: 122
         vertical: true
         expandable: true
-        icon: "brightness_6"
+        icon: root.brightAll ? "brightness_7" : "brightness_6"
         tone: Glass.amber
         enabled: root.monitor !== null
-        value: root.monitor ? root.monitor.percent : 0
-        onMoved: percent => root.source.setMonitorBrightness(root.monitor.name, percent)
+        value: root.brightAll ? root.source.brightness : (root.monitor ? root.monitor.percent : 0)
+        onMoved: percent => {
+            if (root.brightAll)
+                root.source.setGlobalBrightness(percent)
+            else
+                root.source.setMonitorBrightness(root.monitor.name, percent)
+        }
         onHeld: root.details("screens", light)
     }
     GlassSlider {

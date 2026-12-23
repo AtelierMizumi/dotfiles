@@ -8,6 +8,7 @@ Column {
 
     required property var source
     required property string kind
+    property real rows: 2
     readonly property bool plays: kind === "sink-input"
     readonly property var streams: plays ? source.speakerStreams : source.microphoneStreams
 
@@ -16,7 +17,7 @@ Column {
 
     SideLabel { text: root.plays ? OneLook.t("Apps", "Từng ứng dụng") : OneLook.t("Apps that listen", "Ứng dụng đang nghe micro") }
     SideList {
-        rows: 2
+        rows: root.rows
         pitch: 66
         keys: root.streams.map(s => s.id).join("\n")
         empty: root.plays ? OneLook.t("No app is playing", "Chưa ứng dụng nào phát tiếng") : OneLook.t("No app is listening", "Không ứng dụng nào nghe micro")

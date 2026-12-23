@@ -39,8 +39,8 @@ PanelWindow {
     color: "transparent"
     anchors { left: true; right: true; top: !win.bottom; bottom: win.bottom }
     exclusionMode: ExclusionMode.Normal
-    // 10 px above the islands and 34 of island, less two: niri's own gap follows.
-    exclusiveZone: win.autoHide ? 0 : Math.round(42 * win.uiScale)
+    // 10 px above the islands and 34 of island: niri's own gap follows evenly.
+    exclusiveZone: win.autoHide ? 0 : Math.round(44 * win.uiScale)
 
     // ===== which island is open =====
     property string openSide: ""

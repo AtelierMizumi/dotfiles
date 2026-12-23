@@ -3,6 +3,8 @@
 
 var WAYDROID_SERIAL = "192.168.240.112:5555"
 var PACKAGE_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/
+var HOST_PORT_RE = /^([A-Za-z0-9.-]+):(\d{1,5})$/
+var PAIR_CODE_RE = /^\d{6}$/
 var KEYCODES = { home: 3, back: 4, recents: 187, power: 26 }
 
 function isAllowedSerial(serial) {
@@ -100,5 +102,65 @@ function keyCode(name) {
     return KEYCODES[name] || 0
 }
 
+function parseHostPort(raw) {
+    var s = String(raw || "").trim()
+    var m = HOST_PORT_RE.exec(s)
+    if (!m)
+        return ""
+    var port = parseInt(m[2], 10)
+    if (isNaN(port) || port < 1 || port > 65535)
+        return ""
+    var normalized = m[1] + ":" + String(port)
+    return isAllowedSerial(normalized) ? normalized : ""
+}
+
+function parsePairCode(raw) {
+    var s = String(raw || "").replace(/[\s-]+/g, "")
+    return PAIR_CODE_RE.test(s) ? s : ""
+}
+
+function pairArgs(address, code) {
+    var addr = parseHostPort(address)
+    var pin = parsePairCode(code)
+    if (!addr || !pin)
+        return []
+    return ["pair", addr, pin]
+}
+
+function connectArgs(address) {
+    var addr = parseHostPort(address)
+    if (!addr)
+        return []
+    return ["connect", addr]
+}
+
+function disconnectArgs(serial) {
+    if (!isAllowedSerial(serial) || serial.indexOf(":") === -1)
+        return []
+    return ["disconnect", serial]
+}
+
+function v4l2Args(serial, opts) {
+    if (!isAllowedSerial(serial))
+        return []
+    var o = opts || {}
+    var dev = String(o.device || "/dev/video10")
+    if (!/^\/dev\/video\d+$/.test(dev))
+        return []
+    var args = [
+        "--serial", serial,
+        "--no-window",
+        "--no-audio",
+        "--v4l2-sink=" + dev,
+        "--video-codec=" + (o.codec || "h265"),
+        "--video-bit-rate=" + (o.bitrate || "12M"),
+        "--max-fps=" + String(o.fps || 60),
+        "--max-size=" + String(o.maxSize || 1280)
+    ]
+    if (o.screenOff !== false)
+        args.push("-S")
+    return args
+}
+
 if (typeof module !== "undefined")
-    module.exports = { isAllowedSerial, pickDevice, mirrorArgs, appArgs, keyCode }
+    module.exports = { isAllowedSerial, pickDevice, mirrorArgs, v4l2Args, appArgs, keyCode, parseHostPort, parsePairCode, pairArgs, connectArgs, disconnectArgs }

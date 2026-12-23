@@ -33,18 +33,34 @@ SidePage {
             onTapped: DisplayModeService.use(modelData.id)
         }
     }
-    SideGap { visible: root.source.brightnessMonitors.length > 0 }
-    SideLabel { visible: root.source.brightnessMonitors.length > 0; text: OneLook.t("Brightness", "Độ sáng") }
+    readonly property string monitorKeys: root.source.brightnessMonitors.map(m => m.name).join("\n")
+
+    SideGap { visible: root.monitorKeys !== "" }
+    SideLabel { visible: root.monitorKeys !== ""; text: OneLook.t("Brightness", "Độ sáng") }
+    GlassRow {
+        visible: root.source.brightnessMonitors.length > 1
+        objectName: "display:brightnessScope"
+        width: 316
+        kind: "switch"
+        icon: "sync"
+        title: OneLook.t("Sync all screens", "Chỉnh tất cả màn hình")
+        detail: on ? OneLook.t("Quick slider adjusts all screens", "Thanh nhanh chỉnh cả 2 màn")
+                   : OneLook.t("Quick slider adjusts laptop (eDP) only", "Thanh nhanh chỉ chỉnh màn laptop")
+        on: SettingsService.get("brightness.scope") === "all"
+        onTapped: SettingsService.set("brightness.scope", on ? "internal" : "all")
+    }
     Repeater {
-        model: root.source.brightnessMonitors
+        model: root.monitorKeys === "" ? [] : root.monitorKeys.split("\n")
         GlassSlider {
-            required property var modelData
+            id: brightSlider
+            required property string modelData
+            readonly property var monitor: root.source.brightnessMonitors.find(m => m.name === modelData) ?? null
             width: 316
             icon: "light_mode"
             tone: Glass.amber
-            value: modelData.brightness ?? 0
-            caption: Math.round(modelData.brightness ?? 0) + "%"
-            onMoved: percent => root.source.setMonitorBrightness(modelData.name, percent)
+            value: monitor ? (monitor.percent ?? 0) : 0
+            caption: Math.round(brightSlider.shownValue) + "%"
+            onMoved: percent => root.source.setMonitorBrightness(modelData, percent)
         }
     }
 }

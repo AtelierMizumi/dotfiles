@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Widgets
 
-// A thick slider, 0 to 100, standing or lying. It shows at once what it is dragged to and follows `value` otherwise.
+// A thick slider, 0 to 100, standing or lying. Press and drag to move relative to the current value (no jump on click).
 Item {
     id: root
 
@@ -15,7 +15,8 @@ Item {
     signal held()
 
     property real dragged: 0
-    readonly property real level: Math.max(0, Math.min(1, (hit.dragging ? dragged : value) / 100))
+    readonly property real shownValue: Math.max(0, Math.min(100, hit.dragging ? dragged : value))
+    readonly property real level: shownValue / 100
     readonly property int thick: vertical ? width : height
 
     implicitWidth: vertical ? 84 : 316
@@ -61,27 +62,51 @@ Item {
     MouseArea {
         id: hit
         property bool dragging: false
+        property bool movedEnough: false
+        property real pressX: 0
+        property real pressY: 0
+        property real pressValue: 0
         anchors.fill: parent
         preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         activeFocusOnTab: true
         cursorShape: Qt.PointingHandCursor
 
-        function follow(mouse) {
-            root.dragged = Math.max(0, Math.min(100, root.vertical ? 100 * (1 - mouse.y / height) : 100 * mouse.x / width))
-            root.put(root.dragged)
+        function delta(mouse) {
+            const px = root.vertical ? (pressY - mouse.y) : (mouse.x - pressX)
+            const span = Math.max(1, root.vertical ? height : width)
+            return { px: px, pct: 100 * px / span }
         }
         onPressed: mouse => {
             if (mouse.button === Qt.RightButton) {
                 if (root.expandable) root.held()
                 return
             }
+            pressX = mouse.x
+            pressY = mouse.y
+            pressValue = root.value
+            root.dragged = root.value
+            movedEnough = false
             dragging = true
-            follow(mouse)
         }
-        onPositionChanged: mouse => { if (dragging) follow(mouse) }
-        onReleased: dragging = false
-        onCanceled: dragging = false
+        onPositionChanged: mouse => {
+            if (!dragging) return
+            const d = delta(mouse)
+            if (!movedEnough) {
+                if (Math.abs(d.px) < 2) return
+                movedEnough = true
+            }
+            root.dragged = Math.max(0, Math.min(100, pressValue + d.pct))
+            root.put(root.dragged)
+        }
+        onReleased: {
+            dragging = false
+            movedEnough = false
+        }
+        onCanceled: {
+            dragging = false
+            movedEnough = false
+        }
         onWheel: wheel => root.put(root.value + (wheel.angleDelta.y > 0 ? 5 : -5))
         Keys.onPressed: event => {
             const step = { [Qt.Key_Up]: 5, [Qt.Key_Right]: 5, [Qt.Key_Down]: -5, [Qt.Key_Left]: -5 }[event.key]

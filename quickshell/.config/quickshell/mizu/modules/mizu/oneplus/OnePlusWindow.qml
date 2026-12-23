@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick3D
+import QtMultimedia
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.services
 import qs.modules.common
 import qs.modules.mizu.settings
@@ -29,6 +31,88 @@ PanelWindow {
     readonly property alias stage: stage
 
     Component.onCompleted: screen = phone.builtScreen     // once, not bound: see above
+
+    readonly property int dispX: Math.round(win.restX - 210 * win.kUp)
+    readonly property int dispY: Math.round(win.restY - 458.5 * win.kUp)
+    readonly property int dispW: Math.round(420 * win.kUp)
+    readonly property int dispH: Math.round(917 * win.kUp)
+    readonly property bool mirrorLive: win.phone.open && !win.wide
+        && PhoneLinkService.mirroring && PhoneLinkService.mirrorInPhone
+
+    // Live v4l2loopback capture (udev now exposes :capture: once scrcpy holds the writer).
+    MediaDevices {
+        id: mediaDevices
+    }
+    readonly property var mirrorDevice: {
+        const list = mediaDevices.videoInputs
+        for (let i = 0; i < list.length; i++) {
+            const dev = list[i]
+            const id = String(dev.id || "")
+            const desc = String(dev.description || "")
+            if (id.includes("video10") || desc.includes("OnePlus13"))
+                return dev
+        }
+        return null
+    }
+    Camera {
+        id: phoneCam
+        cameraDevice: win.mirrorDevice
+        active: false
+        onErrorOccurred: (err, errStr) => {
+            if (win.mirrorLive && camRetry.tries < 4)
+                camRetry.restart()
+        }
+    }
+    CaptureSession {
+        camera: phoneCam
+        videoOutput: phoneVideo
+    }
+    Timer {
+        id: camDelay
+        interval: 1800
+        onTriggered: {
+            if (win.mirrorLive && win.mirrorDevice !== null) {
+                camRetry.tries = 0
+                phoneCam.active = true
+                camRetry.restart()
+            }
+        }
+    }
+    // Retry briefly if Camera opened before scrcpy switched /dev/video10 from default 8192x8192 BGR4 to YU12.
+    Timer {
+        id: camRetry
+        property int tries: 0
+        interval: 1500
+        onTriggered: {
+            if (!win.mirrorLive || win.mirrorDevice === null)
+                return
+            const vw = phoneVideo.videoSink ? phoneVideo.videoSink.videoSize.width : 0
+            if (vw > 0 && vw < 4096)
+                return
+            if (tries >= 4)
+                return
+            tries++
+            phoneCam.active = false
+            phoneCam.active = true
+            restart()
+        }
+    }
+    onMirrorLiveChanged: {
+        if (mirrorLive) {
+            camRetry.tries = 0
+            camDelay.restart()
+        } else {
+            camDelay.stop()
+            camRetry.stop()
+            phoneCam.active = false
+        }
+    }
+    onMirrorDeviceChanged: {
+        if (mirrorLive && mirrorDevice !== null && !camDelay.running)
+            camDelay.restart()
+        else if (mirrorDevice === null)
+            phoneCam.active = false
+    }
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -288,7 +372,7 @@ PanelWindow {
                         folder: OnePhones.folder
                         finish: OnePhones.finish
                         shine: S.point(hand.q, [0, 0, 1])[0] * 70 + (body.yaw - 180) * 0.5
-                        screen: body.still ? null : body.roll > 45 && wideLoader.item ? widePicture : picture
+                        screen: body.still ? null : (body.roll > 45 && wideLoader.item ? widePicture : (win.mirrorLive ? mirrorPicture : picture))
                         sideways: body.roll > 45 && wideLoader.item !== null
                         power: sideKeys.power
                         volume: sideKeys.volume
@@ -307,7 +391,17 @@ PanelWindow {
             width: 420
             height: 917
             sourceItem: display
-            live: win.shown && !body.still
+            live: win.shown && !body.still && !win.mirrorLive
+            textureSize: Qt.size(840, 1834)
+            mipmap: true
+        }
+        ShaderEffectSource {
+            id: mirrorPicture
+            x: -9000
+            width: 420
+            height: 917
+            sourceItem: mirrorFeed
+            live: win.mirrorLive && !body.still
             textureSize: Qt.size(840, 1834)
             mipmap: true
         }
@@ -322,13 +416,93 @@ PanelWindow {
             mipmap: true
         }
 
-        // The display itself, 1:1 once the phone stands still, so its text is pixel sharp.
+        // The live OnePlus 13 v4l2loopback feed: flat 1:1 when still, wrapped onto the 3D mesh when turned.
         Item {
+            visible: !win.mirrorLive
             x: body.still && !win.wide ? Math.round(win.restX - 210 * win.kUp) : -9000
             y: Math.round(win.restY - 458.5 * win.kUp)
             scale: win.kUp
             transformOrigin: Item.TopLeft
             OnePlusDisplay { id: display; phone: win.phone; keys: sideKeys }
+        }
+
+        ClippingRectangle {
+            id: mirrorFeed
+            x: body.still && win.mirrorLive ? win.dispX : -9000
+            y: win.dispY
+            width: 420
+            height: 917
+            radius: 30
+            color: "black"
+            scale: body.still && win.mirrorLive ? win.kUp : 1
+            transformOrigin: Item.TopLeft
+
+            VideoOutput {
+                id: phoneVideo
+                anchors.fill: parent
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
+
+            // Placeholder while scrcpy initializes the v4l2 stream.
+            Text {
+                anchors.centerIn: parent
+                visible: !phoneCam.active
+                text: win.mirrorDevice === null
+                    ? OneLook.t("No /dev/video10", "Chưa có /dev/video10")
+                    : OneLook.t("Connecting video…", "Đang kết nối hình ảnh…")
+                color: Qt.rgba(1, 1, 1, 0.72)
+                font.pixelSize: 15
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: win.mirrorLive && body.still
+                acceptedButtons: Qt.LeftButton
+                property real px: 0
+                property real py: 0
+                property double pt: 0
+                onPressed: mouse => {
+                    px = mouse.x
+                    py = mouse.y
+                    pt = Date.now()
+                }
+                onReleased: mouse => {
+                    const dx = mouse.x - px
+                    const dy = mouse.y - py
+                    if (Math.hypot(dx, dy) < 10) {
+                        PhoneLinkService.sendTap(mouse.x / width, mouse.y / height)
+                    } else {
+                        PhoneLinkService.sendSwipe(px / width, py / height, mouse.x / width, mouse.y / height, Date.now() - pt)
+                    }
+                }
+            }
+        }
+
+        // Quick 1-click exit back to the Control Center while the real phone fills the 3D bezel.
+        Rectangle {
+            visible: win.mirrorLive && body.still
+            x: Math.max(8, win.dispX - width - 14)
+            y: win.dispY + 12
+            width: backLabel.implicitWidth + 24
+            height: 28
+            radius: 14
+            color: Qt.rgba(0.08, 0.14, 0.28, 0.88)
+            border.width: 1
+            border.color: Qt.rgba(0.87, 0.92, 1, 0.45)
+
+            Text {
+                id: backLabel
+                anchors.centerIn: parent
+                text: OneLook.t("Exit phone view", "Về điều khiển 3D")
+                color: "white"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: PhoneLinkService.setMirrorInPhone(false)
+            }
         }
 
         // Settings, on the phone's side. Built on the first use and kept as long as the window.
