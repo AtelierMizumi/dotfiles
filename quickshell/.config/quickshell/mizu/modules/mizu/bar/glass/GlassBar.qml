@@ -216,7 +216,12 @@ PanelWindow {
                 }
                 Island {
                     id: center
-                    readonly property real maxCenter: Math.max(win.places.center.width, win.width / win.uiScale - win.places.left.width - win.places.right.width - 48)
+                    readonly property real screenW: win.width / win.uiScale
+                    readonly property real halfFree: Math.min(
+                        screenW / 2 - (win.places.left.x + win.places.left.width + 12),
+                        win.places.right.x - 12 - screenW / 2
+                    )
+                    readonly property real maxCenter: Math.max(win.places.center.width, Math.min(640, Math.floor(2 * halfFree)))
                     readonly property real targetCenter: win.openSide === "center"
                         ? Math.max(400, win.places.center.width)
                         : (center.headItem && center.headItem.wantedWidth > 0 ? Math.min(maxCenter, Math.max(win.places.center.width, center.headItem.wantedWidth)) : win.places.center.width)
