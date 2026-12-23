@@ -448,6 +448,7 @@ ShellRoot {
         function hide(): void { CalendarCardService.setShown(false) }
         function size(mode: string): void { CalendarCardService.setSize(mode) }
         function toggleSize(): void { CalendarCardService.toggleSize() }
+        function sync(): void { CalendarCardService.syncGcal() }
         function add(title: string, date: string, time: string, kind: string): void {
             CalendarCardService.add({ title: title, date: date, time: time, kind: kind })
         }

@@ -109,7 +109,6 @@ Item {
                         activeFocusOnTab: false
                         cursorShape: Qt.PointingHandCursor
                         onTapped: root.pick(day.it)
-                        onDoubleClicked: { root.chosen = day.it.key; if (root.small) CalendarCardService.setSize("full"); form.begin(null) }
                         Accessible.role: Accessible.Button
                         Accessible.name: day.it.d + " " + W.month(root.view, root.vi) + (day.list.length > 0 ? Glass.t(", entries: ", ", số mục: ") + day.list.length : "")
                     }
@@ -140,17 +139,17 @@ Item {
             HeadButton {
                 anchors { right: parent.right; rightMargin: 16; verticalCenter: undefined }
                 y: 0; width: 32; height: 32
-                name: Glass.t("Add an entry", "Thêm mục")
-                enabled: !CalendarCardService.full
-                onTapped: form.begin(null)
-                GlassIcon { anchors.centerIn: parent; name: "add"; size: 22 }
+                name: Glass.t("Sync Google Calendar", "Đồng bộ Google Calendar")
+                enabled: !CalendarCardService.syncing
+                onTapped: CalendarCardService.syncGcal()
+                GlassIcon { anchors.centerIn: parent; name: "sync"; size: 20 }
             }
             GlassText {
                 x: 24; y: 84; width: parent.width - 48
                 horizontalAlignment: Text.AlignHCenter
                 visible: root.entries.length === 0
                 soft: true
-                text: root.chosen === "" ? Glass.t("Nothing planned", "Chưa có gì sắp tới") : Glass.t("Nothing on this day", "Ngày này trống")
+                text: CalendarCardService.syncing ? Glass.t("Syncing...", "Đang đồng bộ...") : (root.chosen === "" ? Glass.t("Nothing planned", "Chưa có gì sắp tới") : Glass.t("Nothing on this day", "Ngày này trống"))
             }
             ListView {
                 id: list
@@ -168,7 +167,7 @@ Item {
                     width: list.width; height: 56
                     Rectangle { anchors { fill: parent; topMargin: 2; bottomMargin: 2 } radius: Glass.radiusRow; color: point.hovered ? Glass.fill : "transparent" }
                     HoverHandler { id: point }
-                    PressArea { anchors.fill: parent; holds: false; activeFocusOnTab: false; onTapped: form.begin(row.modelData) }
+                    // Read-only Google Calendar entries: no local edit form.
                     // A deadline has a box to tick, an event its colour.
                     Rectangle {
                         readonly property bool deadline: row.modelData.kind === "deadline"
@@ -202,6 +201,7 @@ Item {
                     HeadButton {
                         anchors { right: parent.right; rightMargin: 10 }
                         width: 32; height: 32
+                        visible: false
                         opacity: point.hovered || activeFocus ? 1 : 0
                         name: Glass.t("Delete ", "Xoá ") + row.modelData.title
                         onTapped: CalendarCardService.remove(row.modelData.id)

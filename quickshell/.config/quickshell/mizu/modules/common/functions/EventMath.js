@@ -113,6 +113,7 @@ function clean(raw) {
         return null;
     var time = normalizeTime(raw.time);
     var kind = raw.kind === "deadline" ? "deadline" : "event";
+    var source = raw.source === "gcal" ? "gcal" : "local";
     return {
         id: typeof raw.id === "string" ? raw.id : "",
         title: title,
@@ -122,7 +123,8 @@ function clean(raw) {
             .replace(/\s+/g, " ").trim().slice(0, MAX_NOTE),
         color: clampColor(raw.color),
         kind: kind,
-        done: kind === "deadline" && raw.done === true
+        done: kind === "deadline" && raw.done === true,
+        source: source
     };
 }
 
@@ -180,6 +182,31 @@ function compare(a, b) {
 
 function sorted(list) {
     return list.slice().sort(compare);
+}
+
+// Combines local entries and synced Google Calendar entries into one sorted
+// list, deduplicating by id so remote refreshes never double-render.
+function mergeSources(localList, remoteList) {
+    var out = [];
+    var seen = {};
+    var i, list, ev;
+    var groups = [localList, remoteList];
+    for (var g = 0; g < groups.length; g++) {
+        list = groups[g];
+        if (!Array.isArray(list))
+            continue;
+        for (i = 0; i < list.length && out.length < MAX_EVENTS; i++) {
+            ev = clean(list[i]);
+            if (!ev)
+                continue;
+            if (ev.id !== "" && seen[ev.id])
+                continue;
+            if (ev.id !== "")
+                seen[ev.id] = true;
+            out.push(ev);
+        }
+    }
+    return sorted(out);
 }
 
 // { "2026-10-23": [event, ...] } — each day's events in order. Built once per
