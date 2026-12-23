@@ -20,6 +20,16 @@ hotkey-overlay {
 }
 // First line of $NESTED_STATE/env is the nested NIRI_SOCKET: the harness waits for it, then drives this session only.
 spawn-sh-at-startup "printenv NIRI_SOCKET WAYLAND_DISPLAY > \"$NESTED_STATE/env\"; exec bash \"$NESTED_HERE/nested-shell.sh\" _qs -p \"$NESTED_SHELL_DIR\" > \"$NESTED_STATE/qs.log\" 2>&1"
+// Glass: the shell asks for blur itself, in the shape of each pane (ext-background-effect). `xray` blurs the wallpaper
+// alone, which niri keeps, instead of everything below: about 40 % less work whenever something on the glass changes
+// (scripts/dev/blur-cost.sh). scripts/dev/nested-niri.kdl holds the same block.
+layer-rule {
+    match namespace="^mizu-"
+    exclude namespace="^mizu-wallpaper$"
+    background-effect {
+        xray true
+    }
+}
 binds {
     Mod+Shift+E { quit skip-confirmation=true; }
 }

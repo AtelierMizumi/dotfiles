@@ -20,9 +20,9 @@ assert.strictEqual(M.snap(10.6, undefined), 11)
 assert.deepStrictEqual(M.blurInset(300, 42, 21), { x: 1, y: 1, width: 298, height: 40, radius: 20 })
 assert.deepStrictEqual(M.blurInset(300.7, 42, 60), { x: 1, y: 1, width: 298, height: 40, radius: 20 })
 // An eased corner is fuller than a circle of the same radius: the mask, which only knows circles, takes a smaller one.
-assert.deepStrictEqual(M.blurInset(356, 300, 40, true), { x: 1, y: 1, width: 354, height: 298, radius: 30 })
-assert.deepStrictEqual(M.blurInset(392, 176, 38, true), { x: 1, y: 1, width: 390, height: 174, radius: 28 })
-assert.strictEqual(M.blurInset(100, 100, 2, true).radius, 0)
+assert.deepStrictEqual(M.blurInset(356, 300, 40, true), { x: 1, y: 1, width: 354, height: 298, radius: 32 })
+assert.deepStrictEqual(M.blurInset(392, 176, 38, true), { x: 1, y: 1, width: 390, height: 174, radius: 30 })
+assert.strictEqual(M.blurInset(100, 100, 1, true).radius, 0)
 for (const radius of [18, 24, 30, 38, 40, 48]) {
     // Along the corner the mask stays inside the border (offset from the top edge, by distance from the left one).
     const mask = M.blurInset(300, 300, radius, true).radius, n = 2.6

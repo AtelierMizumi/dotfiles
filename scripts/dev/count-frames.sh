@@ -28,13 +28,12 @@ nested start "$SHELL_DIR" >/dev/null
 sleep 12        # the wallpaper, the palette and the first weather are in by then
 call barstyle set fluid
 count "nothing playing"
+call clock hide
+count "nothing playing, no clock"
 nested player
 count "music: bar with its dots"
 call options set bar.media false
 count "music: bar without the song"
-call lyrics show
+call lyrics toggle            # `show` would be taken by qs itself
 count "music: that and the lyrics"
 [[ -z "${COUNT_SHOT:-}" ]] || cp "$(nested shot lyrics)" "$COUNT_SHOT"
-call lyrics hide
-call bar hide
-count "music: nothing of it shown"

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Does the compositor's blur stay inside the glass? Shows three panes in the nested niri, shoots the screen with and
 # without them and runs check-edges.py on each. Draws on the CPU, so a game can go on running.
-#   blur-proof.sh [output directory]
+#   blur-proof.sh [output directory] [monitor scale]
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SHELL_DIR=$(cd "$HERE/../../quickshell/.config/quickshell/mizu" && pwd)
 work=$(mktemp -d)
 OUT=${1:-$work}
+SCALE=${2:-1}
 mkdir -p "$OUT" "$work/root"
-export MIZU_DEV_STATE="$work/state" MIZU_DEV_SIZE=1280x720 LIBGL_ALWAYS_SOFTWARE=1 PROOF_WALL="$work/wall.png"
+export MIZU_DEV_STATE="$work/state" MIZU_DEV_SIZE=1920x1080 LIBGL_ALWAYS_SOFTWARE=1 PROOF_WALL="$work/wall.png"
 nested() { bash "$HERE/nested-shell.sh" "$@"; }
 trap 'nested stop || true; rm -rf -- "$work"' EXIT
 
@@ -21,10 +22,14 @@ python3 -I -c '
 import random, sys
 from PIL import Image
 r = random.Random(7)
-im = Image.new("RGB", (160, 90)); im.putdata([(r.randrange(256), r.randrange(256), r.randrange(256)) for _ in range(160 * 90)])
-im.resize((640, 360), Image.NEAREST).save(sys.argv[1])' "$PROOF_WALL"
+im = Image.new("RGB", (240, 135)); im.putdata([(r.randrange(256), r.randrange(256), r.randrange(256)) for _ in range(240 * 135)])
+im.resize((960, 540), Image.NEAREST).save(sys.argv[1])' "$PROOF_WALL"
 
 nested start "$work/root"
+if [[ "$SCALE" != 1 ]]; then
+  socket=$(sed -n 1p "$MIZU_DEV_STATE/env")
+  NIRI_SOCKET="$socket" niri msg output "$(NIRI_SOCKET="$socket" niri msg --json outputs | jq -r 'keys[0]')" scale "$SCALE" >/dev/null
+fi
 sleep 4
 nested shot without >/dev/null
 nested ipc call proof place
@@ -36,7 +41,8 @@ nested log 200 | grep -iE 'error|background.?effect|blur' | grep -v 'built again
 result=0
 while read -r name x y w h r power; do
   echo "== $name"
-  python3 -B "$HERE/check-edges.py" "$OUT/with.png" "$OUT/without.png" "$x" "$y" "$w" "$h" "$r" "$power" || result=1
+  read -ra box < <(awk -v s="$SCALE" -v b="$x $y $w $h $r" 'BEGIN {split(b, v); for (i = 1; i <= 5; i++) printf "%g ", v[i] * s; print ""}')
+  python3 -B "$HERE/check-edges.py" "$OUT/with.png" "$OUT/without.png" "${box[@]}" "$power" || result=1
 done <<'PANES'
 bar(top) 100 10 430 42 21 2
 panel(overlay) 700 200 356 300 40 2.6

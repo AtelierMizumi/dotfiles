@@ -821,12 +821,14 @@ debug {
     honor-xdg-activation-with-invalid-serial
 }
 
-// Real compositor backdrop blur for Mizu's Fluid acrylic bar (per-island region via ext_background_effect_v1).
+// Glass: the shell asks for blur itself, in the shape of each pane (ext-background-effect). `xray` blurs the wallpaper
+// alone, which niri keeps, instead of everything below: about 40 % less work whenever something on the glass changes
+// (scripts/dev/blur-cost.sh). scripts/dev/nested-niri.kdl holds the same block.
 layer-rule {
-    match namespace="^mizu-bar$"
+    match namespace="^mizu-"
+    exclude namespace="^mizu-wallpaper$"
     background-effect {
-        blur true
-        xray false
+        xray true
     }
 }
 

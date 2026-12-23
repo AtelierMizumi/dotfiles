@@ -38,6 +38,16 @@ class GlassPaneTest(unittest.TestCase):
             self.assertRegex(pane, rf"property \w+ {name}\b", f"GlassPane sets no {name}")
 
 
+class NiriRuleTest(unittest.TestCase):
+    def test_the_nested_session_blurs_like_the_real_one(self):
+        def block(name):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            return text[text.index("// Glass: the shell asks"):].split("\n}\n")[0]
+        real = block("niri/.config/niri/config.kdl")
+        self.assertIn("xray true", real)
+        self.assertEqual(real, block("scripts/dev/nested-niri.kdl"))
+
+
 class GlassTokensTest(unittest.TestCase):
     def test_the_numbers_the_design_fixes(self):
         src = read("Glass.qml")
