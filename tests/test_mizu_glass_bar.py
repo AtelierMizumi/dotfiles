@@ -24,9 +24,16 @@ class GlassBarTest(unittest.TestCase):
         bar = (BAR / "GlassBar.qml").read_text()
         for side in ("left", "right"):
             self.assertRegex(bar, rf"width: (win\.gameMode \? 0 : )?win\.places\.{side}\.width")
-        self.assertRegex(bar, r"win\.places\.center\.width")
         for path in BAR.glob("*.qml"):
             self.assertNotIn("implicitWidth:", path.read_text(), f"{path.name}: a width that follows its content")
+
+    def test_the_centre_island_moves_only_for_something_new(self):
+        # The one exception to "still boxes", asked for by the owner: it fits the song or the notification. It is measured
+        # when one of these arrives, not when a number in it changes.
+        bar = (BAR / "GlassBar.qml").read_text()
+        self.assertEqual(len(re.findall(r"I\.center\(", bar)), 1)
+        self.assertRegex(bar, r"NumberAnimation \{ id: fit;[^}]*property: \"span\"")
+        self.assertNotRegex(bar, r"Behavior on (width|span)")
 
     def test_nothing_in_it_listens_to_the_music(self):
         # The old bar redrew 60 times a second for its dots: half of a core.

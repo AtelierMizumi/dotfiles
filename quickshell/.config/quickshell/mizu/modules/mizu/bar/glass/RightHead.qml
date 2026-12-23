@@ -4,12 +4,12 @@ import qs.modules.common.glass
 import "../../../common/glass/SlotText.js" as T
 import "BarGlyphs.js" as Glyphs
 
-// Load, state and the bell. Every figure has the room of its widest value.
+// Load, state and the bell. Every figure has the room of its widest value, and the spare part of it comes after the figure.
 Item {
     id: root
     required property var bar
     property bool wide: true
-    readonly property var marks: ({ load: load, cpu: cpu, mem: mem, down: down, up: up, status: status, privacy: privacy, bell: bell })
+    readonly property var marks: ({ load: load, cpu: cpu, mem: mem, down: down, up: up, status: status, bell: bell })
     readonly property var figures: root.bar.data_
     readonly property bool comma: SettingsService.get("system.language") !== "en"
 
@@ -19,7 +19,7 @@ Item {
         spacing: 4
         anchors.verticalCenter: parent.verticalCenter
         GlassText { anchors.verticalCenter: parent.verticalCenter; text: parent.label; size: Glass.textSmall; soft: true }
-        Slot { id: value; widest: "100%"; align: Text.AlignRight }
+        Slot { id: value; widest: "100%" }
     }
     component Rate: Row {
         id: rate
@@ -28,9 +28,10 @@ Item {
         readonly property var shown: T.rate(bps, root.comma)
         spacing: 3
         anchors.verticalCenter: parent.verticalCenter
-        GlassIcon { anchors.verticalCenter: parent.verticalCenter; name: rate.icon; size: 16; width: 14; color: Glass.inkSoft }
-        Slot { widest: "99,9"; text: rate.shown.value; align: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter }
-        Slot { widest: "MB/s"; text: rate.shown.unit; size: Glass.textSmall; soft: true; anchors.verticalCenter: parent.verticalCenter }
+        GlassIcon { anchors.verticalCenter: parent.verticalCenter; name: rate.icon; width: 16; color: Glass.inkSoft }
+        // The number follows its arrow and the spare room goes to the end, where it reads as the gap to the next one.
+        // "K" and "M" a second: the panel has the units in full.
+        Slot { widest: "99,9 M"; text: rate.shown.value + " " + rate.shown.unit.charAt(0); anchors.verticalCenter: parent.verticalCenter }
     }
 
     HeadButton {
@@ -38,7 +39,7 @@ Item {
         visible: root.bar.shows("resources")
         name: Glass.t("System load", "Thông số máy")
         x: 6
-        width: visible ? (root.wide ? 372 : 172) : 0
+        width: visible ? (root.wide ? 344 : 184) : 0
         lit: root.bar.openSide === "right"
         onTapped: root.bar.toggle("right")
         Row {
@@ -77,17 +78,6 @@ Item {
                 color: source.isLow ? Glass.warnInk : Glass.ink
             }
         }
-        // Privacy dot overlaid on the corner: zero empty hole while nothing records, zero jump when a mic starts.
-        Rectangle {
-            id: privacy
-            visible: root.bar.shows("privacy")
-            x: parent.width - 10
-            y: 2
-            width: 8; height: 8; radius: 4
-            color: Glass.red
-            opacity: (BarProbe.fake.mic ?? PrivacyService.active) ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
-        }
     }
 
     HeadButton {
@@ -97,9 +87,16 @@ Item {
         visible: root.bar.shows("notifications")
         name: Glass.t("Notifications", "Thông báo") + (unread > 0 ? " " + unread : "")
         x: status.x + status.width
-        width: visible ? 46 : 0
+        width: visible ? 34 : 0
         onTapped: root.bar.phone.toggleOn(root.bar.screen, "notes")
-        GlassIcon { x: 4; anchors.verticalCenter: parent.verticalCenter; name: bell.quiet ? "notifications_off" : "notifications"; opacity: bell.quiet ? 0.6 : 1 }
-        Slot { x: 25; anchors.verticalCenter: parent.verticalCenter; widest: "9+"; text: T.count(bell.unread); size: Glass.textSmall; strong: true }
+        GlassIcon { anchors.centerIn: parent; name: bell.quiet ? "notifications_off" : "notifications"; opacity: bell.quiet ? 0.6 : 1 }
+        // How many there are is said where they are read; here it only matters that there are some.
+        Rectangle {
+            x: parent.width / 2 + 3; y: 4
+            width: 8; height: 8; radius: 4
+            color: Glass.clockOne
+            opacity: bell.unread > 0 ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
+        }
     }
 }

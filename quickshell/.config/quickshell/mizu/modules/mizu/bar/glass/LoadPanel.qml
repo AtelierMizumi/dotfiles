@@ -32,7 +32,7 @@ Item {
         width: (root.width - 36 - 24) / 3
         height: 116
 
-        GlassPane { anchors.fill: parent; radius: 32; tint: Glass.fill }
+        GlassPane { anchors.fill: parent; radius: 32; continuous: false; tint: Glass.fill }
         Words { of: block }
         // The same words in dark ink, on the white part only.
         ClippingRectangle {

@@ -10,7 +10,8 @@ import "IslandMath.js" as I
 import "NoticeLine.js" as N
 import "../../../common/functions/WeatherWords.js" as Weather
 
-// The glass bar: three islands of fixed width on the top or bottom edge. One monitor's window; shell.qml makes one each.
+// The glass bar: three islands on the top or bottom edge. The outer two never change their width; the centre one fits the
+// song or the notification it shows. One monitor's window; shell.qml makes one each.
 //
 // The window is only the strip while nothing is open, and as tall as the screen while an island is grown: it gets its
 // height first, then the island starts, and it goes back after the last frame. On the bottom edge it is always tall,
@@ -38,13 +39,14 @@ PanelWindow {
     color: "transparent"
     anchors { left: true; right: true; top: !win.bottom; bottom: win.bottom }
     exclusionMode: ExclusionMode.Normal
-    // 10 px above the islands, 42 of island, and niri's own gap below them less two.
+    // 10 px above the islands and 34 of island, less two: niri's own gap follows.
     exclusiveZone: win.autoHide ? 0 : Math.round(42 * win.uiScale)
 
     // ===== which island is open =====
     property string openSide: ""
     readonly property bool busy: win.openSide !== "" || left.grown || center.grown || right.grown
     readonly property bool tall: win.bottom || win.busy
+    // Nearly the screen: another program that keeps an edge for itself takes its strip off this window.
     readonly property bool roomy: win.screen !== null && win.height >= Math.round(win.screen.height * 0.85)
     implicitHeight: win.tall && win.screen ? win.screen.height : win.strip
 
@@ -216,19 +218,29 @@ PanelWindow {
                 }
                 Island {
                     id: center
-                    readonly property real screenW: win.width / win.uiScale
-                    readonly property real halfFree: Math.min(
-                        screenW / 2 - (win.places.left.x + win.places.left.width + 12),
-                        win.places.right.x - 12 - screenW / 2
-                    )
-                    readonly property real maxCenter: Math.max(win.places.center.width, Math.min(640, Math.floor(2 * halfFree)))
-                    readonly property real targetCenter: win.openSide === "center"
-                        ? Math.max(400, win.places.center.width)
-                        : (center.headItem && center.headItem.wantedWidth > 0 ? Math.min(maxCenter, Math.max(win.places.center.width, center.headItem.wantedWidth)) : win.places.center.width)
+                    readonly property real room: win.width / win.uiScale
+                    readonly property real fits: I.center(win.places, center.room, center.headItem ? center.headItem.wantedWidth : 0)
+                    // Its calendar needs 430; while that is open, a new song does not pull at it.
+                    readonly property real goalWidth: win.openSide === "center" ? Math.max(430, win.places.center.width) : center.fits
+                    property real span: win.places.center.width
                     side: "center"; atBottom: win.bottom; unit: win.uiScale
-                    width: targetCenter
-                    x: Math.round((win.width / win.uiScale - width) / 2)
-                    Behavior on width { enabled: !Glass.reduced; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                    width: 2 * Math.round(center.span / 2)
+                    x: Math.round((center.room - center.width) / 2)
+                    onGoalWidthChanged: {
+                        fit.stop()
+                        if (Glass.reduced || !settled.done) {
+                            center.span = center.goalWidth
+                            return
+                        }
+                        const wider = center.goalWidth > center.span
+                        fit.to = center.goalWidth
+                        fit.duration = wider ? Glass.openMs : Glass.closeMs
+                        fit.easing.type = wider ? Easing.OutBack : Easing.OutCubic
+                        fit.start()
+                    }
+                    NumberAnimation { id: fit; target: center; property: "span"; easing.overshoot: Glass.overshoot }
+                    // The first texts after a start arrive one by one: no show for those.
+                    Timer { id: settled; property bool done: false; interval: 1500; running: true; onTriggered: done = true }
                     open: win.openSide === "center" && win.roomy
                     head: CenterHead { bar: win }
                     body: DayPanel { bar: win }
@@ -241,6 +253,14 @@ PanelWindow {
                     open: win.openSide === "right" && win.roomy
                     head: RightHead { bar: win; wide: win.places.wide }
                     body: LoadPanel { bar: win }
+                }
+                PrivacyMark {
+                    id: privacy
+                    visible: win.shows("privacy") && !win.gameMode && opacity > 0
+                    live: BarProbe.fake.mic ?? PrivacyService.active
+                    screenLive: PrivacyService.screenLive
+                    x: win.places.privacy.x
+                    y: right.atBottom ? table.height - right.home - height : right.home
                 }
             }
         }
@@ -259,6 +279,7 @@ PanelWindow {
             const marks = island.headItem ? island.headItem.marks : null
             for (const key in marks || {}) note(island.side + "." + key, marks[key])
         }
+        note("privacy", privacy)
         return { screen: win.screenName, open: win.openSide, rects: out }
     }
     Component.onCompleted: BarProbe.add(win)

@@ -12,17 +12,21 @@ Item {
     readonly property var marks: ({ time: time, date: date, line: line })
     readonly property bool h24: SettingsService.flag("time.use24h")
     readonly property bool hasSong: root.bar.shows("media") && (root.bar.mediaSource.present || BarProbe.fake.title !== undefined)
-    readonly property string weatherLine: root.bar.weatherSource.temperatureText === "" ? "" : root.bar.weatherSource.temperatureText + " " + root.bar.weatherText
+    readonly property string weatherLine: root.bar.weatherSource.temperatureText === "" ? "" : root.bar.weatherSource.temperatureText + "  " + root.bar.weatherText
     readonly property string noticeLine: !root.bar.notice ? "" : (root.bar.notice.more ? Glass.t(root.bar.notice.more + " more notifications", "Còn " + root.bar.notice.more + " thông báo nữa") : N.line(root.bar.notice))
-    readonly property string activeText: root.bar.notice !== null ? noticeLine : (hasSong ? (BarProbe.fake.title ?? root.bar.mediaSource.title) : (root.bar.shows("weather") ? weatherLine : ""))
-    readonly property int leadPad: root.bar.notice === null && hasSong ? 40 : 32
-    readonly property int wantedWidth: Math.ceil(date.x + date.width + (activeText === "" ? 6 : leadPad + lineMetrics.advanceWidth + 22))
-    TextMetrics {
-        id: lineMetrics
-        font.family: Glass.font
-        font.pixelSize: Glass.textSize
-        text: root.activeText
-    }
+    // What the island is measured for. A notification only ever widens it: it is gone again in four seconds.
+    readonly property string restText: hasSong ? (BarProbe.fake.title ?? root.bar.mediaSource.title) : (root.bar.shows("weather") ? weatherLine : "")
+    readonly property real restWidth: restText === "" ? 0 : restMetrics.advanceWidth
+    readonly property real noticeWidth: root.bar.notice === null ? 0 : noticeMetrics.advanceWidth
+    readonly property int wantedNow: Math.ceil(date.x + date.width + 40 + Math.max(restWidth, noticeWidth) + 24)
+    property int wantedWidth: 0
+    // Players clear the title between two songs: wait until it is there.
+    onWantedNowChanged: calm.restart()
+    Component.onCompleted: wantedWidth = wantedNow
+    Timer { id: calm; interval: 180; onTriggered: root.wantedWidth = root.wantedNow }
+    TextMetrics { id: restMetrics; font: probeText.font; text: root.restText }
+    TextMetrics { id: noticeMetrics; font: probeText.font; text: root.noticeLine }
+    GlassText { id: probeText; visible: false; digits: true }
 
     HeadButton {
         id: time
@@ -90,20 +94,20 @@ Item {
         }
         Kind {
             current: line.notice === null && !line.song && root.bar.shows("weather")
-            GlassIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.bar.weatherSource.iconName; size: 16 }
+            GlassIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: root.bar.weatherSource.iconName; size: 20 }
             Slot {
-                anchors { left: parent.left; leftMargin: 32; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                text: root.bar.weatherSource.temperatureText === "" ? "" : root.bar.weatherSource.temperatureText + " " + root.bar.weatherText
+                anchors { left: parent.left; leftMargin: 40; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                text: root.weatherLine
                 fades: true
             }
         }
         Kind {
             current: line.notice !== null
-            GlassIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: N.stays(line.notice) ? "priority_high" : "notifications"; size: 16; color: N.stays(line.notice) ? Glass.warnInk : Glass.ink }
+            GlassIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: N.stays(line.notice) ? "priority_high" : "notifications"; size: 20; color: N.stays(line.notice) ? Glass.warnInk : Glass.ink }
             Slot {
                 property string last: ""
-                anchors { left: parent.left; leftMargin: 32; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                text: !line.notice ? last : (line.notice.more ? Glass.t(line.notice.more + " more notifications", "Còn " + line.notice.more + " thông báo nữa") : N.line(line.notice))
+                anchors { left: parent.left; leftMargin: 40; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                text: !line.notice ? last : root.noticeLine
                 onTextChanged: last = text
                 fades: true
             }
