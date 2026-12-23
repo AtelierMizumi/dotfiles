@@ -37,6 +37,7 @@ env -i PATH="$PATH" LANG=C.UTF-8 HOME="$work/home" XDG_RUNTIME_DIR="$work/run" \
   timeout 30 dbus-run-session -- kwin_wayland --virtual --width 2560 --height 1600 --socket glass-gallery \
   --no-lockscreen --no-global-shortcuts --exit-with-session "$work/client.sh" >"$work/kwin.log" 2>&1 || true
 
+[[ -z "${GALLERY_LOG:-}" ]] || cp "$work/qs.log" "$GALLERY_LOG"
 grep -E ' (WARN|ERROR)|Error|error:' "$work/qs.log" | grep -vE 'dbus|DBus|pipewire|UPower|NetworkManager|portal' | head -20 >&2 || true
 [[ -s "$OUT" ]] || { echo "glass-gallery.sh: no picture; last lines:" >&2; tail -15 "$work/qs.log" >&2; exit 1; }
 echo "$OUT"
