@@ -1,8 +1,8 @@
 #version 440
 
-// 1:1 GLSL port of media-aura-simulator.html with the user's chosen parameters:
-// preset=#2 waveHeight=0.60 opacity=0.67 crest=0.50 blur=0.34
-// Outputs premultiplied RGBA without double-multiplying alpha.
+// Bottom-anchored blurred audio aura (Gemini Live-style):
+// - Soft fading top into dark glass, richer/deeper toward bottom edge (no hard crest line).
+// - Wide dynamic amplitude driven directly by real PipeWire bass / mid / treble bands.
 // Bake with: bash scripts/dev/build-shaders.sh
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -37,7 +37,8 @@ vec3 screenBlend(vec3 dst, vec3 src, float alpha) {
 float lobeGlow(vec2 px, vec2 center, vec2 radii) {
     vec2 d = (px - center) / max(radii, vec2(1.0));
     float r2 = dot(d, d);
-    return exp(-r2 * 1.95);
+    // Soft feathered falloff so tops melt into glass with zero harsh edge.
+    return exp(-r2 * 2.1);
 }
 
 void main() {
@@ -53,48 +54,42 @@ void main() {
     vec2 px = uv * size;
     float w = size.x;
     float h = size.y;
-    float t = time * 1.15;
+    float up = 1.0 - uv.y; // 0 at bottom edge, 1 at top edge
+    float t = time * (0.75 + mid * 0.9);
 
-    const float WAVE_H = 0.60;
-    const float BASE_OPACITY = 0.67;
-    const float CREST_STRENGTH = 0.50;
+    // Subtle horizontal drift; vertical surge comes strongly from real FFT bands.
+    vec2 c0 = vec2(w * (0.16 + 0.06 * sin(t * 0.85)),       h * 1.06);
+    vec2 c1 = vec2(w * (0.42 + 0.07 * cos(t * 0.70 + 1.2)), h * 1.06);
+    vec2 c2 = vec2(w * (0.68 + 0.07 * sin(t * 0.80 + 2.5)), h * 1.06);
+    vec2 c3 = vec2(w * (0.88 + 0.05 * cos(t * 1.05 + 3.4)), h * 1.06);
 
-    // 4 bottom-anchored elliptical lobes from media-aura-simulator.html.
-    vec2 c0 = vec2(w * (0.18 + 0.08 * sin(t * 0.90)),       h * 1.04);
-    vec2 c1 = vec2(w * (0.44 + 0.10 * cos(t * 0.75 + 1.2)), h * 1.04);
-    vec2 c2 = vec2(w * (0.70 + 0.09 * sin(t * 0.85 + 2.5)), h * 1.04);
-    vec2 c3 = vec2(w * (0.86 + 0.07 * cos(t * 1.10 + 3.4)), h * 1.04);
+    // Low calm idle floor, large real-time beat surge.
+    vec2 r0 = vec2(w * (0.28 + bass   * 0.14), h * (0.18 + bass   * 0.78));
+    vec2 r1 = vec2(w * (0.26 + mid    * 0.14), h * (0.15 + mid    * 0.82));
+    vec2 r2 = vec2(w * (0.24 + treble * 0.12), h * (0.13 + treble * 0.78));
+    vec2 r3 = vec2(w * (0.22 + bass   * 0.12), h * (0.14 + bass   * 0.70));
 
-    vec2 r0 = vec2(w * 0.34, h * (WAVE_H * (0.55 + bass   * 0.58) + 0.20));
-    vec2 r1 = vec2(w * 0.32, h * (WAVE_H * (0.48 + mid    * 0.62) + 0.18));
-    vec2 r2 = vec2(w * 0.30, h * (WAVE_H * (0.45 + treble * 0.62) + 0.16));
-    vec2 r3 = vec2(w * 0.26, h * (WAVE_H * (0.40 + bass   * 0.50) + 0.15));
+    // Intensity also breathes sharply with each band so beats visibly light up.
+    float g0 = lobeGlow(px, c0, r0) * (0.28 + bass   * 0.68);
+    float g1 = lobeGlow(px, c1, r1) * (0.24 + mid    * 0.68);
+    float g2 = lobeGlow(px, c2, r2) * (0.22 + treble * 0.68);
+    float g3 = lobeGlow(px, c3, r3) * (0.24 + bass   * 0.62);
 
-    float g0 = lobeGlow(px, c0, r0) * BASE_OPACITY * 0.95;
-    float g1 = lobeGlow(px, c1, r1) * BASE_OPACITY * 0.90;
-    float g2 = lobeGlow(px, c2, r2) * BASE_OPACITY * 0.85;
-    float g3 = lobeGlow(px, c3, r3) * BASE_OPACITY * 0.78;
-
-    // Screen blend keeps each color pool distinct (no double alpha multiply).
     vec3 col = vec3(0.0);
     col = screenBlend(col, color0.rgb, g0);
     col = screenBlend(col, color1.rgb, g1);
     col = screenBlend(col, color2.rgb, g2);
     col = screenBlend(col, color3.rgb, g3);
-    float alpha = clamp(1.0 - (1.0 - g0) * (1.0 - g1) * (1.0 - g2) * (1.0 - g3), 0.0, 0.78);
 
-    // Undulating crest glow matching simulator stroke.
-    float crestH = h * (WAVE_H * (0.50 + bass * 0.42));
-    float crestY = h - crestH * (0.72 + 0.22 * sin(uv.x * 5.6 + t * 2.1) + 0.14 * cos(uv.x * 9.8 - t * 1.6));
-    float distToCrest = abs(px.y - crestY);
-    float crestGlow = exp(-distToCrest * distToCrest / (2.0 * 9.0 * 9.0)) * CREST_STRENGTH * 0.65;
+    // Very soft bottom-anchored feather: deep/rich at the bottom, fades smoothly to 0 upward (NO harsh crest line).
+    float verticalDepth = pow(clamp(1.0 - up * 0.92, 0.0, 1.0), 1.35);
+    float floorBoost = exp(-up * 4.5) * (0.16 + bass * 0.36);
 
-    vec3 crestCol = mix(color0.rgb, color1.rgb, smoothstep(0.0, 0.35, uv.x));
-    crestCol = mix(crestCol, color2.rgb, smoothstep(0.35, 0.70, uv.x));
-    crestCol = mix(crestCol, color3.rgb, smoothstep(0.70, 1.00, uv.x));
+    vec3 floorCol = mix(color0.rgb, color2.rgb, uv.x);
+    col = screenBlend(col, floorCol, floorBoost * 0.55);
+    col *= verticalDepth;
 
-    col = screenBlend(col, crestCol, crestGlow);
-    alpha = clamp(alpha + crestGlow * 0.45, 0.0, 0.84);
+    float alpha = clamp((1.0 - (1.0 - g0) * (1.0 - g1) * (1.0 - g2) * (1.0 - g3)) * verticalDepth + floorBoost * 0.35, 0.0, 0.80);
 
     float gate = mask * energy * qt_Opacity;
     fragColor = vec4(col * gate, alpha * gate);
