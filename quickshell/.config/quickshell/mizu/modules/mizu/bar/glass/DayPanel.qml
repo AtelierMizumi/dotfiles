@@ -134,6 +134,12 @@ Item {
         Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: root.visible && root.withPlayer && player.media.playing; onTriggered: if (player.p) player.p.positionChanged() }
 
         GlassPane { anchors.fill: parent; radius: 30; tint: Glass.fill }
+        MediaAura {
+            anchors.fill: parent
+            radius: 30
+            artUrl: player.media.artUrl
+            playing: player.media.playing
+        }
         ClippingRectangle {
             x: 14; y: 14
             width: 52; height: 52; radius: 16
