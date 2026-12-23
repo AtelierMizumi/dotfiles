@@ -1,0 +1,18 @@
+{
+ "Version": "1.106.6",
+ "TUN": true,
+ "BackendState": "Running",
+ "HaveNodeKey": true,
+ "AuthURL": "",
+ "Self": {
+  "HostName": "laptop",
+  "OS": "linux",
+  "Online": true
+ },
+ "Health": [],
+ "CurrentTailnet": {
+  "Name": "tailnet.example",
+  "MagicDNSEnabled": true
+ },
+ "Peer": {}
+}

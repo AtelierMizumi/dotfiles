@@ -1,0 +1,28 @@
+{
+  "eDP-1": {
+    "name": "eDP-1",
+    "make": "Najing CEC Panda FPD Technology CO. ltd",
+    "model": "0x004D",
+    "logical": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "transform": "Normal"
+    }
+  },
+  "HDMI-A-1": {
+    "name": "HDMI-A-1",
+    "make": "ASUSTek COMPUTER INC",
+    "model": "VY249HGR",
+    "logical": {
+      "x": 1920,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1.0,
+      "transform": "Normal"
+    }
+  }
+}

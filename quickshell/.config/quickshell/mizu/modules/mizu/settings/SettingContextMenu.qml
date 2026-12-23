@@ -197,7 +197,7 @@ Item {
             }
 
             MenuRow {
-                visible: root.pinId !== ""
+                visible: SettingsLook.canPin(root.pinId)
                 icon: root.pinned ? "keep_off" : "push_pin"
                 label: root.pinned
                     ? SettingsLook.t("Unpin from Control Centre", "Bỏ ghim khỏi Trung tâm điều khiển")

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.UPower
 import Quickshell.Widgets
 import qs.services
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import "OnePlusGesture.js" as G
 
@@ -30,15 +31,14 @@ Item {
             sheet = place
         if (place !== "drawer")
             drawer.clear()
-        lists.dismiss()
+        side?.hide()
     }
+    readonly property var side: phone.win ? phone.win.side : null
     Component.onCompleted: if (G.isSheet(place)) sheet = place
 
     function listen() { drawer.listen() }
     function back() {
-        if (lists.busy)
-            lists.dismiss()
-        else if (place !== "home")
+        if (place !== "home")
             phone.go("home")
         else
             phone.close()
@@ -120,11 +120,10 @@ Item {
                 blur: 1
                 blurMax: 64
                 blurMultiplier: 1.4
-                brightness: -0.12
-                saturation: 0.15
+                saturation: 0.5
                 autoPaddingEnabled: false
             }
-            Rectangle { anchors.fill: parent; color: Qt.rgba(0.03, 0.04, 0.08, 0.62) }
+            Rectangle { anchors.fill: parent; color: Qt.alpha(Glass.tintDeep, 0.66) }
         }
 
         OnePlusDrawer {
@@ -158,7 +157,7 @@ Item {
 
         Sheet {
             visible: opacity > 0 && root.sheet === "control"
-            OnePlusControl { anchors.fill: parent; phone: root.phone; dialogs: lists; clock: root.clock; day: root.day }
+            OnePlusControl { anchors.fill: parent; phone: root.phone; clock: root.clock; day: root.day }
         }
         Sheet {
             visible: opacity > 0 && root.sheet === "notes"
@@ -172,28 +171,26 @@ Item {
 
         OneText { x: 28; y: 17; text: root.clock; size: 15; strong: true; opacity: 1 - Math.min(1, root.pull * 3) }
         Row {
-            anchors { right: parent.right; rightMargin: 26 }
-            y: 16
-            spacing: 6
-            MaterialIcon { visible: root.phone.source.bluetoothOn; name: "bluetooth"; size: 17; color: OneLook.ink }
-            MaterialIcon { name: root.phone.source.networkKind === "ethernet" ? "settings_ethernet" : root.phone.source.wifiOn ? "wifi" : "wifi_off"; size: 17; color: OneLook.ink }
+            anchors { right: parent.right; rightMargin: 32 }
+            y: 14
+            spacing: 8
+            GlassIcon { visible: root.phone.source.bluetoothOn; name: "bluetooth" }
+            GlassIcon { name: root.phone.source.networkKind === "ethernet" ? "settings_ethernet" : root.phone.source.wifiOn ? "wifi" : "wifi_off" }
             Row {
                 visible: root.battery !== null && root.battery.isLaptopBattery
-                spacing: 2
-                MaterialIcon { name: UPower.onBattery ? "battery_full" : "battery_charging_full"; size: 17; fill: 1; color: OneLook.ink }
-                OneText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) : ""; size: 13; strong: true }
+                spacing: 4
+                GlassIcon { name: UPower.onBattery ? "battery_full" : "battery_charging_full" }
+                Slot { anchors.verticalCenter: parent.verticalCenter; widest: "100"; align: Text.AlignRight; text: root.battery ? Math.round(root.battery.percentage * 100) : ""; size: 14; strong: true }
             }
         }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 21; height: 21; radius: 11; color: "black" }
 
-        OnePlusDialogs { id: lists; phone: root.phone; onBusyChanged: if (!busy) root.listen() }
-
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 9 }
-            width: 132
-            height: 4
-            radius: 2
-            color: Qt.rgba(1, 1, 1, 0.9)
+            width: 136
+            height: 5
+            radius: 2.5
+            color: Glass.active
         }
 
         OnePlusGlow { anchors.fill: parent; phone: root.phone; clock: root.clock; day: root.day }
@@ -223,7 +220,7 @@ Item {
     }
 
     // Anywhere, unless a list there scrolls by itself ...
-    Drag { enabled: !lists.busy && !root.phone.screenOff && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
+    Drag { enabled: !root.phone.screenOff && root.place !== "drawer" && !(root.place === "notes" && notes.scrolls) }
 
     // ... and always from the bottom edge.
     Item {
@@ -231,6 +228,6 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 34
-        Drag { enabled: !lists.busy && !root.phone.screenOff; pressY: root.height }
+        Drag { enabled: !root.phone.screenOff; pressY: root.height }
     }
 }

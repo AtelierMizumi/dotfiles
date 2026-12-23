@@ -36,9 +36,21 @@ PanelWindow {
     WlrLayershell.namespace: "mizu-oneplus"
     WlrLayershell.keyboardFocus: phone.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { left: true; right: true; top: true; bottom: true }
-    mask: Region { item: win.phone.open ? stage : none }
+    // A click beside the phone puts it away, but the bar stays the bar's: one click there does what it says.
+    mask: Region {
+        item: win.phone.open ? stage : none
+        Region { item: barStrip; intersection: Intersection.Subtract }
+    }
+    Item {
+        id: barStrip
+        readonly property bool there: SettingsService.flag("bar.visible") && !BarPositionService.vertical
+        readonly property real room: win.wide ? win.height : win.restY - 468.5 * win.kUp      // never over the phone itself
+        width: there ? win.width : 0
+        height: there ? Math.round(Math.min(room, 60 * ShellScale.forScreen(win.screen))) : 0
+        y: BarPositionService.position === "bottom" ? win.height - height : 0
+    }
 
-    readonly property real kUp: Math.min(1.4, (height - 112) / 937)      // design units to pixels, standing
+    readonly property real kUp: S.standing(height - 112, 937)      // design units to pixels, standing
     readonly property real kWide: Math.min((width - 150) / 937, (height - 150) / 440)
     readonly property real restX: wide ? width / 2 : width - 28 - 220 * kUp            // it stands at the right, beside the work,
     readonly property real handX: Math.max(width / 2, width - 40 - 500 * kUp)          // and comes out from there to be turned
@@ -55,7 +67,9 @@ PanelWindow {
 
     // Escape, or `ipc call phone back`: one step back.
     function stepBack() {
-        if (turned)
+        if (side.openId !== "")
+            side.hide()
+        else if (turned)
             faceFront()
         else if (phone.screenOff)
             phone.toggleScreen()
@@ -143,7 +157,8 @@ PanelWindow {
     }
     Connections {
         target: win.phone
-        function onOpenChanged() { win.faceFront() }
+        function onOpenChanged() { win.faceFront(); win.side.hide() }
+        function onScreenOffChanged() { win.side.hide() }
     }
 
     Item { id: none }
@@ -201,16 +216,16 @@ PanelWindow {
                     return
                 const hit = win.touched(mouse.x, mouse.y)
                 if (hit === "power" || hit === "slider")
-                    side.press(hit, 0, 0)
+                    sideKeys.press(hit, 0, 0)
                 else if (hit === "volume-up" || hit === "volume-down")
-                    side.press("volume", 0, hit === "volume-up" ? 1 : -1)
+                    sideKeys.press("volume", 0, hit === "volume-up" ? 1 : -1)
                 else if (hit === "flash")
                     lamp.on = !lamp.on
                 else if (hit === "" || hit === "display")
                     win.faceFront()
             }
-            onReleased: side.release(false)
-            onCanceled: side.release(true)
+            onReleased: sideKeys.release(false)
+            onCanceled: sideKeys.release(true)
             onDoubleClicked: mouse => { if (mouse.button === Qt.RightButton) win.faceFront() }
             onClicked: mouse => { if (!win.turned && !home.running && mouse.button === Qt.LeftButton) win.phone.close() }
         }
@@ -275,9 +290,9 @@ PanelWindow {
                         shine: S.point(hand.q, [0, 0, 1])[0] * 70 + (body.yaw - 180) * 0.5
                         screen: body.still ? null : body.roll > 45 && wideLoader.item ? widePicture : picture
                         sideways: body.roll > 45 && wideLoader.item !== null
-                        power: side.power
-                        volume: side.volume
-                        slider: side.slider
+                        power: sideKeys.power
+                        volume: sideKeys.volume
+                        slider: sideKeys.slider
                         lamp: lamp.on
                         Behavior on slider { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     }
@@ -313,7 +328,7 @@ PanelWindow {
             y: Math.round(win.restY - 458.5 * win.kUp)
             scale: win.kUp
             transformOrigin: Item.TopLeft
-            OnePlusDisplay { id: display; phone: win.phone; keys: side }
+            OnePlusDisplay { id: display; phone: win.phone; keys: sideKeys }
         }
 
         // Settings, on the phone's side. Built on the first use and kept as long as the window.
@@ -343,14 +358,26 @@ PanelWindow {
                 x: win.restX + at.side * 224 * win.kUp - width / 2
                 y: win.restY - at.y * win.kUp - height / 2
                 cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => side.press(modelData, 0, height / 2 - mouse.y)
-                onReleased: side.release(false)
-                onCanceled: side.release(true)
+                onPressed: mouse => sideKeys.press(modelData, 0, height / 2 - mouse.y)
+                onReleased: sideKeys.release(false)
+                onCanceled: sideKeys.release(true)
             }
         }
     }
 
-    OnePlusKeys { id: side; phone: win.phone }
+    // The details of a tile, beside the phone and over everything else. Through the glass one sees the wallpaper, blurred.
+    BackgroundEffect.blurRegion: details.shown ? details.pane.blurRegion : null
+    readonly property alias side: details
+    SidePanel {
+        id: details
+        anchors.fill: parent
+        phone: win.phone
+        rightEdge: Math.round(win.restX - 220 * win.kUp) - 22
+        area: ({ x: 12, y: Math.round(win.restY - 468.5 * win.kUp), width: rightEdge - 12, height: Math.round(937 * win.kUp) })
+    }
+    onTurnedChanged: if (turned) side.hide()
+
+    OnePlusKeys { id: sideKeys; phone: win.phone }
     QtObject { id: lamp; property bool on: false }
     // What of the phone is under the pointer: "" beside it, else a part's name. Keys are thin, so near is enough.
     function touched(x, y) {
