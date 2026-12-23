@@ -21,12 +21,13 @@ Item {
         rescaleSize: 48
     }
 
-    function liftColor(c, fallback) {
+    function liftColor(c, fallback, hueShift) {
         if (!c)
             return fallback
-        const h = c.hsvHue < 0 ? 0 : c.hsvHue
-        const s = Math.max(0.58, Math.min(0.95, c.hsvSaturation * 1.25))
-        const v = Math.max(0.85, Math.min(1.0, c.hsvValue * 1.15))
+        const baseHue = c.hsvHue < 0 ? 0.58 : c.hsvHue
+        const h = (baseHue + (hueShift || 0) + 1.0) % 1.0
+        const s = Math.max(0.68, Math.min(0.96, c.hsvSaturation * 1.25))
+        const v = Math.max(0.92, Math.min(1.0, c.hsvValue * 1.18))
         return Qt.hsva(h, s, v, 1)
     }
 
@@ -42,11 +43,12 @@ Item {
             return defaults
         const score = c => c.hsvSaturation * (0.4 + c.hsvValue)
         found.sort((a, b) => score(b) - score(a))
+        // Spread hues slightly so monochrome blue covers still separate cleanly over the blue glass panel.
         return [
-            liftColor(found[0], defaults[0]),
-            liftColor(found[1] ?? found[0], defaults[1]),
-            liftColor(found[2] ?? found[0], defaults[2]),
-            liftColor(found[3] ?? found[1] ?? found[0], defaults[3])
+            liftColor(found[0], defaults[0], 0.0),
+            liftColor(found[1] ?? found[0], defaults[1], -0.07),
+            liftColor(found[2] ?? found[0], defaults[2], 0.11),
+            liftColor(found[3] ?? found[1] ?? found[0], defaults[3], 0.22)
         ]
     }
 

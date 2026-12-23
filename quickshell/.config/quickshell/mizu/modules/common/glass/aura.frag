@@ -66,14 +66,14 @@ void main() {
     float total = max(bandA + bandB + bandC, 0.001);
     vec3 waveColor = (pool0 * bandA + pool1 * bandB + pool2 * bandC) / total;
 
-    // Luminous crest glow along the upper silhouette (crest=0.50) + bottom floor glow.
-    float crest = exp(-pow((up - max(waveA, waveB)) * 6.0, 2.0)) * (0.18 + bass * 0.28 + treble * 0.24) * 0.50;
-    float baseGlow = exp(-up * 3.6) * (0.30 + bass * 0.38);
-    vec3 rimColor = mix(pool1, pool2, 0.5 + 0.5 * sin(uv.x * 4.5 + t * 1.6));
+    // Luminous pastel crest glow along the upper silhouette so it reads clearly over dark glass.
+    float crest = exp(-pow((up - max(waveA, waveB)) * 5.4, 2.0)) * (0.28 + bass * 0.42 + treble * 0.36) * 0.85;
+    float baseGlow = exp(-up * 3.2) * (0.38 + bass * 0.45);
+    vec3 rimColor = mix(mix(pool1, pool2, 0.5 + 0.5 * sin(uv.x * 4.5 + t * 1.6)), vec3(1.0), 0.32);
 
-    float fill = clamp(max(max(bandA * 0.68, bandB * 0.60), bandC * 0.52) + baseGlow * 0.40, 0.0, 0.78);
-    vec3 lit = waveColor * (0.82 + bass * 0.30 + mid * 0.20) + rimColor * crest * 0.95;
-    float verticalBoost = mix(1.0, 0.80, smoothstep(0.55, 1.0, up));
-    float a = clamp((fill + crest * 0.42) * verticalBoost * 0.82, 0.0, 0.67) * mask * energy * qt_Opacity;
+    float fill = clamp(max(max(bandA * 0.74, bandB * 0.66), bandC * 0.58) + baseGlow * 0.48, 0.0, 0.88);
+    vec3 lit = waveColor * (0.95 + bass * 0.35 + mid * 0.25) + rimColor * crest * 1.15;
+    float verticalBoost = mix(1.0, 0.86, smoothstep(0.60, 1.0, up));
+    float a = clamp((fill + crest * 0.48) * verticalBoost * 0.90, 0.0, 0.72) * mask * energy * qt_Opacity;
     fragColor = vec4(lit * a, a);
 }

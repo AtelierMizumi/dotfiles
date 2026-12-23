@@ -55,8 +55,8 @@ def compute_bands(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -> tuple[
             out.append(0.0)
             continue
         peak = float(np.max(mags[mask]))
-        # Gentle perceptual compression so quiet music still breathes.
-        val = min(1.0, max(0.0, (peak * 2.2) ** 0.72))
+        # Boost normal desktop listening levels (~0.01-0.15 peak) so the aura visibly breathes.
+        val = min(1.0, max(0.0, (peak * 8.5) ** 0.60))
         out.append(round(val, 4))
     return (out[0], out[1], out[2])
 
