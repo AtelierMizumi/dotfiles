@@ -4,10 +4,10 @@
 const WIDE_FROM = 1760
 const EDGE = 12
 const MARK = 34          // the red mark of a live microphone or screen share, 8 px before the right island
-const STEP = 12
+const STEP = 4
 const CENTER_MAX = 720
-const WIDE = { left: 372, center: 312, right: 503, slots: { resources: 344, status: 113, notifications: 34, privacy: 0 } }
-const SMALL = { left: 280, center: 312, right: 343, slots: { resources: 184, status: 113, notifications: 34, privacy: 0 } }
+const WIDE = { left: 372, center: 184, right: 503, slots: { resources: 344, status: 113, notifications: 34, privacy: 0 } }
+const SMALL = { left: 280, center: 184, right: 343, slots: { resources: 184, status: 113, notifications: 34, privacy: 0 } }
 
 function widths(screenWidth, modules) {
     const wide = screenWidth >= WIDE_FROM, table = wide ? WIDE : SMALL

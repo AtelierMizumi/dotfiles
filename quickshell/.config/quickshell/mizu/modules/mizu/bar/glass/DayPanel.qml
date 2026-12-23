@@ -21,7 +21,12 @@ Item {
     readonly property var chosenCell: root.cells.find(c => root.chosen === "" ? c.isToday : c.key === root.chosen) ?? null
     readonly property string chosenKey: root.chosenCell ? root.chosenCell.key : root.chosen
     readonly property var events: (CalendarCardService.byDay[root.chosenKey] ?? [])
-    implicitHeight: root.withPlayer ? 566 : 444
+    // Max 4 visible entries; grows/shrinks smoothly when picking another day or after sync.
+    readonly property int visibleRows: Math.min(4, Math.max(1, root.events.length))
+    readonly property int eventsHeight: root.visibleRows * 26
+    readonly property int weatherY: 322 + root.eventsHeight + 14
+    readonly property int playerY: root.weatherY + 48
+    implicitHeight: root.withPlayer ? (root.playerY + 112 + 18) : (root.weatherY + 48)
     function prepare() {
         root.withPlayer = root.bar.mediaSource.present && root.bar.shows("media")
         root.shift = 0
@@ -85,14 +90,14 @@ Item {
         width: parent.width - 48
         GlassText {
             visible: root.events.length === 0
-            height: 52
+            height: 26
             width: parent.width
             verticalAlignment: Text.AlignVCenter
             soft: true
             text: Glass.t("Nothing planned", "Không có sự kiện nào")
         }
         Repeater {
-            model: root.events.slice(0, 2)
+            model: root.events.slice(0, 4)
             Row {
                 id: event
                 required property var modelData
@@ -100,12 +105,12 @@ Item {
                 height: 26
                 spacing: 12
                 Slot { widest: "Cả ngày"; text: event.modelData.time || Glass.t("All day", "Cả ngày"); soft: true }
-                Slot { width: root.width - 48 - 74; text: event.modelData.title + (event.index === 1 && root.events.length > 2 ? "  +" + (root.events.length - 2) : ""); strong: true }
+                Slot { width: root.width - 48 - 74; text: event.modelData.title + (event.index === 3 && root.events.length > 4 ? "  +" + (root.events.length - 4) : ""); strong: true }
             }
         }
     }
     Row {
-        x: 24; y: 388
+        x: 24; y: root.weatherY
         spacing: 12
         GlassIcon { anchors.verticalCenter: parent.verticalCenter; name: root.bar.weatherSource.iconName; size: 26 }
         GlassText { anchors.verticalCenter: parent.verticalCenter; text: root.bar.weatherSource.temperatureText || "--"; size: Glass.textTitle; strong: true }
@@ -116,7 +121,7 @@ Item {
     Item {
         id: player
         visible: root.withPlayer
-        x: 18; y: 436
+        x: 18; y: root.playerY
         width: parent.width - 36
         height: 112
         readonly property var media: root.bar.mediaSource

@@ -53,6 +53,30 @@ Item {
         grow.easing.overshoot = Glass.overshoot
         grow.start()
     }
+    function fitGoal(nextGoal) {
+        if (!root.open || nextGoal === root.goal)
+            return
+        grow.stop()
+        root.goal = nextGoal
+        if (Glass.reduced) {
+            root.extra = nextGoal
+            return
+        }
+        grow.from = root.extra
+        grow.to = nextGoal
+        grow.duration = nextGoal > root.extra ? Glass.openMs : Glass.closeMs
+        grow.easing.type = nextGoal > root.extra ? Easing.OutBack : Easing.OutCubic
+        grow.easing.overshoot = Glass.overshoot
+        grow.start()
+    }
+    Connections {
+        target: bodyHost.item
+        ignoreUnknownSignals: true
+        function onImplicitHeightChanged() {
+            if (root.open && bodyHost.item)
+                root.fitGoal(bodyHost.item.implicitHeight)
+        }
+    }
     NumberAnimation { id: grow; target: root; property: "extra"; onFinished: if (!root.open) root.closed() }
 
     GlassPane {

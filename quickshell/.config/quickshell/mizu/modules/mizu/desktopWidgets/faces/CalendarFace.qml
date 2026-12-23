@@ -25,6 +25,10 @@ Item {
     readonly property string todayKey: E.keyOf(root.today)
     readonly property var byDay: CalendarCardService.byDay
     readonly property var entries: root.chosen !== "" ? (root.byDay[root.chosen] ?? []) : E.upcoming(CalendarCardService.events, root.today, 80)
+    // Dynamic height capped at 4 visible rows so long lists scroll instead of overflowing the screen.
+    readonly property int visibleRows: Math.min(4, Math.max(1, root.entries.length))
+    readonly property int listHeight: root.visibleRows * 56
+    readonly property int belowHeight: 40 + root.listHeight + 16
 
     function turn(by) {
         root.shift += by
@@ -80,10 +84,11 @@ Item {
                     readonly property var list: root.byDay[it.key] ?? []
                     x: (index % 7) * root.cell; y: Math.floor(index / 7) * 37
                     width: root.cell; height: 37
+                    HoverHandler { id: dayHover }
                     Rectangle {
                         anchors.centerIn: parent
                         width: 34; height: 34; radius: 17
-                        color: day.now ? Glass.active : (dayPress.containsMouse ? Glass.fillHover : (root.chosen === day.it.key ? Glass.fill : "transparent"))
+                        color: day.now ? Glass.active : (root.chosen === day.it.key ? Glass.fillHover : (dayHover.hovered ? Glass.fill : "transparent"))
                         Behavior on color { ColorAnimation { duration: Glass.pressMs } }
                     }
                     GlassText {
@@ -122,7 +127,7 @@ Item {
     Item {
         id: below
         y: 316
-        width: parent.width; height: 244
+        width: parent.width; height: root.belowHeight
         visible: opacity > 0
         opacity: root.small ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
@@ -146,8 +151,9 @@ Item {
                 GlassIcon { anchors.centerIn: parent; name: "sync"; size: 20 }
             }
             GlassText {
-                x: 24; y: 84; width: parent.width - 48
+                x: 24; y: 40; width: parent.width - 48; height: 56
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 visible: root.entries.length === 0
                 soft: true
                 text: CalendarCardService.syncing ? Glass.t("Syncing...", "Đang đồng bộ...") : (root.chosen === "" ? Glass.t("Nothing planned", "Chưa có gì sắp tới") : Glass.t("Nothing on this day", "Ngày này trống"))
@@ -155,7 +161,7 @@ Item {
             ListView {
                 id: list
                 x: 12; y: 40
-                width: parent.width - 24; height: 192
+                width: parent.width - 24; height: root.listHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height

@@ -30,4 +30,12 @@ function line(notice) {
     return app === "" || app === title ? (title || app) : (title === "" ? app : app + ": " + title)
 }
 
-if (typeof module !== "undefined") module.exports = { push, next, stays, line }
+function holdMs(notice) {
+    if (!notice)
+        return 2000
+    const len = notice.more ? 20 : line(notice).length
+    // Base 2s, adding reading time by length, strictly capped at 4s.
+    return Math.min(4000, Math.max(2000, 1500 + len * 45))
+}
+
+if (typeof module !== "undefined") module.exports = { push, next, stays, line, holdMs }

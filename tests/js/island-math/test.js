@@ -4,9 +4,9 @@ const assert = require("assert")
 const I = require(require("../lib/locate.js")("modules/mizu/bar/glass/IslandMath.js"))
 const all = { resources: true, status: true, notifications: true, privacy: true }
 
-assert.deepStrictEqual(I.widths(1920, all), { left: 372, center: 312, right: 503, wide: true })
-assert.deepStrictEqual(I.widths(1760, all), { left: 372, center: 312, right: 503, wide: true })
-assert.deepStrictEqual(I.widths(1759, all), { left: 280, center: 312, right: 343, wide: false })
+assert.deepStrictEqual(I.widths(1920, all), { left: 372, center: 184, right: 503, wide: true })
+assert.deepStrictEqual(I.widths(1760, all), { left: 372, center: 184, right: 503, wide: true })
+assert.deepStrictEqual(I.widths(1759, all), { left: 280, center: 184, right: 343, wide: false })
 // A module that is switched off gives its place back, exactly.
 assert.strictEqual(I.widths(1920, Object.assign({}, all, { resources: false })).right, 503 - 344)
 assert.strictEqual(I.widths(1366, Object.assign({}, all, { resources: false })).right, 343 - 184)
@@ -32,7 +32,7 @@ for (const w of [1280, 1366, 1536, 1600, 1760, 1920, 2560, 3440]) {
         const got = I.center(r, w, wanted), x = (w - got) / 2
         assert.ok(got >= before && got % 2 === 0, w + ": grows with the text, evenly on both sides")
         assert.ok(got >= Math.min(wanted, r.center.max), w + ": the text fits while there is room")
-        assert.ok(got - wanted < 12 || got === r.center.width, w + ": no more than one step is left empty")
+        assert.ok(got - wanted < 4 || got === r.center.width, w + ": no more than one step is left empty")
         assert.ok(x - (r.left.x + r.left.width) >= 12, w + ": room on the left")
         assert.ok(r.privacy.x - (x + got) >= 12, w + ": room on the right, with the microphone live")
         before = got
@@ -42,6 +42,6 @@ for (const w of [1280, 1366, 1536, 1600, 1760, 1920, 2560, 3440]) {
 // A small difference in the text is no difference in the island.
 {
     const r = I.rects(1920, all)
-    assert.strictEqual(I.center(r, 1920, 410), I.center(r, 1920, 418))
+    assert.strictEqual(I.center(r, 1920, 409), I.center(r, 1920, 412))
 }
 console.log("island math passed")

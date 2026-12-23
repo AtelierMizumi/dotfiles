@@ -14,14 +14,22 @@ Item {
     readonly property bool hasSong: root.bar.shows("media") && (root.bar.mediaSource.present || BarProbe.fake.title !== undefined)
     readonly property string weatherLine: root.bar.weatherSource.temperatureText === "" ? "" : root.bar.weatherSource.temperatureText + "  " + root.bar.weatherText
     readonly property string noticeLine: !root.bar.notice ? "" : (root.bar.notice.more ? Glass.t(root.bar.notice.more + " more notifications", "Còn " + root.bar.notice.more + " thông báo nữa") : N.line(root.bar.notice))
-    // What the island is measured for. A notification only ever widens it: it is gone again in four seconds.
+    // What the island is measured for: the notification while one is up, otherwise the song/weather.
     readonly property string restText: hasSong ? (BarProbe.fake.title ?? root.bar.mediaSource.title) : (root.bar.shows("weather") ? weatherLine : "")
     readonly property real restWidth: restText === "" ? 0 : restMetrics.advanceWidth
     readonly property real noticeWidth: root.bar.notice === null ? 0 : noticeMetrics.advanceWidth
-    readonly property int wantedNow: Math.ceil(date.x + date.width + 40 + Math.max(restWidth, noticeWidth) + 24)
+    readonly property real activeTextWidth: root.bar.notice !== null ? noticeWidth : restWidth
+    readonly property int wantedNow: Math.ceil(date.x + date.width + (activeTextWidth > 0 ? 40 + activeTextWidth + 14 : 6))
     property int wantedWidth: 0
-    // Players clear the title between two songs: wait until it is there.
-    onWantedNowChanged: calm.restart()
+    // Resize immediately for notifications; debounce briefly when players swap tracks.
+    onWantedNowChanged: {
+        if (root.bar.notice !== null) {
+            calm.stop()
+            root.wantedWidth = root.wantedNow
+        } else {
+            calm.restart()
+        }
+    }
     Component.onCompleted: wantedWidth = wantedNow
     Timer { id: calm; interval: 180; onTriggered: root.wantedWidth = root.wantedNow }
     TextMetrics { id: restMetrics; font: probeText.font; text: root.restText }
@@ -102,8 +110,29 @@ Item {
             }
         }
         Kind {
+            id: noticeKind
             current: line.notice !== null
-            GlassIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: N.stays(line.notice) ? "priority_high" : "notifications"; size: 20; color: N.stays(line.notice) ? Glass.warnInk : Glass.ink }
+            onCurrentChanged: {
+                if (current && !Glass.reduced && !N.stays(line.notice))
+                    bellShake.restart()
+            }
+            GlassIcon {
+                id: bellIcon
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                transformOrigin: Item.Top
+                name: N.stays(line.notice) ? "priority_high" : "notifications"
+                size: 20
+                color: N.stays(line.notice) ? Glass.warnInk : Glass.ink
+                SequentialAnimation {
+                    id: bellShake
+                    NumberAnimation { target: bellIcon; property: "rotation"; to: -16; duration: 70; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: bellIcon; property: "rotation"; to: 14; duration: 100; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: bellIcon; property: "rotation"; to: -10; duration: 90; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: bellIcon; property: "rotation"; to: 6; duration: 80; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: bellIcon; property: "rotation"; to: 0; duration: 80; easing.type: Easing.OutQuad }
+                }
+            }
             Slot {
                 property string last: ""
                 anchors { left: parent.left; leftMargin: 40; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }

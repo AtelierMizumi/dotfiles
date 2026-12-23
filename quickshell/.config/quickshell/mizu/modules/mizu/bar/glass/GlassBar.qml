@@ -146,18 +146,26 @@ PanelWindow {
     property var notices: []
     readonly property var notice: win.notices.length > 0 ? win.notices[0] : null
     property string lastKey: ""
+    function restartNoticeTimer() {
+        if (!win.notice || N.stays(win.notice)) {
+            noticeTime.stop()
+            return
+        }
+        noticeTime.interval = N.holdMs(win.notice)
+        noticeTime.restart()
+    }
     function present(n) {
         win.notices = N.push(win.notices, n)
         if (!noticeTime.running)
-            noticeTime.restart()
+            win.restartNoticeTimer()
     }
     function passNotice() {
         win.notices = N.next(win.notices)
         if (win.notices.length > 0)
-            noticeTime.restart()
+            win.restartNoticeTimer()
     }
-    Timer { id: noticeTime; interval: 4000; onTriggered: if (!N.stays(win.notice)) win.passNotice() }
-    onNoticeChanged: if (win.notice && !N.stays(win.notice)) noticeTime.restart()
+    Timer { id: noticeTime; interval: 2500; onTriggered: if (!N.stays(win.notice)) win.passNotice() }
+    onNoticeChanged: if (win.notice && !N.stays(win.notice)) win.restartNoticeTimer()
     Connections {
         target: win.phone ? win.phone.notificationSource : null
         function onEntriesChanged() {
