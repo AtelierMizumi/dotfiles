@@ -63,26 +63,26 @@ void main() {
     float tilt = (0.07 + mid * 0.12) * sin(uv.x * 2.8 + t)
                + (0.03 + treble * 0.08) * cos(uv.x * 4.4 - t * 1.25);
 
-    // Real audio energy pushes the entire luminous curtain upward from the bottom edge.
-    float level = clamp(bass * 0.62 + mid * 0.30 + treble * 0.18, 0.0, 1.2);
-    float reach = 0.42 + level * 0.58; // calm bottom glow when quiet, surges cleanly toward top on beats.
+    // Real audio energy pushes the soft curtain higher and brightens it from a dim, calm floor.
+    float level = clamp(bass * 0.60 + mid * 0.30 + treble * 0.18, 0.0, 1.15);
+    float reach = 0.62 + level * 0.44; // taller soft blanket covering more card height even when quiet.
     float raw = clamp((reach + tilt - up) / max(reach, 0.01), 0.0, 1.0);
 
-    // Smooth exponential falloff: bright/dense at bottom, silky fade to zero at top (NO hard line).
-    float curtain = pow(raw, 2.05);
+    // Gentler power curve gives a thicker, softer gradient transition without harsh glare.
+    float curtain = pow(raw, 1.45);
 
-    // Subtle horizontal color sweep across the cover's lifted hues (analogous, never muddy).
-    float drift = 0.14 * sin(t * 0.65);
+    // Subtle horizontal color sweep across the cover's lifted hues.
+    float drift = 0.14 * sin(t * 0.60);
     vec3 baseCol = mix(color0.rgb, color1.rgb, smoothstep(0.05, 0.72, uv.x + drift));
     baseCol = mix(baseCol, color2.rgb, smoothstep(0.45, 1.00, uv.x - drift * 0.5) * 0.65);
 
-    // Signature Gemini Live vertical ramp: deep cover color -> vivid mid -> white-pastel bottom core.
-    float coreMask = pow(clamp(1.0 - up / max(0.28 + bass * 0.34, 0.01), 0.0, 1.0), 2.2);
-    vec3 coreCol = mix(baseCol, vec3(1.0), 0.76);
-    vec3 col = mix(baseCol * 1.08, coreCol, coreMask * (0.68 + bass * 0.32));
+    // Softer Gemini Live vertical ramp: wider body, lower max glare, dim calm floor that scales with audio.
+    float coreMask = pow(clamp(1.0 - up / max(0.38 + bass * 0.32, 0.01), 0.0, 1.0), 1.8);
+    vec3 coreCol = mix(baseCol, vec3(1.0), 0.42);
+    vec3 col = mix(baseCol * 0.90, coreCol, coreMask * (0.42 + bass * 0.36));
 
-    // Gentle bottom-edge bloom + soft top feather to preserve crisp white player text.
-    float alpha = clamp(curtain * (0.62 + level * 0.32) + coreMask * (0.18 + bass * 0.24), 0.0, 0.90);
+    // Lower min & max brightness; stronger audio reactivity on the quiet floor.
+    float alpha = clamp(curtain * (0.20 + level * 0.62) + coreMask * (0.04 + bass * 0.32), 0.0, 0.62);
 
     // Half-level film dither against banding in wide dark gradients (matches glass.frag).
     float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;

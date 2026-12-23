@@ -63,7 +63,7 @@ def compute_bands(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -> tuple[
     return (out[0], out[1], out[2])
 
 
-def _smooth(prev: float, target: float, attack: float = 0.68, release: float = 0.22) -> float:
+def _smooth(prev: float, target: float, attack: float = 0.34, release: float = 0.13) -> float:
     k = attack if target > prev else release
     return prev + (target - prev) * k
 
