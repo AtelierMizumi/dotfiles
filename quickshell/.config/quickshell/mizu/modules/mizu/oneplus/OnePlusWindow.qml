@@ -54,20 +54,64 @@ PanelWindow {
         }
         return null
     }
-    // Open only while scrcpy is feeding the device: opened earlier, Qt reads the
-    // format left from before and shows black.
+    // scrcpy says the sink is up before it has set the device's format, and a
+    // camera opened in that gap fails for good: open a little later, and again
+    // if no frame has arrived.
+    readonly property bool camWanted: win.mirrorLive && PhoneLinkService.sinkReady
+    property bool camOpen: false
+    property bool camSeen: false
+    property int camTries: 0
+    onCamWantedChanged: {
+        camOpen = false
+        camSeen = false
+        camTries = 0
+        if (camWanted)
+            camTimer.restart()
+        else
+            camTimer.stop()
+    }
+    // Device first, then the format: choosing a device resets the format. With no
+    // writer yet the sink offers every format there is and Qt takes the first
+    // (BGR4), which shows black, so ask for the one scrcpy writes.
+    function aimCamera() {
+        if (mirrorDevice === null)
+            return
+        phoneCam.cameraDevice = mirrorDevice
+        const yuv420p = 13                      // QVideoFrameFormat::Format_YUV420P
+        const format = mirrorDevice.videoFormats.find(f => f.pixelFormat === yuv420p)
+        if (format !== undefined)
+            phoneCam.cameraFormat = format
+    }
+    Timer {
+        id: camTimer
+        interval: win.camOpen ? 2000 : 600
+        onTriggered: {
+            if (!win.camOpen) {
+                win.aimCamera()
+                win.camOpen = true
+                win.camTries++
+                restart()
+            } else if (!win.camSeen && win.camTries < 6) {
+                win.camOpen = false
+                restart()
+            }
+        }
+    }
+    Connections {
+        target: phoneVideo.videoSink
+        enabled: !win.camSeen
+        function onVideoFrameChanged() {
+            if (phoneVideo.videoSink.videoSize.width > 0)
+                win.camSeen = true
+        }
+    }
+    // Open only while scrcpy is feeding the device.
     Camera {
         id: phoneCam
         // never the laptop's webcam: only the device that is the phone's sink
         readonly property bool onPhone: win.mirrorDevice !== null && String(cameraDevice.id) === String(win.mirrorDevice.id)
-        active: win.mirrorLive && PhoneLinkService.sinkReady && onPhone
+        active: win.camOpen && win.camWanted && onPhone
         onErrorOccurred: (err, errStr) => console.warn("phone camera:", errStr)
-    }
-    Binding {
-        target: phoneCam
-        property: "cameraDevice"
-        value: win.mirrorDevice
-        when: win.mirrorDevice !== null
     }
     CaptureSession {
         camera: phoneCam
