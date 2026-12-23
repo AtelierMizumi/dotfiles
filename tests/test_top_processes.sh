@@ -4,7 +4,7 @@ set -uo pipefail
 SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/quickshell/.config/quickshell/mizu/scripts/system/top-processes.sh"
 passed=0 failed=0
 check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; passed=$((passed + 1)); else echo "FAIL $1: got '$2', expected '$3'"; failed=$((failed + 1)); fi; }
-start_of() { local line; line=$(<"/proc/$1/stat"); set -- ${line##*) }; echo "${20}"; }
+start_of() { local line; local -a part; line=$(<"/proc/$1/stat"); read -ra part <<<"${line##*) }"; echo "${part[19]}"; }
 alive() { kill -0 "$1" 2>/dev/null && [[ $(ps -o stat= -p "$1") != Z* ]] && echo yes || echo no; }
 
 sleep 60 & one=$!; sleep 60 & two=$!; sleep 60 & three=$!
