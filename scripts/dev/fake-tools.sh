@@ -14,7 +14,7 @@ if [[ "$(basename "$0")" == fake-tools.sh ]]; then
   sed "s|^STATE=.*|STATE='$dir/state'|" "$0" >"$dir/bin/.tool"
   chmod +x "$dir/bin/.tool"
   for name in dns warp-cli tailscale waydroid fcitx5-remote pactl wpctl nmcli bluetoothctl wlsunset pkill pgrep systemctl loginctl \
-    brightnessctl ddcutil wl-mirror systemd-inhibit setpriv notify-send adb; do
+    brightnessctl ddcutil wl-mirror systemd-inhibit setpriv notify-send adb niri; do
     ln -sf .tool "$dir/bin/$name"
   done
   ln -sf "$dir/bin/.tool" "$dir/home/.config/niri/scripts/niri-display-mode"
@@ -58,6 +58,10 @@ case "$name $*" in
   "fcitx5-remote -n") get fcitx ;;
   "fcitx5-remote -s "*) slow "$@"; put fcitx "$2" ;;
   "niri-display-mode "*) slow "$@"; put displays "$1" ;;
+  "niri msg --json outputs")      # a laptop with a second monitor; everything else goes to the nested niri
+    case "$(get displays)" in pc) a='{}' b=null ;; second) a=null b='{}' ;; *) a='{}' b='{}' ;; esac
+    printf '{"eDP-1":{"make":"Panel","logical":%s},"HDMI-A-1":{"make":"ASUSTek COMPUTER INC","logical":%s}}\n' "$a" "$b" ;;
+  niri*) exec /usr/bin/niri "$@" ;;
   "pgrep -x wl-mirror") [[ "$(get displays)" == mirror ]] ;;
   "pgrep -x wlsunset") [[ "$(get nightlight)" == on ]] ;;
   pgrep*) exit 1 ;;
@@ -114,6 +118,8 @@ JSON
   "brightnessctl "*" g") get brightness ;;
   "brightnessctl "*" m") echo 100 ;;
   systemd-inhibit* | setpriv*) did "$name"; exec sleep 300 ;;
-  "ddcutil "*) ;;
+  "ddcutil detect "*) printf 'Display 1\n   I2C bus:  /dev/i2c-9\n   DRM connector:  card9-winit\n' ;;
+  "ddcutil "*getvcp*) echo "VCP 10 C $(get brightness) 100" ;;
+  "ddcutil "*setvcp*) did "$@" ;;
   *) did "$@" ;;
 esac

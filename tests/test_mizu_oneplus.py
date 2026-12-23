@@ -122,6 +122,41 @@ class ClockTest(unittest.TestCase):
             self.assertNotRegex(code(path.relative_to(SHELL)), r"\b[xy]Scale\b|font\.stretch", path.name)
 
 
+class ControlCentreTest(unittest.TestCase):
+    """The tiles (TileCatalog.js) and what they do (docs/superpowers/specs/2026-12-23-mizu-v3-design.md)."""
+
+    def test_every_tile_does_something(self):
+        ids = re.findall(r'\{ id: "(\w+)"', read("modules/mizu/oneplus/TileCatalog.js"))
+        self.assertEqual(len(ids), 12)
+        acts = code("modules/mizu/oneplus/OnePlusControl.qml").split("readonly property var acts: ({", 1)[1].split("\n    })", 1)[0]
+        for name in ids:
+            body = re.search(rf"\n        {name}: \{{(.*?)(?=\n        \w+: \{{|\Z)", acts, re.S)
+            self.assertIsNotNone(body, name)
+            for part in ("there:", "on:", "tap:"):
+                self.assertIn(part, body.group(1), name)
+
+    def test_the_order_is_text_so_a_poll_does_not_rebuild_the_tiles(self):
+        control = code("modules/mizu/oneplus/OnePlusControl.qml")
+        self.assertRegex(control, r"property string order: C\.order\([^\n]*\.join\(\)")
+
+    def test_the_tiles_hold_their_place_whatever_they_show(self):
+        tile = code("modules/mizu/oneplus/OnePlusControl.qml").split("id: tile\n", 1)[1]
+        self.assertRegex(tile, r"width: 94\b")
+        self.assertRegex(tile, r"x: 22 \+ 94 \* \(index % 4\)")
+
+
+class BesideTheBarTest(unittest.TestCase):
+    def test_a_click_on_the_bar_reaches_the_bar_while_the_phone_is_open(self):
+        window = code("modules/mizu/oneplus/OnePlusWindow.qml")
+        mask = window.split("mask: Region {", 1)[1].split("Item {", 1)[0]
+        self.assertIn("win.phone.open ? stage : none", mask, "everywhere else a click puts the phone away")
+        self.assertRegex(mask, r"Region \{ item: barStrip; intersection: Intersection\.Subtract \}")
+        strip = window.split("id: barStrip", 1)[1].split("\n    }", 1)[0]
+        self.assertIn('SettingsService.flag("bar.visible") && !BarPositionService.vertical', strip)
+        self.assertRegex(strip, r"60 \* ShellScale\.forScreen\(win\.screen\)")
+        self.assertIn('BarPositionService.position === "bottom" ? win.height - height : 0', strip)
+
+
 class RulesTest(unittest.TestCase):
     def test_the_display_is_never_given_to_a_3d_texture(self):
         window = code("modules/mizu/oneplus/OnePlusWindow.qml")

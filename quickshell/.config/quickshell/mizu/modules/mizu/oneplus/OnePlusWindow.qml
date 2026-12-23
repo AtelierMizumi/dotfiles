@@ -36,9 +36,21 @@ PanelWindow {
     WlrLayershell.namespace: "mizu-oneplus"
     WlrLayershell.keyboardFocus: phone.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { left: true; right: true; top: true; bottom: true }
-    mask: Region { item: win.phone.open ? stage : none }
+    // A click beside the phone puts it away, but the bar stays the bar's: one click there does what it says.
+    mask: Region {
+        item: win.phone.open ? stage : none
+        Region { item: barStrip; intersection: Intersection.Subtract }
+    }
+    Item {
+        id: barStrip
+        readonly property bool there: SettingsService.flag("bar.visible") && !BarPositionService.vertical
+        readonly property real room: win.wide ? win.height : win.restY - 468.5 * win.kUp      // never over the phone itself
+        width: there ? win.width : 0
+        height: there ? Math.round(Math.min(room, 60 * ShellScale.forScreen(win.screen))) : 0
+        y: BarPositionService.position === "bottom" ? win.height - height : 0
+    }
 
-    readonly property real kUp: Math.min(1.4, (height - 112) / 937)      // design units to pixels, standing
+    readonly property real kUp: S.standing(height - 112, 937)      // design units to pixels, standing
     readonly property real kWide: Math.min((width - 150) / 937, (height - 150) / 440)
     readonly property real restX: wide ? width / 2 : width - 28 - 220 * kUp            // it stands at the right, beside the work,
     readonly property real handX: Math.max(width / 2, width - 40 - 500 * kUp)          // and comes out from there to be turned

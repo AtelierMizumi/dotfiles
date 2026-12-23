@@ -198,7 +198,9 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         content = tiles_file.read_text(encoding="utf-8")
         self.assertIn('"l2d"', content)
         control = (MIZU_DIR / "modules/mizu/oneplus/OnePlusControl.qml").read_text(encoding="utf-8")
-        self.assertRegex(control, r'"Live2D"; on: root\.source\.l2dOn; onTapped: root\.source\.toggleL2d\(\)')
+        self.assertRegex(control, r'l2d: \{[^}]*on: root\.source\.l2dOn, tap: \(\) => root\.source\.toggleL2d\(\) \}')
+        catalogue = (MIZU_DIR / "modules/mizu/oneplus/TileCatalog.js").read_text(encoding="utf-8")
+        self.assertIn('{ id: "l2d", icon: "person", en: "Live2D"', catalogue)
         source_file = MIZU_DIR / "services/QuickSource.qml"
         content = source_file.read_text(encoding="utf-8")
         self.assertIn("function toggleL2d()", content)
