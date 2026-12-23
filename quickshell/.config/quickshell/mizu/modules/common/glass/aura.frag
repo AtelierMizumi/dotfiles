@@ -42,20 +42,20 @@ void main() {
     float up = 1.0 - uv.y;
     float t = time * (0.95 + mid * 1.15);
 
-    // Three layered soft color wave crests rising from the bottom edge (organic waveform horizon, no hard bars).
-    float waveA = 0.24 + bass * 0.44
-                + 0.08 * sin(uv.x * 5.2 + t * 1.35) * (0.4 + bass * 1.2)
-                + 0.05 * sin(uv.x * 10.5 - t * 0.90) * (0.3 + mid * 1.1);
-    float waveB = 0.18 + mid * 0.40
-                + 0.09 * sin(uv.x * 6.8 - t * 1.65 + 1.7) * (0.4 + mid * 1.3)
-                + 0.04 * cos(uv.x * 12.0 + t * 1.10) * (0.3 + treble * 1.0);
-    float waveC = 0.14 + treble * 0.36
-                + 0.07 * sin(uv.x * 9.4 + t * 2.10 + 3.2) * (0.4 + treble * 1.4);
+    // Tuned from simulator: waveHeight=0.60 opacity=0.67 crest=0.50 blur=0.34
+    float waveA = 0.22 + bass * 0.38
+                + 0.07 * sin(uv.x * 5.2 + t * 1.35) * (0.4 + bass * 1.1)
+                + 0.04 * sin(uv.x * 10.5 - t * 0.90) * (0.3 + mid * 1.0);
+    float waveB = 0.18 + mid * 0.34
+                + 0.08 * sin(uv.x * 6.8 - t * 1.65 + 1.7) * (0.4 + mid * 1.2)
+                + 0.04 * cos(uv.x * 12.0 + t * 1.10) * (0.3 + treble * 0.9);
+    float waveC = 0.14 + treble * 0.30
+                + 0.06 * sin(uv.x * 9.4 + t * 2.10 + 3.2) * (0.4 + treble * 1.3);
 
-    // Soft Gaussian falloff upward from each crest so waves blend like blurred aurora.
+    // Soft Gaussian falloff upward from each crest (blur=0.34 feather).
     float bandA = smoothstep(waveA + 0.34, waveA - 0.16, up);
-    float bandB = smoothstep(waveB + 0.28, waveB - 0.14, up);
-    float bandC = smoothstep(waveC + 0.24, waveC - 0.12, up);
+    float bandB = smoothstep(waveB + 0.34, waveB - 0.16, up);
+    float bandC = smoothstep(waveC + 0.32, waveC - 0.14, up);
 
     // Horizontal color pools drifting along the bottom edge so the spectrum shifts like Gemini Live.
     float shift = sin(t * 0.55) * 0.14;
@@ -66,15 +66,14 @@ void main() {
     float total = max(bandA + bandB + bandC, 0.001);
     vec3 waveColor = (pool0 * bandA + pool1 * bandB + pool2 * bandC) / total;
 
-    // Bright luminous crest glow along the upper silhouette of the waves + bottom floor glow.
-    float crest = exp(-pow((up - max(waveA, waveB)) * 6.2, 2.0)) * (0.28 + bass * 0.42 + treble * 0.35);
-    float baseGlow = exp(-up * 3.8) * (0.36 + bass * 0.45);
+    // Luminous crest glow along the upper silhouette (crest=0.50) + bottom floor glow.
+    float crest = exp(-pow((up - max(waveA, waveB)) * 6.0, 2.0)) * (0.18 + bass * 0.28 + treble * 0.24) * 0.50;
+    float baseGlow = exp(-up * 3.6) * (0.30 + bass * 0.38);
     vec3 rimColor = mix(pool1, pool2, 0.5 + 0.5 * sin(uv.x * 4.5 + t * 1.6));
 
-    float fill = clamp(max(max(bandA * 0.72, bandB * 0.64), bandC * 0.58) + baseGlow * 0.45, 0.0, 0.92);
-    vec3 lit = waveColor * (0.85 + bass * 0.35 + mid * 0.22) + rimColor * crest * 0.78;
-    // Slight feather so the bottom edge melts brightly and top stays readable for white text.
-    float verticalBoost = mix(1.0, 0.82, smoothstep(0.55, 1.0, up));
-    float a = clamp((fill + crest * 0.38) * verticalBoost, 0.0, 0.88) * mask * energy * qt_Opacity;
+    float fill = clamp(max(max(bandA * 0.68, bandB * 0.60), bandC * 0.52) + baseGlow * 0.40, 0.0, 0.78);
+    vec3 lit = waveColor * (0.82 + bass * 0.30 + mid * 0.20) + rimColor * crest * 0.95;
+    float verticalBoost = mix(1.0, 0.80, smoothstep(0.55, 1.0, up));
+    float a = clamp((fill + crest * 0.42) * verticalBoost * 0.82, 0.0, 0.67) * mask * energy * qt_Opacity;
     fragColor = vec4(lit * a, a);
 }
