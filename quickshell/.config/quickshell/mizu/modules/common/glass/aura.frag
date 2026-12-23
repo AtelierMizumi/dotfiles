@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float treble;
     float energy;
     float radius;
+    float cornerPower;
     vec2 size;
     vec4 color0;
     vec4 color1;
@@ -33,8 +34,22 @@ float roundedBoxSdf(vec2 p, vec2 halfSize, float r) {
 void main() {
     vec2 uv = qt_TexCoord0;
     vec2 p = (uv - 0.5) * size;
-    float sd = roundedBoxSdf(p, size * 0.5, radius);
-    float mask = 1.0 - smoothstep(-1.0, 1.0, sd);
+    // Exact same superellipse SDF as glass.frag so corners hug GlassPane's rim with zero gap.
+    float px = max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-4);
+    vec2 halfSize = size * 0.5;
+    float r = clamp(radius, 0.001, max(0.001, min(halfSize.x, halfSize.y)));
+    vec2 q = abs(p) - halfSize + r;
+    float d;
+    if (min(q.x, q.y) <= 0.0) {
+        d = max(q.x, q.y) - r;
+    } else {
+        float cp = max(cornerPower, 2.0);
+        float k = pow(pow(q.x, cp) + pow(q.y, cp), 1.0 / cp);
+        vec2 g = pow(q / k, vec2(cp - 1.0));
+        d = (k - r) / max(length(g), 1e-4);
+    }
+    // Inset 1 device pixel inside GlassPane's lit border.
+    float mask = clamp(0.5 - d / px - 1.0, 0.0, 1.0);
     if (mask <= 0.001) {
         fragColor = vec4(0.0);
         return;

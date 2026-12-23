@@ -104,6 +104,7 @@ Item {
         visible: root.energy > 0.005
         property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
         property real radius: root.radius
+        property real cornerPower: Glass.power
         property real time: root.elapsed
         property real bass: root.bass
         property real mid: root.mid
