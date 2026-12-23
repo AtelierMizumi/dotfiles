@@ -45,7 +45,8 @@ Tasks 0 and 2 to 6 are done; of Task 1 only the official CPU baseline is open (i
 have to know:
 
 - **Blur:** the inset region passed on all three layers at 100, 125 and 150 % (`scripts/dev/blur-proof.sh [dir] [scale]`). Use
-  `BackgroundEffect.blurRegion: pane.blurRegion`. The niri rule is `xray true`: through the glass one sees the blurred wallpaper, not the windows.
+  `BackgroundEffect.blurRegion: pane.blurRegion`. niri blurs the wallpaper alone then, not the windows, which is the cheap kind. There is no niri rule, and must not be one:
+  it hid the bar and all windows behind the phone's screen-wide window.
 - **Cost:** still glass is free, every redraw on it is not. The load comes from three things that redraw all the time: the song dots (60 a second), the old lyrics
   (30) and the old clock (10). Count again with `scripts/dev/count-frames.sh`. Over Live2D a widget should use the tint without blur.
 - `GlassPane` takes its pixel size from the shader itself, there is no `dpr` property. Shader checksums are in `scripts/dev/shaders.sha256`.

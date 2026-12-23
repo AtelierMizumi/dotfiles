@@ -109,12 +109,9 @@ class FluidBarStyleTest(unittest.TestCase):
         self.assertIn("BackgroundEffect.blurRegion", src)
         self.assertRegex(src, r"Component\.onCompleted:\s*SpectrumService\.setPlaying")
 
-    def test_the_bar_asks_for_blur_and_niri_blurs_the_wallpaper_only(self):
-        # The bar requests its own blur; the rule only picks the cheaper kind (scripts/dev/blur-cost.sh, 2026-12-23).
+    def test_the_bar_asks_for_blur_itself(self):
+        # niri needs no rule for it: see NiriRuleTest in test_mizu_glass.py.
         self.assertIn("BackgroundEffect.blurRegion:", read("modules/mizu/bar/Bar.qml"))
-        cfg = (ROOT / "niri/.config/niri/config.kdl").read_text(encoding="utf-8")
-        self.assertRegex(cfg, r'layer-rule\s*\{[^}]*match\s+namespace="\^mizu-"[^}]*background-effect\s*\{[^}]*xray\s+true')
-        self.assertNotRegex(cfg, r"xray\s+false")
 
     def test_fluid_bar_uses_minimalist_filled_material_icons(self):
         mat = read("modules/common/widgets/MaterialIcon.qml")
