@@ -106,4 +106,18 @@ assert.deepStrictEqual(P.disconnectArgs("192.168.1.10:41234"), ["disconnect", "1
 assert.deepStrictEqual(P.disconnectArgs("d958c8cd"), [])                // USB cannot disconnect
 assert.deepStrictEqual(P.disconnectArgs("192.168.240.112:5555"), [])    // Waydroid blocked
 
+// Wireless debugging lists the phone by its mDNS name: no ":" but it is not USB.
+const mdns = "List of devices attached\nadb-d958c8cd-lhKyZX._adb-tls-connect._tcp device product:PJZ110 model:PJZ110 device:OP5D0DL1 transport_id:3\n"
+assert.strictEqual(P.pickDevice(mdns).transport, "wifi")
+assert.deepStrictEqual(P.disconnectArgs("adb-d958c8cd-lhKyZX._adb-tls-connect._tcp"),
+    ["disconnect", "adb-d958c8cd-lhKyZX._adb-tls-connect._tcp"])
+
+// The virtual camera holds a portrait frame (580x1280), so the capture never turns.
+assert.ok(P.v4l2Args("d958c8cd", {}).includes("--capture-orientation=@0"))
+
+// The camera is opened when scrcpy says the sink is up, not after a guessed delay.
+assert.strictEqual(P.sinkStarted("INFO: v4l2 sink started to device: /dev/video10"), true)
+assert.strictEqual(P.sinkStarted("[server] INFO: Device: [OnePlus] OnePlus PJZ110 (Android 16)"), false)
+assert.strictEqual(P.sinkStarted(""), false)
+
 console.log("phone link parse passed")

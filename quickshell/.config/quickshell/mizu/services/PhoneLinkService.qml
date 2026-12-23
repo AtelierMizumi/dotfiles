@@ -18,6 +18,8 @@ Singleton {
     property string model: ""
     property string state: ""              // "device" | "unauthorized" | "offline" | ""
     property bool mirroring: false
+    property bool sinkReady: false          // the virtual camera has frames to read
+    property bool restartWanted: false
     property bool screenOff: true
     property bool mirrorInPhone: SettingsService.get("phone.mirrorInPhone") === true
     property bool pairing: false
@@ -35,10 +37,8 @@ Singleton {
             return
         mirrorInPhone = next
         SettingsService.set("phone.mirrorInPhone", mirrorInPhone)
-        if (mirroring) {
-            stopMirror()
-            restartTimer.restart()
-        }
+        if (mirroring)
+            startMirror({})
     }
 
     function sendTap(nx, ny) {
@@ -58,12 +58,6 @@ Singleton {
         const y2 = Math.round(Math.max(0, Math.min(1, ny2)) * phoneH)
         const dur = Math.round(Math.max(80, Math.min(2000, ms || 220)))
         Quickshell.execDetached(["timeout", "4", "adb", "-s", serial, "shell", "input", "swipe", String(x1), String(y1), String(x2), String(y2), String(dur)])
-    }
-
-    Timer {
-        id: restartTimer
-        interval: 350
-        onTriggered: root.startMirror({})
     }
 
     function refresh() {
@@ -91,11 +85,19 @@ Singleton {
         if (args.length === 0)
             return
         error = ""
-        mirrorProc.command = ["scrcpy"].concat(args)
+        if (mirrorProc.running) {
+            // one writer at a time: the new one starts when the old one has left
+            restartWanted = true
+            mirrorProc.signal(15)
+            return
+        }
+        // line buffered, or scrcpy says the sink is up only when it exits
+        mirrorProc.command = ["stdbuf", "-oL", "-eL", "scrcpy"].concat(args)
         mirrorProc.running = true
     }
 
     function stopMirror() {
+        restartWanted = false
         if (mirrorProc.running)
             mirrorProc.signal(15)
     }
@@ -208,11 +210,26 @@ Singleton {
 
     Process {
         id: mirrorProc
-        onRunningChanged: root.mirroring = running
+        onRunningChanged: {
+            root.mirroring = running
+            if (!running)
+                root.sinkReady = false
+        }
+        stdout: SplitParser {
+            onRead: line => {
+                if (P.sinkStarted(line))
+                    root.sinkReady = true
+            }
+        }
         onExited: code => {
             root.mirroring = false
-            if (code !== 0 && code !== 143)
+            root.sinkReady = false
+            if (root.restartWanted) {
+                root.restartWanted = false
+                Qt.callLater(() => root.startMirror({}))
+            } else if (code !== 0 && code !== 143) {
                 root.error = "scrcpy exited (" + code + ")"
+            }
         }
     }
 

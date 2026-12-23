@@ -11,6 +11,15 @@ function isAllowedSerial(serial) {
     return typeof serial === "string" && serial.length > 0 && serial !== WAYDROID_SERIAL
 }
 
+// An IP:port, or the mDNS name wireless debugging lists the phone by.
+function isNetworkSerial(serial) {
+    return serial.indexOf(":") !== -1 || serial.indexOf("._adb-tls-connect._tcp") !== -1
+}
+
+function sinkStarted(line) {
+    return String(line).indexOf("v4l2 sink started") !== -1
+}
+
 function pickDevice(adbText) {
     if (!adbText || typeof adbText !== "string")
         return null
@@ -33,7 +42,7 @@ function pickDevice(adbText) {
         if (state !== "device" && state !== "unauthorized" && state !== "offline")
             continue
         var model = ""
-        var isUsb = serial.indexOf(":") === -1
+        var isUsb = !isNetworkSerial(serial)
         for (var j = 2; j < parts.length; j++) {
             if (parts[j].indexOf("model:") === 0)
                 model = parts[j].slice(6)
@@ -135,7 +144,7 @@ function connectArgs(address) {
 }
 
 function disconnectArgs(serial) {
-    if (!isAllowedSerial(serial) || serial.indexOf(":") === -1)
+    if (!isAllowedSerial(serial) || !isNetworkSerial(serial))
         return []
     return ["disconnect", serial]
 }
@@ -152,6 +161,7 @@ function v4l2Args(serial, opts) {
         "--no-window",
         "--no-audio",
         "--v4l2-sink=" + dev,
+        "--capture-orientation=@0",
         "--video-codec=" + (o.codec || "h265"),
         "--video-bit-rate=" + (o.bitrate || "12M"),
         "--max-fps=" + String(o.fps || 60),
@@ -163,4 +173,4 @@ function v4l2Args(serial, opts) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { isAllowedSerial, pickDevice, mirrorArgs, v4l2Args, appArgs, keyCode, parseHostPort, parsePairCode, pairArgs, connectArgs, disconnectArgs }
+    module.exports = { isAllowedSerial, sinkStarted, pickDevice, mirrorArgs, v4l2Args, appArgs, keyCode, parseHostPort, parsePairCode, pairArgs, connectArgs, disconnectArgs }

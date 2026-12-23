@@ -54,64 +54,24 @@ PanelWindow {
         }
         return null
     }
+    // Open only while scrcpy is feeding the device: opened earlier, Qt reads the
+    // format left from before and shows black.
     Camera {
         id: phoneCam
-        cameraDevice: win.mirrorDevice
-        active: false
-        onErrorOccurred: (err, errStr) => {
-            if (win.mirrorLive && camRetry.tries < 4)
-                camRetry.restart()
-        }
+        // never the laptop's webcam: only the device that is the phone's sink
+        readonly property bool onPhone: win.mirrorDevice !== null && String(cameraDevice.id) === String(win.mirrorDevice.id)
+        active: win.mirrorLive && PhoneLinkService.sinkReady && onPhone
+        onErrorOccurred: (err, errStr) => console.warn("phone camera:", errStr)
+    }
+    Binding {
+        target: phoneCam
+        property: "cameraDevice"
+        value: win.mirrorDevice
+        when: win.mirrorDevice !== null
     }
     CaptureSession {
         camera: phoneCam
         videoOutput: phoneVideo
-    }
-    Timer {
-        id: camDelay
-        interval: 1800
-        onTriggered: {
-            if (win.mirrorLive && win.mirrorDevice !== null) {
-                camRetry.tries = 0
-                phoneCam.active = true
-                camRetry.restart()
-            }
-        }
-    }
-    // Retry briefly if Camera opened before scrcpy switched /dev/video10 from default 8192x8192 BGR4 to YU12.
-    Timer {
-        id: camRetry
-        property int tries: 0
-        interval: 1500
-        onTriggered: {
-            if (!win.mirrorLive || win.mirrorDevice === null)
-                return
-            const vw = phoneVideo.videoSink ? phoneVideo.videoSink.videoSize.width : 0
-            if (vw > 0 && vw < 4096)
-                return
-            if (tries >= 4)
-                return
-            tries++
-            phoneCam.active = false
-            phoneCam.active = true
-            restart()
-        }
-    }
-    onMirrorLiveChanged: {
-        if (mirrorLive) {
-            camRetry.tries = 0
-            camDelay.restart()
-        } else {
-            camDelay.stop()
-            camRetry.stop()
-            phoneCam.active = false
-        }
-    }
-    onMirrorDeviceChanged: {
-        if (mirrorLive && mirrorDevice !== null && !camDelay.running)
-            camDelay.restart()
-        else if (mirrorDevice === null)
-            phoneCam.active = false
     }
 
     color: "transparent"
@@ -440,7 +400,9 @@ PanelWindow {
             VideoOutput {
                 id: phoneVideo
                 anchors.fill: parent
-                fillMode: VideoOutput.PreserveAspectCrop
+                // the frame and the glass differ by 1 %: filled whole, a press lands
+                // where the picture shows it
+                fillMode: VideoOutput.Stretch
             }
 
             // Placeholder while scrcpy initializes the v4l2 stream.
@@ -469,7 +431,9 @@ PanelWindow {
                 onReleased: mouse => {
                     const dx = mouse.x - px
                     const dy = mouse.y - py
-                    if (Math.hypot(dx, dy) < 10) {
+                    // a press that stays put but lasts is a long press: adb
+                    // sends that as a swipe that goes nowhere
+                    if (Math.hypot(dx, dy) < 10 && Date.now() - pt < 450) {
                         PhoneLinkService.sendTap(mouse.x / width, mouse.y / height)
                     } else {
                         PhoneLinkService.sendSwipe(px / width, py / height, mouse.x / width, mouse.y / height, Date.now() - pt)
