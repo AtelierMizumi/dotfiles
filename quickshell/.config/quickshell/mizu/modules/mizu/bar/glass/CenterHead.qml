@@ -16,10 +16,11 @@ Item {
     readonly property string noticeLine: !root.bar.notice ? "" : (root.bar.notice.more ? Glass.t(root.bar.notice.more + " more notifications", "Còn " + root.bar.notice.more + " thông báo nữa") : N.line(root.bar.notice))
     // What the island is measured for: the notification while one is up, otherwise the song/weather.
     readonly property string restText: hasSong ? (BarProbe.fake.title ?? root.bar.mediaSource.title) : (root.bar.shows("weather") ? weatherLine : "")
-    readonly property real restWidth: restText === "" ? 0 : restMetrics.advanceWidth
-    readonly property real noticeWidth: root.bar.notice === null ? 0 : noticeMetrics.advanceWidth
+    readonly property real restWidth: restText === "" ? 0 : Math.max(restMetrics.advanceWidth, restMetrics.boundingRect.width)
+    readonly property real noticeWidth: root.bar.notice === null ? 0 : Math.max(noticeMetrics.advanceWidth, noticeMetrics.boundingRect.width)
     readonly property real activeTextWidth: root.bar.notice !== null ? noticeWidth : restWidth
-    readonly property int wantedNow: Math.ceil(date.x + date.width + (activeTextWidth > 0 ? 40 + activeTextWidth + 14 : 6))
+    // line sits at date.x + date.width, with rightMargin 6 and Slot margins 40 + 10 => 56px total chrome.
+    readonly property int wantedNow: Math.ceil(date.x + date.width + (activeTextWidth > 0 ? 40 + activeTextWidth + 20 : 6))
     property int wantedWidth: 0
     // Resize immediately for notifications; debounce briefly when players swap tracks.
     onWantedNowChanged: {

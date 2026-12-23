@@ -37,40 +37,44 @@ void main() {
         return;
     }
 
-    // Normalized aspect-corrected space for smooth circular blobs.
+    // Normalized coords: x in [-0.5*aspect, 0.5*aspect], y = 0 at bottom edge, 1 at top edge.
     float aspect = size.x / max(size.y, 1.0);
-    vec2 q = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+    float up = 1.0 - uv.y;
+    float t = time * (0.95 + mid * 1.15);
 
-    float t = time * (0.75 + mid * 0.85);
-    float swell = 1.0 + bass * 0.52;
-    float drift = 0.24 + mid * 0.16;
+    // Three layered soft color wave crests rising from the bottom edge (organic waveform horizon, no hard bars).
+    float waveA = 0.24 + bass * 0.44
+                + 0.08 * sin(uv.x * 5.2 + t * 1.35) * (0.4 + bass * 1.2)
+                + 0.05 * sin(uv.x * 10.5 - t * 0.90) * (0.3 + mid * 1.1);
+    float waveB = 0.18 + mid * 0.40
+                + 0.09 * sin(uv.x * 6.8 - t * 1.65 + 1.7) * (0.4 + mid * 1.3)
+                + 0.04 * cos(uv.x * 12.0 + t * 1.10) * (0.3 + treble * 1.0);
+    float waveC = 0.14 + treble * 0.36
+                + 0.07 * sin(uv.x * 9.4 + t * 2.10 + 3.2) * (0.4 + treble * 1.4);
 
-    // 4 drifting Gaussian aura lobes.
-    vec2 c0 = vec2(-0.55 * aspect * 0.52 + sin(t * 0.90) * drift, 0.18 + cos(t * 0.72) * 0.16);
-    vec2 c1 = vec2( 0.10 + cos(t * 0.63 + 1.4) * drift, -0.14 + sin(t * 0.85 + 0.7) * 0.18);
-    vec2 c2 = vec2( 0.55 * aspect * 0.52 + sin(t * 0.77 + 2.6) * drift, 0.12 + cos(t * 0.68 + 1.9) * 0.18);
-    vec2 c3 = vec2( sin(t * 0.51 + 4.1) * drift * 1.4, 0.28 + cos(t * 0.95 + 2.2) * 0.10);
+    // Soft Gaussian falloff upward from each crest so waves blend like blurred aurora.
+    float bandA = smoothstep(waveA + 0.34, waveA - 0.16, up);
+    float bandB = smoothstep(waveB + 0.28, waveB - 0.14, up);
+    float bandC = smoothstep(waveC + 0.24, waveC - 0.12, up);
 
-    float r0 = (0.72 + bass * 0.28) * swell;
-    float r1 = (0.64 + mid * 0.24);
-    float r2 = (0.68 + treble * 0.24);
-    float r3 = (0.58 + bass * 0.30);
+    // Horizontal color pools drifting along the bottom edge so the spectrum shifts like Gemini Live.
+    float shift = sin(t * 0.55) * 0.14;
+    vec3 pool0 = mix(color0.rgb, color1.rgb, smoothstep(0.05, 0.55, uv.x + shift));
+    vec3 pool1 = mix(color1.rgb, color2.rgb, smoothstep(0.25, 0.80, uv.x - shift * 0.8));
+    vec3 pool2 = mix(color2.rgb, color3.rgb, smoothstep(0.45, 0.95, uv.x + shift * 0.6));
 
-    float w0 = exp(-dot(q - c0, q - c0) / (r0 * r0 * 0.55));
-    float w1 = exp(-dot(q - c1, q - c1) / (r1 * r1 * 0.55));
-    float w2 = exp(-dot(q - c2, q - c2) / (r2 * r2 * 0.55));
-    float w3 = exp(-dot(q - c3, q - c3) / (r3 * r3 * 0.55));
+    float total = max(bandA + bandB + bandC, 0.001);
+    vec3 waveColor = (pool0 * bandA + pool1 * bandB + pool2 * bandC) / total;
 
-    float sumW = max(w0 + w1 + w2 + w3, 0.001);
-    vec3 aura = (color0.rgb * w0 + color1.rgb * w1 + color2.rgb * w2 + color3.rgb * w3) / sumW;
+    // Bright luminous crest glow along the upper silhouette of the waves + bottom floor glow.
+    float crest = exp(-pow((up - max(waveA, waveB)) * 6.2, 2.0)) * (0.28 + bass * 0.42 + treble * 0.35);
+    float baseGlow = exp(-up * 3.8) * (0.36 + bass * 0.45);
+    vec3 rimColor = mix(pool1, pool2, 0.5 + 0.5 * sin(uv.x * 4.5 + t * 1.6));
 
-    // Gentle luminous rim bloom reacting to treble.
-    float rim = exp(-abs(d) * 0.16) * (0.20 + treble * 0.55);
-    vec3 rimColor = mix(color1.rgb, color2.rgb, 0.5 + 0.5 * sin(uv.x * 4.2 + t * 1.4));
-
-    float bodyAlpha = (0.26 + bass * 0.22 + mid * 0.14) * clamp(sumW * 0.52, 0.0, 1.0);
-    // Slight dark floor mix keeps white player text legible over bright covers.
-    vec3 lit = aura * (0.72 + bass * 0.28 + treble * 0.18) + rimColor * rim * 0.65;
-    float a = clamp(bodyAlpha + rim * 0.32, 0.0, 0.78) * mask * energy * qt_Opacity;
+    float fill = clamp(max(max(bandA * 0.72, bandB * 0.64), bandC * 0.58) + baseGlow * 0.45, 0.0, 0.92);
+    vec3 lit = waveColor * (0.85 + bass * 0.35 + mid * 0.22) + rimColor * crest * 0.78;
+    // Slight feather so the bottom edge melts brightly and top stays readable for white text.
+    float verticalBoost = mix(1.0, 0.82, smoothstep(0.55, 1.0, up));
+    float a = clamp((fill + crest * 0.38) * verticalBoost, 0.0, 0.88) * mask * energy * qt_Opacity;
     fragColor = vec4(lit * a, a);
 }

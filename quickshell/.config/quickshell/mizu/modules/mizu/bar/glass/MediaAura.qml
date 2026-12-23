@@ -25,8 +25,8 @@ Item {
         if (!c)
             return fallback
         const h = c.hsvHue < 0 ? 0 : c.hsvHue
-        const s = Math.max(0.45, Math.min(0.88, c.hsvSaturation * 1.15))
-        const v = Math.max(0.75, Math.min(0.98, c.hsvValue * 1.1))
+        const s = Math.max(0.58, Math.min(0.95, c.hsvSaturation * 1.25))
+        const v = Math.max(0.85, Math.min(1.0, c.hsvValue * 1.15))
         return Qt.hsva(h, s, v, 1)
     }
 
