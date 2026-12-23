@@ -39,13 +39,12 @@ class GlassPaneTest(unittest.TestCase):
 
 
 class NiriRuleTest(unittest.TestCase):
-    def test_the_nested_session_blurs_like_the_real_one(self):
-        def block(name):
-            text = (ROOT / name).read_text(encoding="utf-8")
-            return text[text.index("// Glass: the shell asks"):].split("\n}\n")[0]
-        real = block("niri/.config/niri/config.kdl")
-        self.assertIn("xray true", real)
-        self.assertEqual(real, block("scripts/dev/nested-niri.kdl"))
+    def test_no_rule_puts_an_effect_on_the_shells_surfaces(self):
+        # It would hide the bar and the windows behind every surface that is larger than its glass (seen 2026-12-23).
+        for name in ("niri/.config/niri/config.kdl", "scripts/dev/nested-niri.kdl"):
+            text = "\n".join(line.split("//")[0] for line in (ROOT / name).read_text(encoding="utf-8").splitlines())
+            for rule in re.findall(r"^layer-rule\s*\{(.*?)^\}", text, re.S | re.M):
+                self.assertFalse("background-effect" in rule and "mizu" in rule, name + ": " + rule)
 
 
 class GlassTokensTest(unittest.TestCase):
