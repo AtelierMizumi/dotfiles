@@ -27,6 +27,10 @@ Scope {
 
     readonly property var win: lazy.item
 
+    // The programs behind the tiles: asked how things are while the phone is open, never otherwise.
+    readonly property var tools: [VpnService, EqService, InputMethodService, DisplayModeService, WaydroidService]
+    Component.onCompleted: QuietTimer.refresh()      // a quiet hour may have outlived the shell
+
     function go(name) {
         screenOff = false
         place = name
@@ -176,7 +180,12 @@ Scope {
     readonly property real hotWidth: 360
     readonly property real hotHeight: 4
     property double hotBlockedUntil: 0
-    onOpenChanged: if (!open) hotBlockedUntil = Date.now() + 1200
+    onOpenChanged: {
+        for (const tool of tools)
+            tool.watched = open
+        if (!open)
+            hotBlockedUntil = Date.now() + 1200
+    }
 
     Variants {
         model: Quickshell.screens

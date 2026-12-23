@@ -33,6 +33,10 @@ ALLOWED_PROGRAMS = {
     "setpriv",
 }
 
+# What the Control Centre's tiles switch (services/ToggleTool.qml, `run`; WaydroidService.qml, `spawn`): the owner's own tools
+# for DNS and VPN, input methods and Android.
+TILE_PROGRAMS = {"dns", "warp-cli", "tailscale", "pactl", "fcitx5-remote", "waydroid"}
+
 # Modules, services and scripts of the upstream tree that milestone 1 does not carry (spec section 5).
 REMOVED = [
     "modules/mizu/dock", "modules/mizu/overview", "modules/mizu/cheatSheet", "modules/mizu/keybinds",
@@ -118,6 +122,18 @@ class ForbiddenContentTest(unittest.TestCase):
                 for program in regex.findall(line):
                     if program not in ALLOWED_PROGRAMS:
                         found.append(f"{relative}:{number}: starts {program!r}")
+        self.assertEqual(found, [], report(found))
+
+    def test_the_tiles_only_run_their_own_programs(self):
+        found = []
+        for path in sorted((MIZU / "services").glob("*.qml")):
+            text = path.read_text(encoding="utf-8")
+            if "ToggleTool {" not in text:
+                continue
+            calls = re.findall(r"\b(?:run|spawn)\((.*)", text) + re.findall(r'"[\w-]+-o(?:n|ff)": \[.*', text)
+            for program in re.findall(r'\[\s*"([^"]+)"', "\n".join(calls)):
+                if program not in TILE_PROGRAMS:
+                    found.append(f"{path.name}: runs {program!r}")
         self.assertEqual(found, [], report(found))
 
 
