@@ -21,12 +21,19 @@ Item {
     property bool deep: false                 // panels: darker, for more text
     property bool continuous: true            // corners that ease into the straight part; off for pills and circles
     property color tint: root.deep ? Glass.tintDeep : Glass.tint
+    property real unit: 1                     // how much the pane is scaled on its way to the window
     readonly property alias blurRegion: region
 
     readonly property real ratio: Screen.devicePixelRatio
     // A pill's ends are half circles: easing them would flatten the sides.
     readonly property bool eased: root.continuous && root.radius < Math.min(root.width, root.height) / 2 - 0.5
     readonly property var blur: M.blurInset(root.width, root.height, root.radius, root.eased)
+
+    // A Region follows its own item only. When the pane is moved without changing its size, by itself or by something it
+    // stands in, the mask has to be told, or the blur stays behind. Whoever moves an ancestor calls this.
+    function moved() { region.changed() }
+    onXChanged: root.moved()
+    onYChanged: root.moved()
 
     ShaderEffect {
         id: glass
@@ -47,7 +54,7 @@ Item {
     }
 
     Item { id: blurBox; x: root.blur.x; y: root.blur.y; width: root.blur.width; height: root.blur.height }
-    Region { id: region; item: blurBox; radius: root.blur.radius }
+    Region { id: region; item: blurBox; radius: Math.round(root.blur.radius * root.unit) }
 
     Item { id: inner; anchors.fill: parent }
 }

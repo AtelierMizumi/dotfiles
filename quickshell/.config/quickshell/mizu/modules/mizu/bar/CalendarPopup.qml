@@ -701,8 +701,7 @@ PopupFrame {
                         anchors.fill: parent
                         shadowDy: 3
                         cornerRadius: 13
-                        // Navy outline + the 2 px white line every block has, same as
-                        // the calendar card's page keys (CalendarNavKey.qml).
+                        // Navy outline + the 2 px white line every block has.
                         ringWidth: mt.borderWidth + mt.whiteLine
                         fillColor: mt.chipFill
                         pressed: navArea.pressed

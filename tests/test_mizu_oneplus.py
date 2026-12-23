@@ -54,6 +54,28 @@ class PhonesTest(unittest.TestCase):
         side = {p["key"]: 1 if sum(p["p"][0::3]) > 0 else -1 for p in data["parts"] if p["key"]}
         self.assertEqual(side, {"power": 1, "volume": 1, "slider": -1})
 
+    def test_one_flat_pane_covers_the_whole_camera(self):
+        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
+        named = {data["looks"][p["look"]]["name"]: p["p"] for p in data["parts"]}
+        pane = named["cover"]
+        low = min(pane[2::3])
+        self.assertAlmostEqual(max(pane[0::3]) - min(pane[0::3]), 257.8, delta=1)
+        for name in ("disc", "barrel", "ring", "element", "cornea", "flash"):
+            self.assertGreater(min(named[name][2::3]), low, f"{name} sticks out of the glass")
+
+    def test_the_wide_camera_is_on_the_right_from_behind(self):
+        script = (ROOT / "scripts/phone/make_oneplus13.py").read_text(encoding="utf-8")
+        self.assertIn('LENSES = [(53, 53, "ultra"), (-53, 53, "wide"), (53, -53, "tele"), (-53, -53, "flash")]', script)
+
+    def test_every_coated_look_has_its_shader(self):
+        body = read("modules/mizu/oneplus/OnePlusBody.qml")
+        self.assertIn('fragmentShader: "coat.frag"', body)
+        self.assertTrue((ONE / "coat.frag").is_file())
+        looks = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))["looks"]
+        for name in ("element", "cornea", "cover"):
+            self.assertRegex(body, rf"\n        {name}: \{{ tint:")
+            self.assertIn(name, [look["name"] for look in looks])
+
     def test_the_settings_page_offers_them(self):
         page = read("modules/mizu/settings/SettingsPageQuick.qml")
         self.assertIn('SettingsService.set("phone.model"', page)
@@ -120,6 +142,41 @@ class ClockTest(unittest.TestCase):
     def test_no_text_of_the_phone_is_stretched(self):
         for path in sorted(ONE.glob("*.qml")):
             self.assertNotRegex(code(path.relative_to(SHELL)), r"\b[xy]Scale\b|font\.stretch", path.name)
+
+
+class ControlCentreTest(unittest.TestCase):
+    """The tiles (TileCatalog.js) and what they do (docs/superpowers/specs/2026-12-23-mizu-v3-design.md)."""
+
+    def test_every_tile_does_something(self):
+        ids = re.findall(r'\{ id: "(\w+)"', read("modules/mizu/oneplus/TileCatalog.js"))
+        self.assertEqual(len(ids), 12)
+        acts = code("modules/mizu/oneplus/OnePlusControl.qml").split("readonly property var acts: ({", 1)[1].split("\n    })", 1)[0]
+        for name in ids:
+            body = re.search(rf"\n        {name}: \{{(.*?)(?=\n        \w+: \{{|\Z)", acts, re.S)
+            self.assertIsNotNone(body, name)
+            for part in ("there:", "on:", "tap:"):
+                self.assertIn(part, body.group(1), name)
+
+    def test_the_order_is_text_so_a_poll_does_not_rebuild_the_tiles(self):
+        control = code("modules/mizu/oneplus/OnePlusControl.qml")
+        self.assertRegex(control, r"property string order: C\.order\([^\n]*\.join\(\)")
+
+    def test_the_tiles_hold_their_place_whatever_they_show(self):
+        tile = code("modules/mizu/oneplus/OnePlusControl.qml").split("id: tile\n", 1)[1]
+        self.assertRegex(tile, r"width: 94\b")
+        self.assertRegex(tile, r"x: 22 \+ 94 \* \(index % 4\)")
+
+
+class BesideTheBarTest(unittest.TestCase):
+    def test_a_click_on_the_bar_reaches_the_bar_while_the_phone_is_open(self):
+        window = code("modules/mizu/oneplus/OnePlusWindow.qml")
+        mask = window.split("mask: Region {", 1)[1].split("Item {", 1)[0]
+        self.assertIn("win.phone.open ? stage : none", mask, "everywhere else a click puts the phone away")
+        self.assertRegex(mask, r"Region \{ item: barStrip; intersection: Intersection\.Subtract \}")
+        strip = window.split("id: barStrip", 1)[1].split("\n    }", 1)[0]
+        self.assertIn('SettingsService.flag("bar.visible") && !BarPositionService.vertical', strip)
+        self.assertRegex(strip, r"60 \* ShellScale\.forScreen\(win\.screen\)")
+        self.assertIn('BarPositionService.position === "bottom" ? win.height - height : 0', strip)
 
 
 class RulesTest(unittest.TestCase):

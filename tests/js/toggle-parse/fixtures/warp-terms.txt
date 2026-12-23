@@ -1,0 +1,1 @@
+Please accept the WARP Terms of Service by running this command in a TTY or by passing the --accept-tos flag.

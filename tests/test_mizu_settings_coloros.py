@@ -87,10 +87,21 @@ class ColorOSSettingsPrimitivesTest(unittest.TestCase):
             self.assertNotRegex(src, r"border\.width:\s*[3-9]", f"{path.name} still has thick SekaiPop border")
             self.assertNotIn("pLineShadow", src, f"{path.name} still uses pLineShadow")
 
-    def test_control_centre_reads_pinned_toggles_and_renders_bar_dots(self):
+    def test_control_centre_turns_pinned_toggles_into_tiles_once(self):
+        # v3 (docs/superpowers/specs/2026-12-23-mizu-v3-design.md): no row of pins any more, and no dot matrix.
         src = read("modules/mizu/oneplus/OnePlusControl.qml")
-        self.assertIn('SettingsService.get("control.pinned")', src)
-        self.assertIn("BarDots", src)
+        adopt = src.split("function adoptPins()", 1)[1].split("\n    }\n", 1)[0]
+        self.assertIn("SettingsService.loaded", adopt, "a change before the file is read would overwrite it")
+        self.assertIn('C.adopt(', adopt)
+        self.assertIn('SettingsService.set("control.pinned", [])', adopt)
+        for path in (SHELL / "modules/mizu/oneplus").glob("*.qml"):
+            self.assertNotIn("BarDots", path.read_text(encoding="utf-8"), path.name)
+
+    def test_pinning_from_settings_shows_or_hides_a_tile(self):
+        look = read("modules/mizu/settings/SettingsLook.qml")
+        self.assertNotIn("control.pinned", look)
+        self.assertIn('SettingsService.set("control.tiles"', look)
+        self.assertIn("SettingsLook.canPin(root.pinId)", read("modules/mizu/settings/SettingContextMenu.qml"), "`bar` has no tile")
 
 
 if __name__ == "__main__":

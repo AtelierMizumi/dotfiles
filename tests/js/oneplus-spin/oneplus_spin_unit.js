@@ -34,4 +34,9 @@ assert.strictEqual(S.powerKey(120), "screen", "a short press: display on or off"
 assert.strictEqual(S.powerKey(S.HOLD), "menu", "held: the power menu")
 assert.strictEqual(S.volumeKey(170, 170 + 20), 1, "its upper half is louder")
 assert.strictEqual(S.volumeKey(170, 170 - 20), -1, "its lower half is quieter")
+
+// ===== how large it stands =====
+assert.strictEqual(S.standing(1080 - 112, 937), 1, "on a 1080p monitor one of its pixels is one of the monitor's")
+assert.strictEqual(S.standing(720 - 112, 937), 608 / 937)
+assert.strictEqual(S.standing(2000, 937), 1.4)
 console.log("ok")

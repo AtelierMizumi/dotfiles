@@ -41,8 +41,15 @@ function blend(a, b, t) {
     return unit(a.map((v, i) => v * p + e[i] * r))
 }
 
+// How large the phone stands, from its height on the screen and the height it is drawn for. Close to 1 it is exactly 1: then
+// every pixel of its display is one of the monitor's, and thin lines and small text stay sharp.
+function standing(room, design) {
+    const k = Math.min(1.4, room / design)
+    return Math.abs(k - 1) <= 0.06 ? 1 : k
+}
+
 function powerKey(ms) { return ms >= HOLD ? "menu" : "screen" }
 function volumeKey(middle, y) { return y >= middle ? 1 : -1 }
 
 if (typeof module !== "undefined")
-    module.exports = { FRONT, HOLD, turn, point, facesUs, angle, blend, powerKey, volumeKey }
+    module.exports = { FRONT, HOLD, turn, point, facesUs, angle, blend, powerKey, volumeKey, standing }

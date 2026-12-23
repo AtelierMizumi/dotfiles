@@ -1,6 +1,6 @@
 """Text on the widgets' and bar's coloured pills must stay legible.
 
- - days outside the month are dimmed on purpose: the ink at `opacity` over the widget backdrop must keep 4.5:1
+ - days outside the month are dimmed on purpose: white at `opacity` over the glass, on the brightest wallpaper, must keep 4.5:1
  - the bar's accent pills (media, active window, workspace badges, notification bell) draw their text in `accentInk`
    (the palette's onAccent, which the palette tool guarantees at 4.5:1 against the accent). `colBorder` is the outline
    colour: dark in both modes, so on a light-mode accent pill it was 2.8:1.
@@ -41,16 +41,15 @@ def constants(path, pattern):
 
 class DimmedTextTest(unittest.TestCase):
     def test_days_outside_the_month_stay_readable(self):
-        opacities = constants("modules/mizu/desktopWidgets/CalendarCardWidget.qml",
-                              r"String\(m?cell\.c\.d\)\s*\n\s*opacity: m?cell\.c\.inMonth \? 1 : ([0-9.]+)")
-        self.assertEqual(len(opacities), 2, "expected the day numbers of both calendar views")
-        for mode in ("dark", "light"):
-            tokens = tokens_for(mode)
-            ink = color.hex_to_rgb(tokens["color"]["ink"])
-            backdrop = color.hex_to_rgb(tokens["surface"]["widget"]["backdrop"])
-            for opacity in opacities:
-                ratio = color.contrast(over(ink, opacity, backdrop), backdrop)
-                self.assertGreaterEqual(ratio, 4.5, f"{mode}: out-of-month days at opacity {opacity} are {ratio:.2f}:1")
+        opacity, = constants("modules/mizu/desktopWidgets/faces/CalendarFace.qml", r"it\.inMonth \|\| day\.now \? 1 : ([0-9.]+)")
+        self.assertIn("deep: true", (SHELL / "modules/mizu/desktopWidgets/CalendarCardWidget.qml").read_text())
+        # The lightest tint TintMath.js gives, at its strongest, over white.
+        lightest, = constants("modules/common/glass/TintMath.js", r"const LIGHTEST = ([0-9.]+)")
+        rest, more = re.search(r"\(deep \? ([0-9.]+) : [0-9.]+\) \+ \(deep \? ([0-9.]+)",
+                               (SHELL / "modules/common/glass/TintMath.js").read_text()).groups()
+        backdrop = over((lightest,) * 3, float(rest) + float(more), (1, 1, 1))
+        ratio = color.contrast(over((1, 1, 1), opacity, backdrop), backdrop)
+        self.assertGreaterEqual(ratio, 4.5, f"out-of-month days at opacity {opacity} are {ratio:.2f}:1")
 
     def test_sub_lines_are_dimmed_a_little_and_stay_readable(self):
         alphas = (constants("modules/mizu/bar/MediaPill.qml",
@@ -75,8 +74,8 @@ class AccentPillInkTest(unittest.TestCase):
         self.assertEqual(offenders, [], "these files still draw text with mt.colBorder; use mt.accentInk")
 
     def test_the_calendar_today_cell_uses_the_accent_ink(self):
-        source = (SHELL / "modules/mizu/desktopWidgets/CalendarCardWidget.qml").read_text()
-        self.assertNotIn("isToday ? mt.colBorder", source, "today's number sits on the accent gradient")
+        source = (SHELL / "modules/mizu/desktopWidgets/faces/CalendarFace.qml").read_text()
+        self.assertIn("color: day.now ? Glass.blue : Glass.ink", source, "today's number sits on a white disc")
 
     def test_the_theme_exposes_accent_ink_from_the_tokens(self):
         theme = (SHELL / "modules/common/ThemeSet.qml").read_text()

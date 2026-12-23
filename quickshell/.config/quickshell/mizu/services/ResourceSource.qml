@@ -34,6 +34,7 @@ Scope {
     // at once; the CPU figure is a difference, so it is re-primed and is right
     // from the second read on, the same as right after the shell starts.
     property bool wanted: true
+    property int interval: 5000
     onWantedChanged: if (!wanted) previousCpuStats = null
 
     function gbLabel(kb) {
@@ -44,7 +45,7 @@ Scope {
     FileView { id: stat; path: "/proc/stat" }
 
     Timer {
-        interval: 5000
+        interval: root.interval
         running: root.wanted
         repeat: true
         triggeredOnStart: true

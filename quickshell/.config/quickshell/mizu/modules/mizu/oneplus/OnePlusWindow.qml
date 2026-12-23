@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick3D
+import QtMultimedia
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.services
 import qs.modules.common
 import qs.modules.mizu.settings
@@ -30,17 +32,120 @@ PanelWindow {
 
     Component.onCompleted: screen = phone.builtScreen     // once, not bound: see above
 
+    readonly property int dispX: Math.round(win.restX - 210 * win.kUp)
+    readonly property int dispY: Math.round(win.restY - 458.5 * win.kUp)
+    readonly property int dispW: Math.round(420 * win.kUp)
+    readonly property int dispH: Math.round(917 * win.kUp)
+    readonly property bool mirrorLive: win.phone.open && !win.wide
+        && PhoneLinkService.mirroring && PhoneLinkService.mirrorInPhone
+    // The picture always stands as the panel does, so when the real phone is turned the drawn one turns with it.
+    readonly property int lean: win.wide ? 90 : (!win.mirrorLive ? 0 : (PhoneLinkService.turn === 1 ? 90 : (PhoneLinkService.turn === 3 ? -90 : 0)))
+    readonly property bool lying: win.lean !== 0
+    onMirrorLiveChanged: listen()
+    onLeanChanged: if (!win.wide) faceFront()
+
+    // Live v4l2loopback capture (udev now exposes :capture: once scrcpy holds the writer).
+    MediaDevices {
+        id: mediaDevices
+    }
+    readonly property var mirrorDevice: {
+        const list = mediaDevices.videoInputs
+        for (let i = 0; i < list.length; i++) {
+            const dev = list[i]
+            const id = String(dev.id || "")
+            const desc = String(dev.description || "")
+            if (id.includes("video10") || desc.includes("OnePlus13"))
+                return dev
+        }
+        return null
+    }
+    // scrcpy says the sink is up before it has set the device's format, and a
+    // camera opened in that gap fails for good: open a little later, and again
+    // if no frame has arrived.
+    readonly property bool camWanted: win.mirrorLive && PhoneLinkService.sinkReady
+    property bool camOpen: false
+    property bool camSeen: false
+    property int camTries: 0
+    onCamWantedChanged: {
+        camOpen = false
+        camSeen = false
+        camTries = 0
+        if (camWanted)
+            camTimer.restart()
+        else
+            camTimer.stop()
+    }
+    // Device first, then the format: choosing a device resets the format. With no
+    // writer yet the sink offers every format there is and Qt takes the first
+    // (BGR4), which shows black, so ask for the one scrcpy writes.
+    function aimCamera() {
+        if (mirrorDevice === null)
+            return
+        phoneCam.cameraDevice = mirrorDevice
+        const yuv420p = 13                      // QVideoFrameFormat::Format_YUV420P
+        const format = mirrorDevice.videoFormats.find(f => f.pixelFormat === yuv420p)
+        if (format !== undefined)
+            phoneCam.cameraFormat = format
+    }
+    Timer {
+        id: camTimer
+        interval: win.camOpen ? 2000 : 600
+        onTriggered: {
+            if (!win.camOpen) {
+                win.aimCamera()
+                win.camOpen = true
+                win.camTries++
+                restart()
+            } else if (!win.camSeen && win.camTries < 6) {
+                win.camOpen = false
+                restart()
+            }
+        }
+    }
+    Connections {
+        target: phoneVideo.videoSink
+        enabled: !win.camSeen
+        function onVideoFrameChanged() {
+            if (phoneVideo.videoSink.videoSize.width > 0)
+                win.camSeen = true
+        }
+    }
+    // Open only while scrcpy is feeding the device.
+    Camera {
+        id: phoneCam
+        // never the laptop's webcam: only the device that is the phone's sink
+        readonly property bool onPhone: win.mirrorDevice !== null && String(cameraDevice.id) === String(win.mirrorDevice.id)
+        active: win.camOpen && win.camWanted && onPhone
+        onErrorOccurred: (err, errStr) => console.warn("phone camera:", errStr)
+    }
+    CaptureSession {
+        camera: phoneCam
+        videoOutput: phoneVideo
+    }
+
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: shown ? WlrLayer.Overlay : WlrLayer.Background
     WlrLayershell.namespace: "mizu-oneplus"
     WlrLayershell.keyboardFocus: phone.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { left: true; right: true; top: true; bottom: true }
-    mask: Region { item: win.phone.open ? stage : none }
+    // A click beside the phone puts it away, but the bar stays the bar's: one click there does what it says.
+    mask: Region {
+        item: win.phone.open ? stage : none
+        Region { item: barStrip; intersection: Intersection.Subtract }
+    }
+    Item {
+        id: barStrip
+        readonly property bool there: SettingsService.flag("bar.visible") && !BarPositionService.vertical
+        readonly property real room: win.lying ? win.height : win.restY - 468.5 * win.kUp      // never over the phone itself
+        width: there ? win.width : 0
+        height: there ? Math.round(Math.min(room, 60 * ShellScale.forScreen(win.screen))) : 0
+        y: BarPositionService.position === "bottom" ? win.height - height : 0
+    }
 
-    readonly property real kUp: Math.min(1.4, (height - 112) / 937)      // design units to pixels, standing
+    readonly property real kUp: S.standing(height - 112, 937)      // design units to pixels, standing
     readonly property real kWide: Math.min((width - 150) / 937, (height - 150) / 440)
-    readonly property real restX: wide ? width / 2 : width - 28 - 220 * kUp            // it stands at the right, beside the work,
+    readonly property real restX: lying ? width / 2 : width - 28 - 220 * kUp            // it stands at the right, beside the work,
     readonly property real handX: Math.max(width / 2, width - 40 - 500 * kUp)          // and comes out from there to be turned
     readonly property real restY: height / 2 + 4
 
@@ -55,8 +160,12 @@ PanelWindow {
 
     // Escape, or `ipc call phone back`: one step back.
     function stepBack() {
-        if (turned)
+        if (side.openId !== "")
+            side.hide()
+        else if (turned)
             faceFront()
+        else if (mirrorLive)
+            phone.close()       // the keys are the real phone's; this one is the way out
         else if (phone.screenOff)
             phone.toggleScreen()
         else if (wide)
@@ -69,6 +178,8 @@ PanelWindow {
     function listen() {
         if (wide && wideLoader.item)
             wideLoader.item.forceActiveFocus()
+        else if (mirrorLive)
+            mirrorKeys.forceActiveFocus()
         else
             display.listen()
     }
@@ -82,12 +193,12 @@ PanelWindow {
         readonly property bool up: win.phone.open && win.ready
         property real yaw: up ? 360 : 205             // it turns once, back to front, on its way up
         property real pitch: up ? 0 : 16
-        property real roll: up ? (win.wide ? 90 : 0) : -13
-        property real size: win.wide ? win.kWide : win.kUp
-        property real x3: win.turned && !win.wide ? win.handX : win.restX
+        property real roll: up ? win.lean : -13
+        property real size: win.lying ? win.kWide : win.kUp
+        property real x3: win.turned && !win.lying ? win.handX : win.restX
         property real y3: up ? win.restY : win.height + 560
         readonly property bool still: up && !win.turned && yaw === 360 && pitch === 0 && y3 === win.restY && x3 === win.restX
-            && roll === (win.wide ? 90 : 0) && size === (win.wide ? win.kWide : win.kUp)
+            && roll === win.lean && size === (win.lying ? win.kWide : win.kUp)
         onStillChanged: if (still) win.listen()
 
         Behavior on yaw { NumberAnimation { duration: body.up ? 900 : 420; easing.type: body.up ? Easing.OutQuint : Easing.InQuad } }
@@ -143,7 +254,8 @@ PanelWindow {
     }
     Connections {
         target: win.phone
-        function onOpenChanged() { win.faceFront() }
+        function onOpenChanged() { win.faceFront(); win.side.hide() }
+        function onScreenOffChanged() { win.side.hide() }
     }
 
     Item { id: none }
@@ -201,16 +313,16 @@ PanelWindow {
                     return
                 const hit = win.touched(mouse.x, mouse.y)
                 if (hit === "power" || hit === "slider")
-                    side.press(hit, 0, 0)
+                    sideKeys.press(hit, 0, 0)
                 else if (hit === "volume-up" || hit === "volume-down")
-                    side.press("volume", 0, hit === "volume-up" ? 1 : -1)
+                    sideKeys.press("volume", 0, hit === "volume-up" ? 1 : -1)
                 else if (hit === "flash")
                     lamp.on = !lamp.on
                 else if (hit === "" || hit === "display")
                     win.faceFront()
             }
-            onReleased: side.release(false)
-            onCanceled: side.release(true)
+            onReleased: sideKeys.release(false)
+            onCanceled: sideKeys.release(true)
             onDoubleClicked: mouse => { if (mouse.button === Qt.RightButton) win.faceFront() }
             onClicked: mouse => { if (!win.turned && !home.running && mouse.button === Qt.LeftButton) win.phone.close() }
         }
@@ -233,7 +345,7 @@ PanelWindow {
         View3D {     // it goes along with the phone, which is so always seen from straight ahead
             id: view
 
-            width: win.wide || body.roll > 1 ? win.width : Math.min(win.width, 1190 * win.kUp)
+            width: win.lying || Math.abs(body.roll) > 1 ? win.width : Math.min(win.width, 1190 * win.kUp)
             height: win.height
             x: Math.round(body.x3 - width / 2)
             y: Math.round(win.restY - height / 2)
@@ -273,11 +385,11 @@ PanelWindow {
                         folder: OnePhones.folder
                         finish: OnePhones.finish
                         shine: S.point(hand.q, [0, 0, 1])[0] * 70 + (body.yaw - 180) * 0.5
-                        screen: body.still ? null : body.roll > 45 && wideLoader.item ? widePicture : picture
-                        sideways: body.roll > 45 && wideLoader.item !== null
-                        power: side.power
-                        volume: side.volume
-                        slider: side.slider
+                        screen: body.still ? null : (win.mirrorLive ? mirrorPicture : (body.roll > 45 && wideLoader.item ? widePicture : picture))
+                        sideways: !win.mirrorLive && body.roll > 45 && wideLoader.item !== null
+                        power: sideKeys.power
+                        volume: sideKeys.volume
+                        slider: sideKeys.slider
                         lamp: lamp.on
                         Behavior on slider { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     }
@@ -292,7 +404,17 @@ PanelWindow {
             width: 420
             height: 917
             sourceItem: display
-            live: win.shown && !body.still
+            live: win.shown && !body.still && !win.mirrorLive
+            textureSize: Qt.size(840, 1834)
+            mipmap: true
+        }
+        ShaderEffectSource {
+            id: mirrorPicture
+            x: -9000
+            width: 420
+            height: 917
+            sourceItem: mirrorFeed
+            live: win.mirrorLive && !body.still
             textureSize: Qt.size(840, 1834)
             mipmap: true
         }
@@ -307,13 +429,151 @@ PanelWindow {
             mipmap: true
         }
 
-        // The display itself, 1:1 once the phone stands still, so its text is pixel sharp.
+        // The live OnePlus 13 v4l2loopback feed: flat 1:1 when still, wrapped onto the 3D mesh when turned.
         Item {
+            visible: !win.mirrorLive
             x: body.still && !win.wide ? Math.round(win.restX - 210 * win.kUp) : -9000
             y: Math.round(win.restY - 458.5 * win.kUp)
             scale: win.kUp
             transformOrigin: Item.TopLeft
-            OnePlusDisplay { id: display; phone: win.phone; keys: side }
+            OnePlusDisplay { id: display; phone: win.phone; keys: sideKeys }
+        }
+
+        ClippingRectangle {
+            id: mirrorFeed
+            readonly property bool here: body.still && win.mirrorLive
+            // about its middle, so it can lie down; standing, its corner is on a whole pixel
+            x: !here ? -9000 : (win.lying ? Math.round(win.restX) - 210 : win.dispX + 210 * (win.kUp - 1))
+            y: win.lying ? Math.round(win.restY) - 458.5 : win.dispY + 458.5 * (win.kUp - 1)
+            rotation: here ? -win.lean : 0
+            width: 420
+            height: 917
+            radius: 30
+            color: "black"
+            scale: here ? body.size : 1
+
+            VideoOutput {
+                id: phoneVideo
+                anchors.fill: parent
+                // the frame and the glass differ by 1 %: filled whole, a press lands
+                // where the picture shows it
+                fillMode: VideoOutput.Stretch
+            }
+
+            // Placeholder while scrcpy initializes the v4l2 stream.
+            Text {
+                anchors.centerIn: parent
+                visible: !phoneCam.active
+                text: win.mirrorDevice === null
+                    ? OneLook.t("No /dev/video10", "Chưa có /dev/video10")
+                    : OneLook.t("Connecting video…", "Đang kết nối hình ảnh…")
+                color: Qt.rgba(1, 1, 1, 0.72)
+                font.pixelSize: 15
+            }
+
+            // The left button is the finger, a right click is Back, and the wheel scrolls.
+            MouseArea {
+                id: glass
+                anchors.fill: parent
+                enabled: mirrorFeed.here
+                acceptedButtons: Qt.LeftButton
+                property bool live: false       // this press goes out as it happens
+                property bool moved: false
+                property point down
+                property double since: 0
+                function lift() {
+                    if (live)
+                        PhoneLinkService.finger("u", mouseX / width, mouseY / height)
+                    live = false
+                    moved = false
+                }
+                onPressed: mouse => {
+                    down = Qt.point(mouse.x, mouse.y)
+                    since = Date.now()
+                    live = PhoneLinkService.controlReady
+                    if (live)
+                        PhoneLinkService.finger("d", mouse.x / width, mouse.y / height)
+                    mirrorKeys.forceActiveFocus()
+                }
+                onPositionChanged: moved = live
+                onCanceled: lift()
+                onReleased: mouse => {
+                    if (live) {
+                        lift()
+                        return
+                    }
+                    // Whole, over adb. A press that stays put but lasts is a long press: a swipe that goes nowhere.
+                    const ms = Date.now() - since
+                    if (Math.hypot(mouse.x - down.x, mouse.y - down.y) < 10 && ms < 450)
+                        PhoneLinkService.sendTap(mouse.x / width, mouse.y / height)
+                    else
+                        PhoneLinkService.sendSwipe(down.x / width, down.y / height, mouse.x / width, mouse.y / height, ms)
+                }
+                onWheel: wheel => PhoneLinkService.wheel(wheel.x / width, wheel.y / height, wheel.angleDelta.x / 120, wheel.angleDelta.y / 120)
+                FrameAnimation {     // one move a frame, the newest
+                    running: glass.moved
+                    onTriggered: {
+                        glass.moved = false
+                        PhoneLinkService.finger("m", glass.mouseX / glass.width, glass.mouseY / glass.height)
+                    }
+                }
+            }
+            TapHandler {
+                enabled: mirrorFeed.here
+                acceptedButtons: Qt.RightButton
+                onTapped: PhoneLinkService.sendKey("back")
+            }
+        }
+
+        // While the picture is up the keyboard is the real phone's, except Escape.
+        Item {
+            id: mirrorKeys
+            function pass(event, down) {
+                event.accepted = true
+                if (event.isAutoRepeat)
+                    return
+                if (event.key === Qt.Key_Escape) {
+                    if (down)
+                        win.stepBack()
+                } else if (event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier)) {
+                    if (down) {             // the desktop's clipboard, so accents arrive as they are
+                        PhoneLinkService.letGo()
+                        PhoneLinkService.paste(Quickshell.clipboardText)
+                    }
+                } else if (event.nativeScanCode > 8) {
+                    PhoneLinkService.typed(event.nativeScanCode - 8, down)      // Wayland counts evdev codes from 8
+                }
+            }
+            Keys.onPressed: event => pass(event, true)
+            Keys.onReleased: event => pass(event, false)
+            onActiveFocusChanged: if (!activeFocus) PhoneLinkService.letGo()
+        }
+
+        // Quick 1-click exit back to the Control Center while the real phone fills the 3D bezel.
+        Rectangle {
+            visible: win.mirrorLive && body.still
+            x: win.lying ? Math.round(win.restX - 458 * win.kWide) : Math.max(8, win.dispX - width - 14)
+            y: win.lying ? Math.round(win.restY - 220 * win.kWide) - height - 10 : win.dispY + 12
+            width: backLabel.implicitWidth + 24
+            height: 28
+            radius: 14
+            color: Qt.rgba(0.08, 0.14, 0.28, 0.88)
+            border.width: 1
+            border.color: Qt.rgba(0.87, 0.92, 1, 0.45)
+
+            Text {
+                id: backLabel
+                anchors.centerIn: parent
+                text: OneLook.t("Exit phone view", "Về điều khiển 3D")
+                color: "white"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: PhoneLinkService.setMirrorInPhone(false)
+            }
         }
 
         // Settings, on the phone's side. Built on the first use and kept as long as the window.
@@ -334,7 +594,7 @@ PanelWindow {
 
         // The side keys while it stands: they are thin, so the place to press is wider than they are.
         Repeater {
-            model: OnePhones.body && body.still && !win.wide ? ["power", "volume", "slider"].filter(k => phone3d.keys[k]) : []
+            model: OnePhones.body && body.still && !win.lying ? ["power", "volume", "slider"].filter(k => phone3d.keys[k]) : []
             MouseArea {
                 required property string modelData
                 readonly property var at: phone3d.keys[modelData]
@@ -343,14 +603,26 @@ PanelWindow {
                 x: win.restX + at.side * 224 * win.kUp - width / 2
                 y: win.restY - at.y * win.kUp - height / 2
                 cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => side.press(modelData, 0, height / 2 - mouse.y)
-                onReleased: side.release(false)
-                onCanceled: side.release(true)
+                onPressed: mouse => sideKeys.press(modelData, 0, height / 2 - mouse.y)
+                onReleased: sideKeys.release(false)
+                onCanceled: sideKeys.release(true)
             }
         }
     }
 
-    OnePlusKeys { id: side; phone: win.phone }
+    // The details of a tile, beside the phone and over everything else. Through the glass one sees the wallpaper, blurred.
+    BackgroundEffect.blurRegion: details.shown ? details.pane.blurRegion : null
+    readonly property alias side: details
+    SidePanel {
+        id: details
+        anchors.fill: parent
+        phone: win.phone
+        rightEdge: Math.round(win.restX - 220 * win.kUp) - 22
+        area: ({ x: 12, y: Math.round(win.restY - 468.5 * win.kUp), width: rightEdge - 12, height: Math.round(937 * win.kUp) })
+    }
+    onTurnedChanged: if (turned) side.hide()
+
+    OnePlusKeys { id: sideKeys; phone: win.phone }
     QtObject { id: lamp; property bool on: false }
     // What of the phone is under the pointer: "" beside it, else a part's name. Keys are thin, so near is enough.
     function touched(x, y) {

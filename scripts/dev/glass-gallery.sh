@@ -11,7 +11,7 @@ PAGE=${3:-parts}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SHELL_DIR=$(cd "$HERE/../../quickshell/.config/quickshell/mizu" && pwd)
 MESA=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-command -v kwin_wayland >/dev/null && command -v quickshell >/dev/null || { echo "glass-gallery.sh: needs kwin_wayland and quickshell" >&2; exit 2; }
+if ! command -v kwin_wayland >/dev/null || ! command -v quickshell >/dev/null; then echo "glass-gallery.sh: needs kwin_wayland and quickshell" >&2; exit 2; fi
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

@@ -7,6 +7,7 @@ Row {
     property string text: ""
     property real size: 44
     property int weight: Font.Medium
+    spacing: -Math.round(size * 0.025)
     baselineOffset: digits.count > 0 ? digits.itemAt(0).baselineOffset : 0
 
     Repeater {

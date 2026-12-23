@@ -65,27 +65,27 @@ def silk():
     rng = np.random.default_rng(13)
     g = rng.normal(0, 1, (1024, 512))
     g = (g + np.roll(g, 1, 0) + np.roll(g, 1, 1) + np.roll(g, -1, 0)) / 4
-    g = 0.91 + 0.014 * g
+    g = 0.91 + 0.006 * g
     return np.stack([g, g, g * 1.004], -1)
 
 
 MAT = {
-    "metal": material("metal", "#f1f2f4", 1, 0.11),
+    "metal": material("metal", "#e9ebee", 1, 0.20),
     "polished": material("polished", "#f7f8f9", 1, 0.07),
     "satin": material("satin", "#e3e5e8", 1, 0.30),
-    "back": material("back", "#ffffff", 0, 0.42, 0.12, image=picture("silk", silk())),
-    "disc": material("disc", "#ffffff", 1, 0.34, image=picture("steel", steel())),
+    "back": material("back", "#ffffff", 0, 0.36, 0.22, image=picture("silk", silk())),
+    "disc": material("disc", "#ffffff", 1, 0.30, image=picture("steel", steel())),
     "logo": material("logo", "#c3c6cb", 1, 0.22),
     "band": material("band", "#b4b7bc", 0, 0.5),
     "line_end": material("line_end", "#7a7d83", 0, 0.5),
     "dark": material("dark", "#0b0c0e", 0, 0.55, spec=0.15),
     "gap": material("gap", "#26282c", 0, 0.6),
     "glass": material("glass", "#050506", 0, 0.05, 1),
-    "barrel": material("barrel", "#060708", 0, 0.4, spec=0.12),
-    "ring": material("ring", "#4a5056", 1, 0.25),
-    "element": material("element", "#16303a", 0.75, 0.05, 1),
-    "element_uw": material("element_uw", "#1b2c3f", 0.72, 0.06, 1),
-    "element2": material("element2", "#1d2346", 0.75, 0.05, 1),
+    "barrel": material("barrel", "#030304", 0, 0.5, spec=0.06),
+    "ring": material("ring", "#24282b", 1, 0.32),
+    # What light does to these is in OnePlusBody.qml's coat.frag, by their names; here only what other viewers see.
+    "element": material("element", "#020403", 0, 0.04, 1),
+    "cornea": material("cornea", "#0c2a18", 0, 0.03, 0, alpha=0.16, spec=0.5),
     "cover": material("cover", "#000000", 0, 0.02, 0, alpha=0.10, spec=0.3),
     "flash": material("flash", "#f3e9cf", 0, 0.35, 0.6),
 }
@@ -292,9 +292,10 @@ strip("line_gap_r", 207, 214.5, "line_end")
 # the camera: a soft foot, a polished chamfer, a brushed disc
 turned("cam_foot", [(149.8, -22), (149.8, -26.4)] + arc((146.4, -26.4), (3.4, 3.6), 0, -90, 6) + [(141.6, -30.2), (140.9, -31.2)], "satin", at, sharp=50, back=True)
 turned("cam_wall", [(140.9, -30), (140.7, -40.6)] + arc((135.6, -40.6), (5.1, 6.8), 0, -78, 8) + [(131.4, -47.5)], "polished", at, sharp=60, back=True)
-turned("cam_lip", [(131.6, -46.8), (131.4, -48.3), (130.2, -48.9), (128.8, -48.3), (128.6, -46.6)], "polished", at, sharp=70, back=True)
+turned("cam_lip", [(131.6, -46.8), (131.4, -49.2), (130.4, -49.9), (129.2, -49.7), (128.7, -46.6)], "polished", at, sharp=70, back=True)
 disc = turned("cam_disc", [(129, -40), (129, -47.3)], "disc", at, True, True, weighted=False)
-LENSES = [(53, 53, "wide"), (-53, 53, "ultra"), (53, -53, "tele"), (-53, -53, "flash")]
+# seen from behind +x is on the left: ultra wide and wide above, telephoto and flash below
+LENSES = [(53, 53, "ultra"), (-53, 53, "wide"), (53, -53, "tele"), (-53, -53, "flash")]
 holes = [turned("cut", [(41.6, -36), (41.6, -60)], "dark", (CX + x, CY + y, 0), True, True, n=72, weighted=False) for x, y, _ in LENSES]
 holes.append(turned("cut", [(2.6, -44), (2.6, -60)], "dark", (CX - 111, CY, 0), True, True, n=20, weighted=False))
 cut(disc, holes)
@@ -314,28 +315,24 @@ for x, y, kind in LENSES:
         for a in (0, 1):
             poly = [(-19, -0.55), (19, -0.55), (19, 0.55), (-19, 0.55)]
             solid(f"flash_cross{a}", [(p[a], p[1 - a]) for p in poly], -46.6, -47.05, "band", c, weighted=False)
-    elif kind == "wide":
-        # Top-left (seen from behind): smallest circular inner lens opening, deep dark bezel
-        turned("wide_barrel", [(40.8, -47.4), (39.4, -45.2), (31.0, -44.6), (28.0, -42.8), (19.6, -42.2), (16.0, -40.8)], "barrel", c, n=72, sharp=20, back=True)
-        turned("wide_ring", [(16.2, -41.0), (15.3, -41.7), (14.2, -41.0), (13.8, -39.4)], "ring", c, n=72, sharp=50, back=True)
-        turned("wide_inner", [(14.0, -39.8), (13.2, -38.6), (12.8, -37.0)], "barrel", c, n=72, sharp=20, back=True)
-        dome = [(12.6 * math.cos(math.radians(a)), -37.6 - 3.6 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -41.2)]
-        turned("wide_element", dome, "element", c, False, True, n=48, sharp=60, back=True)
-    elif kind == "ultra":
-        # Top-right (seen from behind): medium circular inner lens opening
-        turned("ultra_barrel", [(40.8, -47.4), (39.5, -45.1), (32.2, -44.4), (29.6, -42.6), (22.0, -42.0), (19.2, -40.6)], "barrel", c, n=72, sharp=20, back=True)
-        turned("ultra_ring", [(19.4, -40.8), (18.4, -41.6), (17.2, -40.8), (16.8, -39.2)], "ring", c, n=72, sharp=50, back=True)
-        turned("ultra_inner", [(17.0, -39.6), (16.1, -38.4), (15.7, -36.8)], "barrel", c, n=72, sharp=20, back=True)
-        dome = [(15.5 * math.cos(math.radians(a)), -37.4 - 4.0 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -41.4)]
-        turned("ultra_element", dome, "element_uw", c, False, True, n=48, sharp=60, back=True)
     else:
-        # Bottom-left (seen from behind): telephoto — largest circular optic of the three, restrained to match real photos
-        turned("tele_barrel", [(40.8, -47.4), (39.6, -44.9), (33.8, -44.2), (32.0, -42.5), (24.8, -41.8)], "barrel", c, n=72, sharp=20, back=True)
-        turned("tele_ring", [(25.0, -42.0), (24.0, -42.8), (22.6, -42.0), (22.1, -40.2)], "ring", c, n=72, sharp=50, back=True)
-        turned("tele_inner", [(22.3, -40.6), (21.2, -39.2), (20.7, -37.4)], "barrel", c, n=72, sharp=20, back=True)
-        dome = [(20.4 * math.cos(math.radians(a)), -38.0 - 4.8 * math.sin(math.radians(a))) for a in range(0, 90, 10)] + [(0.3, -42.8)]
-        turned("tele_element", dome, "element2", c, False, True, n=56, sharp=60, back=True)
-    turned(f"{kind}_cover", [(40.6, -48.0)], "cover", c, True, n=72, weighted=False, back=True)
+        # An eye: the clear front element over a black, stepped barrel, and far down the pupil that light does not leave.
+        eye, pupil = {"wide": (27, 15), "ultra": (24, 12.5), "tele": (30, 19)}[kind]
+        turned(f"{kind}_barrel", [(40.8, -47.4), (39.6, -45.4), (eye + 2.6, -45.0), (eye + 1.2, -45.6)], "barrel", c, n=72, sharp=20, back=True)
+        turned(f"{kind}_ring", [(eye + 1.4, -45.4), (eye + 0.7, -46.1), (eye, -45.4), (eye - 0.3, -43.6)], "ring", c, n=72, sharp=50, back=True)
+        steps = [(eye - 0.2, -44.0)]
+        for i in range(1, 5):                       # baffles, each lower and narrower
+            at_r = eye + (pupil - eye) * i / 4
+            steps += [(at_r + 0.9, -44.0 + 1.5 * i - 0.9), (at_r, -44.0 + 1.5 * i)]
+        turned(f"{kind}_inner", steps, "barrel", c, n=72, sharp=20, back=True)
+
+        def dome(radius, z, high):
+            return [(radius * math.cos(math.radians(a)), z - high * math.sin(math.radians(a))) for a in range(0, 90, 6)] + [(0.2, z - high)]
+        turned(f"{kind}_pupil", dome(pupil + 0.8, -37.4, pupil * 0.24), "element", c, False, True, n=64, sharp=60, back=True)
+        turned(f"{kind}_cornea", dome(eye - 0.3, -44.4, 3.4), "cornea", c, False, True, n=72, sharp=60, back=True)
+
+# One flat pane over all of it, let into the lip.
+turned("cam_glass", [(128.9, -49.2), (128.2, -49.5)], "cover", at, False, True, sharp=20, weighted=False, back=True)
 
 
 def print_on_back(name, poly, mat="logo"):

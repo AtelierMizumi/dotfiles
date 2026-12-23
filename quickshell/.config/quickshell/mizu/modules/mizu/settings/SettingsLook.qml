@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import qs.services
 import qs.modules.common
+import "../oneplus/TileCatalog.js" as C
 
 // ColorOS 17 Settings visual tokens: calm OLED dark / crisp light grouped cards,
 // subtle hairlines, rounded pill switches & thick pill sliders. Zero hard shadows or leaning plates.
@@ -69,29 +70,16 @@ QtObject {
         return false
     }
 
-    // Checks whether a pinId is currently pinned to Control Centre.
-    function isPinned(pinId) {
-        if (!pinId)
-            return false
-        const list = SettingsService.get("control.pinned")
-        return Array.isArray(list) && list.indexOf(pinId) >= 0
-    }
+    // "Pinned" is a tile of the Control Centre that is shown (`control.tiles`, see oneplus/TileCatalog.js).
+    function canPin(pinId) { return C.tileFor(pinId) !== "" }
+    function isPinned(pinId) { return canPin(pinId) && C.isShown(SettingsService.get("control.tiles"), C.tileFor(pinId)) }
 
+    // Shows the tile, or puts it away; true when it is shown afterwards.
     function togglePin(pinId) {
-        if (!pinId)
+        if (!canPin(pinId))
             return false
-        const cur = SettingsService.get("control.pinned")
-        const list = Array.isArray(cur) ? cur.slice() : []
-        const idx = list.indexOf(pinId)
-        if (idx >= 0) {
-            list.splice(idx, 1)
-            SettingsService.set("control.pinned", list)
-            return false
-        }
-        if (list.length >= 4)
-            list.shift()
-        list.push(pinId)
-        SettingsService.set("control.pinned", list)
-        return true
+        const id = C.tileFor(pinId), saved = SettingsService.get("control.tiles"), shown = C.isShown(saved, id)
+        SettingsService.set("control.tiles", shown ? C.hide(saved, id) : C.show(saved, id))
+        return !shown
     }
 }

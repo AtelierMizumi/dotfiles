@@ -49,6 +49,8 @@ Success: every surface looks like one system, nothing moves unless the owner mov
    on glass, no extra highlight lines, no hard offset shadows.
 2. **Still boxes.** Text that changes by itself lives in a slot sized for its widest value, with tabular digits. Long text fades out at the slot's
    edge. New content cross-fades inside the box.
+   One exception, the owner's choice after living with it (2026-12-23): the bar's centre island fits the song or the notification it shows. It
+   is measured when one of these arrives, never when a number in it changes, moves with the same spring, and keeps clear of its neighbours.
 3. **Motion has a cause.** Geometry animates only after a click, key, hover, drag or a setting change. It grows out of the thing that was
    pressed and returns into it. Opening: 520 ms, `OutBack` with overshoot 0.87 (about 2.8 %). Closing: 240 ms, no overshoot. Neighbours never move.
 4. **On is white.** An active control is a white disc with a coloured glyph: blue, amber for light, red for silence. Off is a faint fill with a

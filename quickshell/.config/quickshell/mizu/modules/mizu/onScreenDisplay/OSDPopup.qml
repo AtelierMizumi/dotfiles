@@ -74,6 +74,7 @@ Variants {
         WlrLayershell.namespace: "mizu-osd"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        BackgroundEffect.blurRegion: win.revealed > 0.001 ? indicator.blurRegion : null
 
         // This monitor's scale (scale.json / services/ShellScale.qml).
         // The pill is drawn in design pixels inside a ScaleHost, so the

@@ -1,6 +1,6 @@
 import QtQuick
 
-// One line of a panel. `kind`: "choice" (one of several, white when chosen), "switch" or "action".
+// One line of a panel. `kind`: "choice" (one of several, white when chosen), "switch", "action" or "info" (nothing to press).
 Item {
     id: root
 
@@ -12,6 +12,7 @@ Item {
     property bool danger: false
     property bool expandable: false
     readonly property bool chosen: kind === "choice" && on
+    readonly property bool narrow: width < 160         // several beside each other: only the title, in the middle
     signal tapped()
     signal held()
 
@@ -22,7 +23,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Glass.radiusRow
-        color: root.chosen ? Glass.active : (press.containsMouse ? Glass.fill : "transparent")
+        color: root.chosen ? Glass.active : (press.containsMouse ? (root.narrow ? Glass.fillHover : Glass.fill) : (root.narrow ? Glass.fill : "transparent"))
         Behavior on color { ColorAnimation { duration: Glass.pressMs } }
     }
     GlassIcon {
@@ -35,11 +36,11 @@ Item {
         color: root.chosen ? Glass.activeInk : (root.danger ? Glass.warnInk : Glass.ink)
     }
     Column {
-        anchors { left: parent.left; leftMargin: root.icon !== "" ? 48 : 13; right: parent.right; rightMargin: root.kind === "action" ? 13 : 66; verticalCenter: parent.verticalCenter }
-        GlassText { width: parent.width; text: root.title; strong: true; color: root.chosen ? Glass.activeInk : (root.danger ? Glass.warnInk : Glass.ink) }
+        anchors { left: parent.left; leftMargin: root.icon !== "" ? 48 : (root.narrow ? 6 : 13); right: parent.right; rightMargin: root.narrow ? 6 : root.kind === "action" || root.kind === "info" ? 13 : 66; verticalCenter: parent.verticalCenter }
+        GlassText { width: parent.width; text: root.title; strong: true; horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft; color: root.chosen ? Glass.activeInk : (root.danger ? Glass.warnInk : Glass.ink) }
         GlassText { visible: root.detail !== ""; width: parent.width; text: root.detail; size: Glass.textSmall; color: root.chosen ? Glass.activeSoft : Glass.inkSoft }
     }
-    GlassIcon { visible: root.chosen; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
+    GlassIcon { visible: root.chosen && !root.narrow; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
         name: "check"; color: Glass.blue }
     Rectangle {
         visible: root.kind === "switch"
@@ -64,6 +65,7 @@ Item {
     PressArea {
         id: press
         anchors.fill: parent
+        enabled: root.kind !== "info"
         holds: root.expandable
         holdMs: Glass.holdMs
         cursorShape: Qt.PointingHandCursor

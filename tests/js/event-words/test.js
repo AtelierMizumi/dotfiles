@@ -1,0 +1,17 @@
+// What the calendar card says about how far away something is.
+const assert = require("assert")
+const E = require(require("../lib/locate.js")("modules/mizu/desktopWidgets/faces/EventWords.js"))
+const event = { kind: "event", done: false }, due = { kind: "deadline", done: false }
+assert.strictEqual(E.when(event, 0, true), "Hôm nay")
+assert.strictEqual(E.when(event, 1, true), "Ngày mai")
+assert.strictEqual(E.when(event, 5, true), "còn 5 ngày")
+assert.strictEqual(E.when(event, 35, true), "còn 5 tuần")
+assert.strictEqual(E.when(event, 365, false), "in 12 months")
+assert.strictEqual(E.when(event, -1, true), "Hôm qua")
+assert.strictEqual(E.when(event, -3, false), "3 days ago")
+assert.strictEqual(E.when(due, -1, false), "1 day late")
+assert.strictEqual(E.when(due, -4, true), "trễ 4 ngày")
+assert.strictEqual(E.when({ kind: "deadline", done: true }, -4, true), "Đã xong")
+assert.strictEqual(E.month(new Date(2026, 11, 1), true), "Tháng 12, 2026")
+assert.strictEqual(E.month(new Date(2026, 11, 1), false), "December 2026")
+console.log("event words passed")

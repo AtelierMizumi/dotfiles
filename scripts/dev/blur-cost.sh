@@ -11,7 +11,12 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SHELL_DIR=$(cd "$HERE/../../quickshell/.config/quickshell/mizu" && pwd)
 work=$(mktemp -d)
 export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 QT_LOGGING_RULES="qt.scenegraph.time.renderloop.debug=true" MIZU_DEV_SIZE=1280x720 PROOF_WALL="$work/wall.png"
-trap 'for d in "$work"/*/state; do MIZU_DEV_STATE="$d" bash "$HERE/nested-shell.sh" stop || true; done; rm -rf -- "$work"' EXIT
+leave() {
+  local d
+  for d in "$work"/*/state; do MIZU_DEV_STATE="$d" bash "$HERE/nested-shell.sh" stop || true; done
+  rm -rf -- "$work"
+}
+trap leave EXIT
 python3 -I -c 'import os, sys
 from PIL import Image
 Image.frombytes("RGB", (240, 135), os.urandom(240 * 135 * 3)).resize((960, 540), Image.NEAREST).save(sys.argv[1])' "$PROOF_WALL"

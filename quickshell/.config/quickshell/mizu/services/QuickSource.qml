@@ -91,9 +91,14 @@ Scope {
     // one monitor; the OSD's keyboard steps (global, ratio-preserving)
     // go through OSDSource.
     readonly property var brightnessMonitors: BrightnessService.monitors
+    readonly property real brightness: BrightnessService.brightness
 
     function setMonitorBrightness(name, percent) {
         BrightnessService.setMonitor(name, percent)
+    }
+
+    function setGlobalBrightness(percent) {
+        BrightnessService.setGlobal(percent)
     }
 
     readonly property bool keepAwakeOn: inhibitor.running
