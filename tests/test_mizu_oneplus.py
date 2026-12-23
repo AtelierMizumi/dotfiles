@@ -54,6 +54,28 @@ class PhonesTest(unittest.TestCase):
         side = {p["key"]: 1 if sum(p["p"][0::3]) > 0 else -1 for p in data["parts"] if p["key"]}
         self.assertEqual(side, {"power": 1, "volume": 1, "slider": -1})
 
+    def test_one_flat_pane_covers_the_whole_camera(self):
+        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
+        named = {data["looks"][p["look"]]["name"]: p["p"] for p in data["parts"]}
+        pane = named["cover"]
+        low = min(pane[2::3])
+        self.assertAlmostEqual(max(pane[0::3]) - min(pane[0::3]), 257.8, delta=1)
+        for name in ("disc", "barrel", "ring", "element", "cornea", "flash"):
+            self.assertGreater(min(named[name][2::3]), low, f"{name} sticks out of the glass")
+
+    def test_the_wide_camera_is_on_the_right_from_behind(self):
+        script = (ROOT / "scripts/phone/make_oneplus13.py").read_text(encoding="utf-8")
+        self.assertIn('LENSES = [(53, 53, "ultra"), (-53, 53, "wide"), (53, -53, "tele"), (-53, -53, "flash")]', script)
+
+    def test_every_coated_look_has_its_shader(self):
+        body = read("modules/mizu/oneplus/OnePlusBody.qml")
+        self.assertIn('fragmentShader: "coat.frag"', body)
+        self.assertTrue((ONE / "coat.frag").is_file())
+        looks = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))["looks"]
+        for name in ("element", "cornea", "cover"):
+            self.assertRegex(body, rf"\n        {name}: \{{ tint:")
+            self.assertIn(name, [look["name"] for look in looks])
+
     def test_the_settings_page_offers_them(self):
         page = read("modules/mizu/settings/SettingsPageQuick.qml")
         self.assertIn('SettingsService.set("phone.model"', page)

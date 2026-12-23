@@ -173,7 +173,7 @@ class Safety(unittest.TestCase):
         m = load()
         self.assertFalse(m.allowed("192.168.240.112:5555"))
         self.assertFalse(m.allowed("-s"))
-        self.assertTrue(m.allowed("adb-d958c8cd-lhKyZX._adb-tls-connect._tcp"))
+        self.assertTrue(m.allowed("adb-0a1b2c3d-AbCdEf._adb-tls-connect._tcp"))
 
 
 if __name__ == "__main__":

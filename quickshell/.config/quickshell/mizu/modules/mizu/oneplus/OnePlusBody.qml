@@ -31,6 +31,14 @@ Node {
         return k
     }
 
+    // Looks that are bare glass: how much light they send back from straight ahead, and its colour there and at the rim.
+    // A lens coating passes all but a little green; the flat pane over the camera reflects as any glass does.
+    readonly property var coats: ({
+        element: { tint: "#125232", rim: "#1c2a55", face: 0.03, solid: true },
+        cornea: { tint: "#3fd67c", rim: "#7f8fe0", face: 0.03 },
+        cover: { tint: "#f4fff8", rim: "#ffffff", face: 0.03, flat: true }
+    })
+
     function bounds(p) {
         let y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, x = 0
         for (let i = 0; i < p.length; i += 3) {
@@ -89,7 +97,22 @@ Node {
                 uv0s: root.pairs(part.modelData.t)
                 indexes: part.modelData.i
             }
-            materials: PrincipledMaterial {
+            readonly property var coat: root.coats[look.name] ?? null
+            materials: [coat ? coated : plain]
+            CustomMaterial {     // glass that is seen by what it reflects
+                id: coated
+                property color tint: part.coat ? part.coat.tint : "white"
+                property color rim: part.coat ? part.coat.rim : "white"
+                property real face: part.coat ? part.coat.face : 0
+                property real solid: part.coat && part.coat.solid ? 1 : 0
+                property real flat_: part.coat && part.coat.flat ? 1 : 0
+                shadingMode: CustomMaterial.Shaded
+                sourceBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.SrcAlpha
+                destinationBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
+                fragmentShader: "coat.frag"
+            }
+            PrincipledMaterial {
+                id: plain
                 readonly property bool lit: root.lamp && part.look.name === "flash"
                 baseColor: part.look.name === "back" ? root.finish : part.look.color
                 baseColorMap: part.look.map ? colour : null
