@@ -10,6 +10,9 @@ import "GlassMath.js" as M
 //   BackgroundEffect.blurRegion: pane.blurRegion        (in the window, for real blur behind it)
 //
 // Put it on whole pixels: a pane that starts between two of them has a soft edge.
+//
+// The blur is the compositor's (ext-background-effect), which cuts it with a mask of whole pixels. `blurRegion` therefore
+// ends one pixel inside the lit edge: scripts/dev/blur-proof.sh checks this in niri on the Top, Overlay and Background layers.
 Item {
     id: root
 
@@ -21,14 +24,15 @@ Item {
     readonly property alias blurRegion: region
 
     readonly property real ratio: Screen.devicePixelRatio
-    readonly property var blur: M.blurInset(root.width, root.height, root.radius)
+    // A pill's ends are half circles: easing them would flatten the sides.
+    readonly property bool eased: root.continuous && root.radius < Math.min(root.width, root.height) / 2 - 0.5
+    readonly property var blur: M.blurInset(root.width, root.height, root.radius, root.eased)
 
     ShaderEffect {
         id: glass
 
         readonly property real cornerRadius: root.radius
-        // A pill's ends are half circles: easing them would flatten the sides.
-        readonly property real cornerPower: root.continuous && root.radius < Math.min(width, height) / 2 - 0.5 ? Glass.power : 2
+        readonly property real cornerPower: root.eased ? Glass.power : 2
         readonly property real rimWidth: 1
         readonly property size paneSize: Qt.size(width, height)
         readonly property color tintA: root.tint

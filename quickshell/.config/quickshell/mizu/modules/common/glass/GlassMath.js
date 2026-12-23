@@ -15,11 +15,13 @@ function snapUp(value, ratio) {
 }
 
 // The compositor's blur mask has no soft edge, so it ends one pixel inside the border, which covers its steps.
-function blurInset(width, height, radius) {
+// `eased`: the border's corner is the fuller one (Glass.power). 0.81 r - 3 is the circle that fits just inside it.
+function blurInset(width, height, radius, eased) {
     const w = Math.floor(width) - 2, h = Math.floor(height) - 2
     if (w <= 0 || h <= 0)
         return { x: 0, y: 0, width: 0, height: 0, radius: 0 }
-    return { x: 1, y: 1, width: w, height: h, radius: Math.max(0, Math.floor(Math.min(radius - 1, w / 2, h / 2))) }
+    const corner = eased ? Math.ceil(0.81 * radius - 3) : radius - 1
+    return { x: 1, y: 1, width: w, height: h, radius: Math.max(0, Math.floor(Math.min(corner, w / 2, h / 2))) }
 }
 
 if (typeof module !== "undefined") module.exports = { snap, snapUp, blurInset }

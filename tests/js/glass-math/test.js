@@ -19,6 +19,19 @@ assert.strictEqual(M.snap(10.6, undefined), 11)
 // The blur mask is made of whole pixels, so it stays inside the border and never sticks out.
 assert.deepStrictEqual(M.blurInset(300, 42, 21), { x: 1, y: 1, width: 298, height: 40, radius: 20 })
 assert.deepStrictEqual(M.blurInset(300.7, 42, 60), { x: 1, y: 1, width: 298, height: 40, radius: 20 })
+// An eased corner is fuller than a circle of the same radius: the mask, which only knows circles, takes a smaller one.
+assert.deepStrictEqual(M.blurInset(356, 300, 40, true), { x: 1, y: 1, width: 354, height: 298, radius: 30 })
+assert.deepStrictEqual(M.blurInset(392, 176, 38, true), { x: 1, y: 1, width: 390, height: 174, radius: 28 })
+assert.strictEqual(M.blurInset(100, 100, 2, true).radius, 0)
+for (const radius of [18, 24, 30, 38, 40, 48]) {
+    // Along the corner the mask stays inside the border (offset from the top edge, by distance from the left one).
+    const mask = M.blurInset(300, 300, radius, true).radius, n = 2.6
+    for (let u = 1.5; u < radius; u += 0.5) {
+        const q = 1 - u / radius, border = radius * (1 - Math.pow(1 - Math.pow(q, n), 1 / n))
+        const m = Math.max(0, 1 - (u - 1) / mask), edge = 1 + mask * (1 - Math.sqrt(Math.max(0, 1 - m * m)))
+        if (edge < mask) assert.ok(edge > border - 0.35, radius + " at " + u + ": " + edge + " < " + border)
+    }
+}
 assert.deepStrictEqual(M.blurInset(1, 1, 5), { x: 0, y: 0, width: 0, height: 0, radius: 0 })
 assert.deepStrictEqual(M.blurInset(0, 0, 0), { x: 0, y: 0, width: 0, height: 0, radius: 0 })
 console.log("glass math passed")

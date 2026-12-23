@@ -16,7 +16,7 @@ def read(name):
 class GlassPaneTest(unittest.TestCase):
     def test_pane_has_no_second_border(self):
         src = read("GlassPane.qml")
-        self.assertNotRegex(src, r"\bborder\s*(\.|\{)")
+        self.assertNotRegex(src, r"(?m)^(?!\s*//).*\bborder\s*(\.|\{)")
         self.assertIn("ShaderEffect", src)
 
     def test_shader_is_baked_from_this_source(self):
