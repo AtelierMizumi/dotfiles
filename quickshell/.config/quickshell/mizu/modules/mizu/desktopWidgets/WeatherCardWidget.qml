@@ -5,6 +5,7 @@ import "../../common/functions/WeatherMath.js" as WM
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import "faces"
 // The desktop weather card: the bar's weather popup (WeatherPopup.qml), put on the desktop. Same look, same parts,
 // same Open-Meteo reading (through WeatherSource.qml), squeezed into the clock card's footprint (320 x 276) so the
 // two sit side by side or stacked. It lives under your windows, over the wallpaper, and can be dragged while the
@@ -461,12 +462,12 @@ PanelWindow {
 
             // The same footprint as the clock's KEYS card: its content is 286 x 238, and the housing adds the
             // inset on every side plus the hard shadow underneath.
-            readonly property int contentW: 286
-            readonly property int contentH: 238
-            readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+            readonly property int contentW: 392
+            readonly property int contentH: 176
+            readonly property int inset: 0
 
-            width: card.contentW + card.inset * 2
-            height: card.contentH + card.inset * 2 + mt.shadowOffset
+            width: card.contentW
+            height: card.contentH
 
             scale: Math.max(0, win.reveal) * (win.placed ? 1 : 0)
             transformOrigin: Item.Center
@@ -486,6 +487,7 @@ PanelWindow {
             // ColorOS 17 frosted glass housing.
             WidgetGlassCard {
                 anchors.fill: parent
+                visible: false
                 cornerRadius: 26
             }
 
@@ -529,12 +531,22 @@ PanelWindow {
                 // Only the one in use is built (the other is not even created), so the minimal
                 // card is also the lighter one. Style: WeatherCardService.style.
                 Loader {
-                    active: !win.minimal
+                    active: true
+                    sourceComponent: glassWeatherFace
+                }
+
+                Component {
+                    id: glassWeatherFace
+                    WeatherFace { source: wx }
+                }
+
+                Loader {
+                    active: false
                     sourceComponent: classicFace
                 }
 
                 Loader {
-                    active: win.minimal
+                    active: false
                     sourceComponent: minimalFace
                 }
 

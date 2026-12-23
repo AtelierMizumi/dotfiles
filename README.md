@@ -71,6 +71,8 @@ https://github.com/user-attachments/assets/b070eecb-941b-4eb0-bc86-1fac5ce8fecc
 
 ## ✨ Highlights
 
+- 🎨 **Unified Glass Surface (Mizu v3):** Single-pass `GlassPane` shader across the default `glass` bar (`34 px` islands, dynamic center width capped safely to side edges, overlaid privacy badge), minimal desktop widgets (`ClockFace` minute-precision + `WeatherFace` 6-hour forecast & rain advice), and 14 side panels beside the 3D OnePlus 13.
+- 📱 **OnePlus 13 Remote Control:** Built-in `PhoneLinkService` (`adb` + `scrcpy 5.1`, VA-API hardware decode, explicit `--serial`, never targets Waydroid) with borderless mirroring, screen-off control, remote nav keys, and isolated `--new-display` floating apps.
 - 🧩 **Dual-Shell System:** Fluid [Quickshell](https://quickshell.outfoxxed.me/) desktop environment with [Noctalia](https://github.com/noctalia-dev/noctalia) as instant fallback. Hot-switchable via `scripts/switch-shell.sh`.
 - 🛡️ **KDE Plasma Zero-Leakage:** Strictly isolated environment variables, portals (`niri-portals.conf`), and MIME defaults (`niri-mimeapps.list`). Guaranteed byte-identical Plasma configs verified by `scripts/check-plasma-intact.sh`.
 - 🎨 **Adaptive Material-3 Theming:** `mizu_palette.py` & `l2d_palette.py` extract palette tokens and inject them into `~/.cache/mizu/tokens.json` and `~/.config/niri/colors.kdl` live.
@@ -122,6 +124,13 @@ sudo bash scripts/session/install-session.sh
 sudo bash scripts/session/install-session.sh --uninstall
 ```
 Then select **Niri (OnePlus 13)** from the SDDM session list. You can also test it in-place inside a running Niri session via `scripts/dev/try-shell.sh`.
+
+### OnePlus 13 Remote Control (`scrcpy 5.1` + VA-API)
+Plug your OnePlus 13 into a direct USB port (recommended over hubs) with USB debugging enabled:
+```fish
+scrcpy --serial <usb-serial> -S -w -K --max-fps=120 --video-codec=h265 --video-bit-rate=16M --max-size=1920 --print-fps
+```
+Or open the **OnePlus 13** tile inside the 3D phone control centre (hold / right-click) to start mirroring, send Home/Back/Recents/Lock keys, or launch floating apps on a virtual display (`--new-display`).
 
 ### Verification & Testing
 ```sh

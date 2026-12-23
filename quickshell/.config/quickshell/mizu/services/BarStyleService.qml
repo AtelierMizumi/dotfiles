@@ -36,9 +36,9 @@ Singleton {
 
     readonly property var names: ["float", "straight", "transparent", "capsule", "fluid", "glass"]
 
-    property string style: "transparent"
+    property string style: "glass"
 
-    // 0 = float, 1 = straight, 2 = transparent (the default), 3 = capsule, 4 = fluid, 5 = glass — what the bar binds to.
+    // 0 = float, 1 = straight, 2 = transparent, 3 = capsule, 4 = fluid, 5 = glass (the default) — what the bar binds to.
     readonly property int index: Math.max(0, root.names.indexOf(root.style))
 
     // The glass bar takes over from Bar.qml; it cannot stand up.

@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import "faces"
 // The desktop clock widget: it sits on the desktop, under your windows, over the wallpaper, and can be dragged
 // while the desktop is unlocked (EditMode.desktopDragAllowed; `qs -c mizu ipc call widgets unlock`).
 //
@@ -204,7 +205,7 @@ PanelWindow {
     SystemClock {
         id: clock
         enabled: win.live
-        precision: SystemClock.Seconds
+        precision: SystemClock.Minutes
     }
 
     readonly property date now: clock.date
@@ -695,7 +696,7 @@ PanelWindow {
 
             // Which design is showing. 0 sits on the card; 1 is only the time, straight on the wallpaper.
             readonly property int designIndex: ClockService.design
-            readonly property bool housed: card.designIndex === 0
+            readonly property bool housed: false
 
             // Where the content starts on the card: the pill's own border + ring, plus room. Without the card,
             // `pad` leaves room for the numerals' outline and shadow.
@@ -791,7 +792,12 @@ PanelWindow {
                 z: 2
                 x: card.housed ? card.inset : card.pad
                 y: card.housed ? card.inset : card.pad
-                sourceComponent: card.designIndex === 0 ? keysDesign : stackDesign
+                sourceComponent: glassClockFace
+            }
+
+            Component {
+                id: glassClockFace
+                ClockFace { now: clock.date }
             }
 
 
