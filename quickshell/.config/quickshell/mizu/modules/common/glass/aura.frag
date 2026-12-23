@@ -1,7 +1,8 @@
 #version 440
 
-// Gemini Live-style blurred color aura behind the compact media player card.
-// Driven by real PipeWire FFT bands (bass / mid / treble) and lifted cover colors.
+// Bottom-rising Gemini Live-style audio aura behind DayPanel's compact player card.
+// Faithful GLSL port of the simulator's 4 screen-blended elliptical bottom lobes + luminous crest curve.
+// Bake with: bash scripts/dev/build-shaders.sh
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -27,53 +28,78 @@ float roundedBoxSdf(vec2 p, vec2 halfSize, float r) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+vec3 screenBlend(vec3 dst, vec3 src, float alpha) {
+    vec3 s = clamp(src * alpha, 0.0, 1.0);
+    return 1.0 - (1.0 - dst) * (1.0 - s);
+}
+
+float lobeGlow(vec2 px, vec2 center, vec2 radii) {
+    vec2 d = (px - center) / max(radii, vec2(1.0));
+    float r2 = dot(d, d);
+    // Smooth Gaussian falloff matching canvas radial gradient + blur=0.34.
+    return exp(-r2 * 1.95);
+}
+
 void main() {
     vec2 uv = qt_TexCoord0;
-    vec2 p = uv * size - size * 0.5;
-    float d = roundedBoxSdf(p, size * 0.5, radius);
-    float mask = 1.0 - smoothstep(-1.0, 1.0, d);
+    vec2 p = (uv - 0.5) * size;
+    float sd = roundedBoxSdf(p, size * 0.5, radius);
+    float mask = 1.0 - smoothstep(-1.0, 1.0, sd);
     if (mask <= 0.001) {
         fragColor = vec4(0.0);
         return;
     }
 
-    // Normalized coords: x in [-0.5*aspect, 0.5*aspect], y = 0 at bottom edge, 1 at top edge.
-    float aspect = size.x / max(size.y, 1.0);
-    float up = 1.0 - uv.y;
-    float t = time * (0.95 + mid * 1.15);
+    // Pixel coordinates with origin at top-left (same as HTML canvas: y = 0 top, y = size.y bottom).
+    vec2 px = uv * size;
+    float w = size.x;
+    float h = size.y;
+    float t = time * 1.15;
 
-    // Tuned from simulator: waveHeight=0.60 opacity=0.67 crest=0.50 blur=0.34
-    float waveA = 0.22 + bass * 0.38
-                + 0.07 * sin(uv.x * 5.2 + t * 1.35) * (0.4 + bass * 1.1)
-                + 0.04 * sin(uv.x * 10.5 - t * 0.90) * (0.3 + mid * 1.0);
-    float waveB = 0.18 + mid * 0.34
-                + 0.08 * sin(uv.x * 6.8 - t * 1.65 + 1.7) * (0.4 + mid * 1.2)
-                + 0.04 * cos(uv.x * 12.0 + t * 1.10) * (0.3 + treble * 0.9);
-    float waveC = 0.14 + treble * 0.30
-                + 0.06 * sin(uv.x * 9.4 + t * 2.10 + 3.2) * (0.4 + treble * 1.3);
+    // Simulator parameters: waveHeight=0.60, opacity=0.67, crest=0.50, blur=0.34.
+    const float WAVE_H = 0.60;
+    const float BASE_OPACITY = 0.67;
+    const float CREST_STRENGTH = 0.50;
 
-    // Soft Gaussian falloff upward from each crest (blur=0.34 feather).
-    float bandA = smoothstep(waveA + 0.34, waveA - 0.16, up);
-    float bandB = smoothstep(waveB + 0.34, waveB - 0.16, up);
-    float bandC = smoothstep(waveC + 0.32, waveC - 0.14, up);
+    // 4 distinct bottom-anchored elliptical lobes (NOT averaged together — screen-blended!).
+    vec2 c0 = vec2(w * (0.16 + 0.08 * sin(t * 0.90)),       h * 1.04);
+    vec2 c1 = vec2(w * (0.42 + 0.10 * cos(t * 0.75 + 1.2)), h * 1.04);
+    vec2 c2 = vec2(w * (0.68 + 0.09 * sin(t * 0.85 + 2.5)), h * 1.04);
+    vec2 c3 = vec2(w * (0.86 + 0.07 * cos(t * 1.10 + 3.4)), h * 1.04);
 
-    // Horizontal color pools drifting along the bottom edge so the spectrum shifts like Gemini Live.
-    float shift = sin(t * 0.55) * 0.14;
-    vec3 pool0 = mix(color0.rgb, color1.rgb, smoothstep(0.05, 0.55, uv.x + shift));
-    vec3 pool1 = mix(color1.rgb, color2.rgb, smoothstep(0.25, 0.80, uv.x - shift * 0.8));
-    vec3 pool2 = mix(color2.rgb, color3.rgb, smoothstep(0.45, 0.95, uv.x + shift * 0.6));
+    vec2 r0 = vec2(w * 0.34, h * (WAVE_H * (0.68 + bass   * 0.85) + 0.24));
+    vec2 r1 = vec2(w * 0.32, h * (WAVE_H * (0.62 + mid    * 0.85) + 0.22));
+    vec2 r2 = vec2(w * 0.30, h * (WAVE_H * (0.58 + treble * 0.85) + 0.20));
+    vec2 r3 = vec2(w * 0.26, h * (WAVE_H * (0.54 + bass   * 0.75) + 0.18));
 
-    float total = max(bandA + bandB + bandC, 0.001);
-    vec3 waveColor = (pool0 * bandA + pool1 * bandB + pool2 * bandC) / total;
+    float g0 = lobeGlow(px, c0, r0) * BASE_OPACITY * 0.98;
+    float g1 = lobeGlow(px, c1, r1) * BASE_OPACITY * 0.94;
+    float g2 = lobeGlow(px, c2, r2) * BASE_OPACITY * 0.90;
+    float g3 = lobeGlow(px, c3, r3) * BASE_OPACITY * 0.84;
 
-    // Luminous pastel crest glow along the upper silhouette so it reads clearly over dark glass.
-    float crest = exp(-pow((up - max(waveA, waveB)) * 5.4, 2.0)) * (0.28 + bass * 0.42 + treble * 0.36) * 0.85;
-    float baseGlow = exp(-up * 3.2) * (0.38 + bass * 0.45);
-    vec3 rimColor = mix(mix(pool1, pool2, 0.5 + 0.5 * sin(uv.x * 4.5 + t * 1.6)), vec3(1.0), 0.32);
+    // Accumulate distinct vibrant color pools via screen blend (preserves separate hues!).
+    vec3 col = vec3(0.0);
+    col = screenBlend(col, color0.rgb, g0);
+    col = screenBlend(col, color1.rgb, g1);
+    col = screenBlend(col, color2.rgb, g2);
+    col = screenBlend(col, color3.rgb, g3);
+    float alpha = clamp(1.0 - (1.0 - g0) * (1.0 - g1) * (1.0 - g2) * (1.0 - g3), 0.0, 0.82);
 
-    float fill = clamp(max(max(bandA * 0.74, bandB * 0.66), bandC * 0.58) + baseGlow * 0.48, 0.0, 0.88);
-    vec3 lit = waveColor * (0.95 + bass * 0.35 + mid * 0.25) + rimColor * crest * 1.15;
-    float verticalBoost = mix(1.0, 0.86, smoothstep(0.60, 1.0, up));
-    float a = clamp((fill + crest * 0.48) * verticalBoost * 0.90, 0.0, 0.72) * mask * energy * qt_Opacity;
-    fragColor = vec4(lit * a, a);
+    // Undulating luminous crest wave line rising from the bottom (matching simulator stroke).
+    float crestH = h * (WAVE_H * (0.48 + bass * 0.48 + mid * 0.18));
+    float crestY = h - crestH * (0.72 + 0.22 * sin(uv.x * 5.6 + t * 2.1) + 0.14 * cos(uv.x * 9.8 - t * 1.6));
+    float distToCrest = abs(px.y - crestY);
+    float crestGlow = exp(-distToCrest * distToCrest / (2.0 * 9.0 * 9.0)) * CREST_STRENGTH * 0.95;
+
+    vec3 crestCol = mix(color0.rgb, color1.rgb, smoothstep(0.0, 0.35, uv.x));
+    crestCol = mix(crestCol, color2.rgb, smoothstep(0.35, 0.70, uv.x));
+    crestCol = mix(crestCol, color3.rgb, smoothstep(0.70, 1.00, uv.x));
+    crestCol = mix(crestCol, vec3(1.0), 0.28);
+
+    col = screenBlend(col, crestCol, crestGlow);
+    alpha = clamp(alpha + crestGlow * 0.55, 0.0, 0.88);
+
+    // Keep the top edge clean so the cover art / title / buttons sit sharply over the glass.
+    float finalA = alpha * mask * energy * qt_Opacity;
+    fragColor = vec4(col * finalA, finalA);
 }
