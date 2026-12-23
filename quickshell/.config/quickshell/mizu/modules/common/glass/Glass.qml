@@ -26,6 +26,9 @@ Singleton {
     readonly property color blue: "#2060ea"
     readonly property color amber: "#d97a00"                            // light and warmth
     readonly property color red: "#e2302b"                              // silence, and what cannot be undone
+    readonly property color activeSoft: "#465275"                       // the second line on it
+    readonly property color switchOn: "#3b82f6"
+    readonly property color warnInk: "#ffb1ad"                          // red, but readable on the glass
     readonly property color clockOne: "#ff5148"
 
     // ===== shape and type =====

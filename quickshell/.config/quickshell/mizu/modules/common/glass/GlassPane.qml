@@ -36,7 +36,7 @@ Item {
         readonly property real rimWidth: 1
         readonly property size paneSize: Qt.size(width, height)
         readonly property color tintA: root.tint
-        readonly property color tintB: Qt.darker(root.tint, 1.12)
+        readonly property color tintB: root.tint.a < 1 ? Qt.darker(root.tint, 1.12) : root.tint      // solid ones are flat
         readonly property color rimColor: Glass.rim
 
         width: M.snapUp(root.width, root.ratio)

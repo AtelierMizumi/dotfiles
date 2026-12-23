@@ -55,6 +55,32 @@ ShellRoot {
                 GlassPane { x: 980; y: 20; width: 0; height: 60 }
                 GlassPane { x: 20; y: 90; width: 392; height: 176; GlassText { x: 22; y: 20; text: "Ấn giữ để mở rộng"; size: Glass.textTitle; strong: true } }
                 GlassPane { x: 440; y: 90; width: 356; height: 300; radius: Glass.radiusPanel; deep: true }
+                GlassPane {
+                    x: 440; y: 410; width: 356; height: 330; radius: Glass.radiusPanel; deep: true
+                    Column {
+                        x: 20; y: 20
+                        spacing: 6
+                        GlassSlider { icon: "volume_up"; value: 40; caption: "40%" }
+                        GlassRow { icon: "headphones"; title: "Tanchjim Bunny"; detail: "Không EQ"; kind: "choice"; on: true }
+                        GlassRow { icon: "graphic_eq"; title: "ATH-M40x"; detail: "Neutral"; kind: "choice" }
+                        GlassRow { icon: "lock"; title: "Tắt tiếng khi khoá máy"; kind: "switch"; on: true }
+                        GlassRow { icon: "close"; title: "Đóng 2 ứng dụng và dừng?"; danger: true }
+                    }
+                }
+                Row {
+                    x: 30; y: 290
+                    GlassToggle { icon: "headphones"; label: "Tai nghe"; on: true; expandable: true }
+                    GlassToggle { icon: "sports_esports"; label: "Chơi game"; expandable: true }
+                    GlassToggle { icon: "dark_mode"; label: "Dịu mắt"; on: true; tone: Glass.amber; expandable: true }
+                    GlassToggle { icon: "do_not_disturb_on"; label: "Yên lặng"; on: true; tone: Glass.red }
+                }
+                Row {
+                    x: 40; y: 420
+                    spacing: 12
+                    GlassSlider { vertical: true; icon: "brightness_6"; tone: Glass.amber; value: 62 }
+                    GlassSlider { vertical: true; icon: "volume_up"; value: 40 }
+                    GlassSlider { vertical: true; icon: "volume_off"; value: 6 }
+                }
                 Timer { interval: 1200; running: true; onTriggered: page.save() }
             }
         }

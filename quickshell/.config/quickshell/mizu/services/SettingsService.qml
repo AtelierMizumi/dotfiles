@@ -124,6 +124,7 @@ Singleton {
         // Stars stuck on days in the calendar popup: "2026-10-09:2,..." (date : attribute colour 1-5).
         "calendar.marks": "",
         // ===== Control Centre & Display =====
+        "control.tiles": [],            // the Control Centre's tiles in the user's order; [] = the default ones
         "control.pinned": [],           // ids of extra quick toggles pinned to the Control Centre
         "display.syncBrightness": false, // when true, moving one monitor slider moves all monitors proportionally
         // ===== Colors =====
