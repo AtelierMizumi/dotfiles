@@ -130,6 +130,7 @@ HEX_ALLOWED = {
     "modules/common/Tokens.qml",
     "modules/mizu/quickPanel/NightLightDialog.qml",
     "modules/mizu/oneplus/OneLook.qml",
+    "modules/common/glass/Glass.qml",      # v3: the one look of the shell
     "modules/mizu/oneplus/OnePlusBody.qml",
     "modules/mizu/settings/SettingsLook.qml",
 }

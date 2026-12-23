@@ -1,0 +1,53 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import qs.services
+import qs.modules.common
+
+// The one look of the shell: tinted glass, white for "on", and how things move. The rules behind the numbers are in
+// docs/superpowers/specs/2026-12-23-mizu-v3-design.md. Colours lean on the wallpaper through Tokens; ink stays light in
+// both modes, because the glass is dark in both.
+Singleton {
+    id: root
+
+    // ===== surfaces =====
+    readonly property color tint: Qt.alpha(Tokens.barHousing, 0.56)
+    readonly property color tintDeep: Qt.alpha(Tokens.barHousing, 0.74)
+    readonly property color rim: Qt.rgba(0.87, 0.92, 1, 0.62)
+    readonly property color fill: Qt.rgba(0.81, 0.87, 1, 0.14)          // a control at rest
+    readonly property color fillHover: Qt.rgba(0.81, 0.87, 1, 0.24)
+    readonly property color track: root.fillHover                       // the empty part of a bar or switch
+
+    // ===== ink and state =====
+    readonly property color ink: "#ffffff"
+    readonly property color inkSoft: Qt.rgba(0.91, 0.94, 1, 0.80)
+    readonly property color active: "#ffffff"                           // the disc of a control that is on
+    readonly property color activeInk: "#0f1b3d"                        // text on it
+    readonly property color blue: "#2060ea"
+    readonly property color amber: "#d97a00"                            // light and warmth
+    readonly property color red: "#e2302b"                              // silence, and what cannot be undone
+    readonly property color clockOne: "#ff5148"
+
+    // ===== shape and type =====
+    readonly property real radiusCard: 38
+    readonly property real radiusPanel: 40
+    readonly property real radiusRow: 18
+    readonly property real power: 2.6
+    readonly property string font: "Adwaita Sans"
+    readonly property int textSize: 15
+    readonly property int textSmall: 13
+    readonly property int textTitle: 19
+
+    // ===== motion: only ever the answer to something the user did =====
+    readonly property int openMs: 520
+    readonly property int closeMs: 240
+    readonly property int fadeMs: 220
+    readonly property int pressMs: 120
+    readonly property int holdMs: 380
+    readonly property real overshoot: 0.87                              // OutBack: 2.8 % past the end
+    readonly property bool reduced: SettingsService.flag("motion.reduced")
+
+    function t(english, vietnamese) {
+        return SettingsService.get("system.language") !== "en" ? vietnamese : english
+    }
+}

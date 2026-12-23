@@ -54,6 +54,7 @@ Singleton {
         "bar.status": true,
         // ===== General =====
         "system.language": "vi",        // vi | en
+        "motion.reduced": false,        // panels appear in place instead of growing; fades stay
         "wallpaper.gazeFollow": true,
         "time.use24h": true,
         // The bar's and the desktop clock's date text, a Qt date format ("M月d日 ddd" gives 10月25日 土 with a Japanese
