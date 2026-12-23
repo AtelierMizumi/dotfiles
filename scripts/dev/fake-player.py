@@ -40,6 +40,12 @@ XML = """<node>
 </interface></node>"""
 
 
+def sung(words, start):
+    """Every other line says when each word is sung: one every 0.4 s."""
+    at = [start + 0.4 * n for n in range(len(words.split()))]
+    return " ".join(f"<{int(t) // 60:02d}:{t % 60:05.2f}>{w}" for t, w in zip(at, words.split()))
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)
@@ -48,7 +54,8 @@ def main(argv):
     song.touch()
     words = "một hai ba bốn năm sáu bảy tám"
     song.with_suffix(".lrc").write_text(
-        "".join(f"[{t // 60:02d}:{t % 60:02d}.00]{words}\n" for t in range(0, LENGTH, 4)), encoding="utf-8")
+        "".join(f"[{t // 60:02d}:{t % 60:02d}.00]{sung(words, t) if t % 8 == 0 else words}\n" for t in range(0, LENGTH, 4)),
+        encoding="utf-8")
 
     began = time.monotonic()
 

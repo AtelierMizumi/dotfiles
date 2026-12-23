@@ -6,7 +6,7 @@ import qs.modules.common.glass
 Item {
     id: root
 
-    property real cornerRadius: Glass.radius
+    property real cornerRadius: Glass.radiusCard
 
     GlassPane {
         anchors.fill: parent

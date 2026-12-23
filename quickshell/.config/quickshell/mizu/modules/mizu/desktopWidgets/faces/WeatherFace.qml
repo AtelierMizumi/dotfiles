@@ -1,120 +1,53 @@
 import QtQuick
 import qs.services
 import qs.modules.common.glass
-import "../../../common/functions/WeatherWords.js" as WeatherWords
+import "../../../common/functions/WeatherWords.js" as Words
 import "WeatherRows.js" as Rows
 
-// Compact ColorOS-inspired glass weather card (392 x 176): current temp, condition,
-// rain advice and next 6 hours. Single-pass GlassPane, no sticker borders.
 Item {
     id: root
-
     required property var source
-    readonly property string lang: SettingsService.get("system.language") === "en" ? "en" : "vi"
-    readonly property var hours: Rows.next(source.hourly || [], new Date(), 6)
-    readonly property string rainNote: Rows.advice(source.hourly || [], new Date(), lang)
-    readonly property string desc: WeatherWords.say(source.conditionText || "", lang !== "en")
+    readonly property bool vi: SettingsService.get("system.language") !== "en"
+    readonly property bool known: root.source.temperatureText !== ""
+    readonly property var hours: Rows.next(root.source.hourly, 6, root.vi)
+    readonly property string sky: root.known ? Words.say(root.source.conditionText, root.vi)
+        : (root.source.loading ? Glass.t("Asking for the weather", "Đang hỏi thời tiết") : Glass.t("No weather yet", "Chưa có thời tiết"))
+    readonly property string advice: Rows.advice(root.source.hourly, root.vi)
+    // An old reading stays, and says how old it is.
+    readonly property string age: String(root.source.updatedText).replace("Updated", Glass.t("As of", "Lúc"))
+    readonly property string second: !root.known ? Glass.t("Double click to try again", "Bấm đúp để thử lại") : (root.source.failed ? root.age : (root.advice || root.source.areaText))
 
-    implicitWidth: 392
-    implicitHeight: 176
-    width: 392
-    height: 176
+    component Sky: GlassIcon { color: Rows.sunny(name) ? Glass.sun : Glass.ink }
 
-    GlassPane {
-        anchors.fill: parent
-        radius: 26
-        tint: Qt.alpha(Glass.base, Glass.deepAlpha)
+    Sky { x: 22; y: 20; name: root.source.iconName; size: 44 }
+    Slot {
+        x: 78; y: 19
+        widest: "-88°C"
+        text: root.known ? root.source.temperatureText : "--°"
+        size: 36
+    }
+    Column {
+        anchors { right: parent.right; rightMargin: 24 }
+        y: 22
+        width: 170
+        spacing: 3
+        GlassText { width: parent.width; horizontalAlignment: Text.AlignRight; text: root.sky; strong: true }
+        GlassText { width: parent.width; horizontalAlignment: Text.AlignRight; text: root.second; size: Glass.textSmall; soft: true }
+    }
 
-        Column {
-            anchors.fill: parent
-            anchors.margins: 18
-            spacing: 12
-
-            // Top row: icon + temp + city/condition + advice
-            Row {
-                width: parent.width
-                height: 62
-                spacing: 14
-
-                GlassIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: root.source.iconName || "cloud"
-                    size: 40
-                    color: Glass.ink
-                }
-                GlassText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.source.temperatureText || "--°"
-                    size: 42
-                    strong: true
-                    digits: true
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 140
-                    spacing: 2
-
-                    GlassText {
-                        width: parent.width
-                        text: root.desc || (root.source.loading ? (root.lang === "en" ? "Loading…" : "Đang tải…") : "—")
-                        size: Glass.textTitle
-                        strong: true
-                        elide: Text.ElideRight
-                    }
-                    GlassText {
-                        width: parent.width
-                        text: root.rainNote !== "" ? root.rainNote : (root.source.areaText || "")
-                        size: Glass.textSmall
-                        soft: root.rainNote === ""
-                        color: root.rainNote !== "" ? Glass.blue : Glass.inkSoft
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Qt.alpha(Glass.ink, 0.10)
-            }
-
-            // Bottom row: 6-hour forecast strip
-            Row {
-                width: parent.width
-                height: 54
-                spacing: 6
-
-                Repeater {
-                    model: root.hours.length > 0 ? root.hours : [{ hour: "--", icon: "cloud", temp: "--" }]
-                    Column {
-                        required property var modelData
-                        width: root.hours.length > 0 ? (parent.width - (root.hours.length - 1) * 6) / root.hours.length : parent.width
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-
-                        GlassText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.hour
-                            size: Glass.textSmall
-                            soft: true
-                            digits: true
-                        }
-                        GlassIcon {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            name: modelData.icon || "cloud"
-                            size: 18
-                            color: Glass.ink
-                        }
-                        GlassText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.temp === "--" || modelData.temp === "" ? "--" : (String(modelData.temp) + "°")
-                            size: Glass.textSmall
-                            strong: true
-                            digits: true
-                        }
-                    }
-                }
-            }
+    // Six places, whether the hours are known or not.
+    Repeater {
+        model: 6
+        Item {
+            id: hour
+            required property int index
+            readonly property var it: root.hours[index] ?? { hour: "", icon: "", temp: "" }
+            readonly property real cell: (root.width - 32) / 6
+            x: Math.round(16 + index * cell); y: 84
+            width: Math.round(cell); height: 76
+            GlassText { anchors.horizontalCenter: parent.horizontalCenter; y: 0; text: hour.it.hour; size: Glass.textSmall; soft: true; digits: true }
+            Sky { anchors.horizontalCenter: parent.horizontalCenter; y: 23; name: hour.it.icon; size: 24 }
+            GlassText { anchors.horizontalCenter: parent.horizontalCenter; y: 54; text: hour.it.temp; digits: true }
         }
     }
 }

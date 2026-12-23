@@ -29,7 +29,6 @@ ALLOWED = {
     "modules/mizu/launcher/WebCard.qml": (1, "one of the search engines' badge fills"),
     "modules/mizu/bar/BarTip.qml": (1, "the tooltip's background"),
     "modules/mizu/bar/ScrollHint.qml": (1, "the dot's background"),
-    "modules/mizu/desktopWidgets/ClockWidget.qml": (2, "the outline ring behind a digit"),
     "modules/mizu/desktopWidgets/UserCardWidget.qml": (1, "a decorative diamond's fill"),
     "modules/mizu/notificationPopup/NotificationPopupCard.qml": (1, "the card's shadow, dots, cut and border"),
     "modules/mizu/settings/SettingsFace.qml": (1, "icon on the colBg diamond"),

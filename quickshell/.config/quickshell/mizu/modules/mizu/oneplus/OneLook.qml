@@ -32,4 +32,11 @@ QtObject {
             return Qt.locale("en_GB").toString(date, "ddd, d MMM")
         return ["CN", "Th 2", "Th 3", "Th 4", "Th 5", "Th 6", "Th 7"][date.getDay()] + ", " + date.getDate() + " thg " + (date.getMonth() + 1)
     }
+
+    // The same in full, for where there is room.
+    function longDay(date) {
+        if (!vi)
+            return Qt.locale("en_GB").toString(date, "dddd, d MMMM")
+        return ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][date.getDay()] + ", " + date.getDate() + " tháng " + (date.getMonth() + 1)
+    }
 }

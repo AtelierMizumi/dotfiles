@@ -10,6 +10,11 @@ SHELL = Path(__file__).resolve().parent.parent / "quickshell/.config/quickshell/
 V3_FILES = [
     "modules/common/glass",
     "modules/mizu/bar/glass",
+    "modules/mizu/desktopWidgets/faces",
+    "modules/mizu/desktopWidgets/DeskCard.qml",
+    "modules/mizu/desktopWidgets/ClockWidget.qml",
+    "modules/mizu/desktopWidgets/WeatherCardWidget.qml",
+    "modules/mizu/desktopWidgets/CalendarCardWidget.qml",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}

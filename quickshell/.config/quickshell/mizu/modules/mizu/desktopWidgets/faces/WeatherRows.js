@@ -1,91 +1,32 @@
-// Forecast row slicing and rain advice for WeatherFace (Track C, Task 1).
+// What the weather card says. `hourly` is WeatherSource's: up to eight readings three hours apart, the first one for now,
+// each { label: "21:00", iconName, condition: "Light rain", temp: "23°", rain: 75 }.
 
-function pad2(n) {
-    return (n < 10 ? "0" : "") + String(n)
+const WET = /rain|drizzle|shower|thunder/i
+
+function wet(entry) { return WET.test(String(entry.condition || "")) || Number(entry.rain) >= 60 }
+
+function next(hourly, count, vietnamese) {
+    return (Array.isArray(hourly) ? hourly : []).slice(0, count).map((e, i) => ({
+        hour: i === 0 ? (vietnamese ? "Giờ này" : "Now") : e.label,
+        icon: e.iconName || "cloud",
+        temp: e.temp || ""
+    }))
 }
 
-function parseEntryTime(entry) {
-    if (!entry)
-        return NaN
-    if (entry.time !== undefined) {
-        var t = Date.parse(entry.time)
-        if (!isNaN(t))
-            return t
-    }
-    return NaN
-}
-
-function isRainy(entry) {
-    if (!entry)
-        return false
-    if (typeof entry.rain === "number" && entry.rain >= 50)
-        return true
-    if (typeof entry.precipChance === "number" && entry.precipChance >= 50)
-        return true
-    var icon = String(entry.iconName || entry.icon || "")
-    return icon.indexOf("rain") >= 0 || icon.indexOf("storm") >= 0 || icon.indexOf("shower") >= 0
-}
-
-function parseHour(entry, ts) {
-    if (!isNaN(ts))
-        return new Date(ts).getHours()
-    if (typeof entry.hour === "number")
-        return entry.hour
-    if (entry.label !== undefined) {
-        var m = String(entry.label).match(/(\d{1,2})/)
-        if (m)
-            return parseInt(m[1], 10)
-    }
-    return parseInt(entry.hour, 10) || 0
-}
-
-function parseTemp(entry) {
-    var raw = entry.temp !== undefined ? entry.temp : entry.temperature
-    if (raw === undefined || raw === null || raw === "")
+// The one thing worth knowing for the next twelve hours: when the rain comes, or when it stops. "" when it stays dry.
+function advice(hourly, vietnamese) {
+    const near = (Array.isArray(hourly) ? hourly : []).slice(0, 5)
+    if (near.length === 0)
         return ""
-    var n = parseFloat(String(raw).replace("°", "").trim())
-    return isNaN(n) ? "" : Math.round(n)
+    const now = wet(near[0]), change = near.find(e => wet(e) !== now)
+    if (!change)
+        return now ? (vietnamese ? "Mưa suốt 12 giờ tới" : "Rain for the next 12 hours") : ""
+    if (now)
+        return (vietnamese ? "Tạnh khoảng " : "Dry from about ") + change.label
+    return (vietnamese ? "Mưa từ khoảng " : "Rain from about ") + change.label
 }
 
-function next(hourly, now, count) {
-    if (!Array.isArray(hourly) || hourly.length === 0)
-        return []
-    var ref = now instanceof Date ? now : new Date(now || Date.now())
-    var limit = count > 0 ? count : 6
-    var nextHour = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), ref.getHours() + 1, 0, 0, 0).getTime()
-    var out = []
-    for (var i = 0; i < hourly.length && out.length < limit; i++) {
-        var e = hourly[i]
-        var ts = parseEntryTime(e)
-        if (!isNaN(ts) && ts < nextHour)
-            continue
-        out.push({
-            hour: pad2(parseHour(e, ts)),
-            icon: String(e.iconName || e.icon || "cloud"),
-            temp: parseTemp(e)
-        })
-    }
-    return out
-}
+// Only the sky itself has a colour.
+function sunny(icon) { return /sunny|clear_day|partly_cloudy_day/.test(String(icon)) }
 
-function advice(hourly, now, language) {
-    if (!Array.isArray(hourly) || hourly.length === 0)
-        return ""
-    var ref = now instanceof Date ? now : new Date(now || Date.now())
-    var nextHour = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), ref.getHours() + 1, 0, 0, 0).getTime()
-    var horizon = nextHour + 12 * 3600 * 1000
-    for (var i = 0; i < hourly.length; i++) {
-        var e = hourly[i]
-        var ts = parseEntryTime(e)
-        if (!isNaN(ts) && (ts < nextHour || ts >= horizon))
-            continue
-        if (isRainy(e)) {
-            var hh = pad2(parseHour(e, ts))
-            return language === "en" ? ("Rain from " + hh + ":00") : ("Mưa từ " + hh + " giờ")
-        }
-    }
-    return ""
-}
-
-if (typeof module !== "undefined")
-    module.exports = { next, advice }
+if (typeof module !== "undefined") module.exports = { next, advice, sunny }

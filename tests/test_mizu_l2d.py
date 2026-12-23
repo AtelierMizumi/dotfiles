@@ -75,6 +75,8 @@ class MizuL2DIntegrationTest(unittest.TestCase):
             path = widgets_dir / name
             self.assertTrue(path.is_file(), f"missing widget file: {path}")
             content = path.read_text(encoding="utf-8")
+            if "DeskCard {" in content:        # the window they share
+                content = (widgets_dir / "DeskCard.qml").read_text(encoding="utf-8")
             self.assertIn(
                 "WallpaperService.covered(",
                 content,

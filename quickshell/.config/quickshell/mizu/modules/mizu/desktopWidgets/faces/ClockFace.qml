@@ -3,78 +3,39 @@ import qs.services
 import qs.modules.common.glass
 import qs.modules.mizu.oneplus
 
-// Minimal glass clock straight on the wallpaper: updates once per minute.
-// Hour ones digit uses the signature red accent; soft backing keeps legibility on bright wallpapers.
+// The time, straight on the wallpaper: thin, large, with OnePlus' red 1 (white where the wallpaper is red itself). Drawn
+// once a minute.
 Item {
     id: root
-
     required property date now
-    readonly property bool use24h: SettingsService.flag("time.use24h")
-    readonly property string hh: Qt.formatTime(now, use24h ? "HH" : "hh")
-    readonly property string mm: Qt.formatTime(now, "mm")
-    readonly property string hourTens: hh.charAt(0)
-    readonly property string hourOnes: hh.charAt(1)
+    readonly property string digits: Qt.formatTime(root.now, ClockService.use24h ? "HH:mm" : "h:mm")
+    readonly property bool redWall: Glass.base.hslSaturation > 0.25 && (Glass.base.hslHue < 0.09 || Glass.base.hslHue > 0.91)
 
-    implicitWidth: Math.max(digitsRow.implicitWidth, dateText.implicitWidth) + 40
-    implicitHeight: digitsRow.implicitHeight + 4 + dateText.implicitHeight + 24
+    Cloud { x: 26; y: 34; width: 400; height: 160 }
 
-    // Soft borderless backing so light numerals stay crisp over bright anime wallpapers.
-    Rectangle {
-        anchors.fill: parent
-        radius: 32
-        color: Qt.alpha(Glass.base, 0.44)
-        antialiasing: true
+    Row {
+        id: line
+        x: 0; y: 0
+        Repeater {
+            model: root.digits.length
+            Text {
+                required property int index
+                readonly property string sign: root.digits.charAt(index)
+                // The digits stand in places of their own, so a 1 does not pull the others together.
+                width: sign === ":" ? 52 : 104
+                height: 178
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: sign
+                textFormat: Text.PlainText
+                color: sign === "1" && !root.redWall ? Glass.clockOne : Glass.ink
+                font { family: Glass.font; pixelSize: 180; variableAxes: ({ "wght": 240, "opsz": 32 }) }
+            }
+        }
     }
-
-    Column {
-        anchors.centerIn: parent
-        spacing: 2
-
-        Row {
-            id: digitsRow
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 0
-
-            Text {
-                text: root.hourTens
-                font.family: Glass.font
-                font.pixelSize: 124
-                font.weight: Font.Light
-                color: Glass.ink
-                textFormat: Text.PlainText
-            }
-            Text {
-                text: root.hourOnes
-                font.family: Glass.font
-                font.pixelSize: 124
-                font.weight: Font.Light
-                color: Glass.red
-                textFormat: Text.PlainText
-            }
-            Text {
-                text: ":"
-                font.family: Glass.font
-                font.pixelSize: 112
-                font.weight: Font.Light
-                color: Qt.alpha(Glass.ink, 0.65)
-                textFormat: Text.PlainText
-            }
-            Text {
-                text: root.mm
-                font.family: Glass.font
-                font.pixelSize: 124
-                font.weight: Font.Light
-                color: Glass.ink
-                textFormat: Text.PlainText
-            }
-        }
-
-        GlassText {
-            id: dateText
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: OneLook.day(root.now) + (root.use24h ? "" : " · " + Qt.formatTime(root.now, "AP"))
-            size: Glass.textTitle
-            color: Qt.alpha(Glass.ink, 0.9)
-        }
+    GlassText {
+        x: 12; y: 180
+        text: OneLook.longDay(root.now) + (ClockService.use24h ? "" : (root.now.getHours() < 12 ? ", AM" : ", PM"))
+        size: 22
     }
 }

@@ -38,6 +38,9 @@ Singleton {
     readonly property color switchOn: "#3b82f6"
     readonly property color warnInk: "#ffb1ad"                          // red, but readable on the glass
     readonly property color clockOne: "#ff5148"
+    readonly property color sun: "#ffd05a"                              // the sun in a weather icon
+
+    readonly property var marks: ["#7fb2ff", "#7fe0c3", "#ffd05a", "#ff9d97", "#cfa9ff"]      // calendar entries
 
     // ===== shape and type =====
     readonly property real radiusCard: 38
