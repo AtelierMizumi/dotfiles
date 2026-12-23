@@ -15,38 +15,49 @@ Item {
     readonly property int active: BarProbe.fake.workspace ?? Compositor.activeOn(root.bar.screenName)
     readonly property int shownActive: Math.max(1, Math.min(root.count, root.active))
     readonly property var occupied: Compositor.occupiedOn(root.bar.screenName)
-    Row {
+    // Every place is fixed: the pill keeps its size and slides, and the dots it passes step aside.
+    Item {
         id: spaces
         visible: root.bar.shows("workspaces")
         x: 14
-        spacing: 8
+        width: root.count * 16 + 4
         height: parent.height
 
         Repeater {
             model: root.count
-            Item {
-                id: slot
+            Rectangle {
                 required property int index
                 readonly property bool current: index + 1 === root.shownActive
-                width: current ? 20 : 8
+                x: index * 16 + (index + 1 > root.shownActive ? 12 : (current ? 6 : 0))
+                anchors.verticalCenter: parent.verticalCenter
+                width: 8
+                height: 8
+                radius: 4
+                color: Glass.ink
+                opacity: current ? 0 : (root.occupied.includes(index + 1) ? 0.62 : 0.30)
+                Behavior on x { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2 } }
+            }
+        }
+        Rectangle {
+            x: (root.shownActive - 1) * 16
+            anchors.verticalCenter: parent.verticalCenter
+            width: 20
+            height: 8
+            radius: 4
+            color: Glass.active
+            Behavior on x { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2; easing.type: Easing.OutCubic } }
+        }
+        Repeater {
+            model: root.count
+            MouseArea {
+                required property int index
+                readonly property bool current: index + 1 === root.shownActive
+                x: index * 16 + (index + 1 > root.shownActive ? 12 : 0) - 4
+                width: current ? 28 : 16
                 height: parent.height
-                Behavior on width { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2; easing.type: Easing.OutCubic } }
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width
-                    height: 8
-                    radius: 4
-                    color: slot.current ? Glass.active : Glass.ink
-                    opacity: slot.current ? 1 : (root.occupied.includes(slot.index + 1) ? 0.62 : 0.30)
-                    Behavior on color { enabled: !Glass.reduced; ColorAnimation { duration: Glass.openMs / 2 } }
-                    Behavior on opacity { enabled: !Glass.reduced; NumberAnimation { duration: Glass.openMs / 2 } }
-                }
-                MouseArea {
-                    anchors { fill: parent; leftMargin: -4; rightMargin: -4 }
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Compositor.focusWorkspace(root.bar.screenName, slot.index + 1)
-                }
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Compositor.focusWorkspace(root.bar.screenName, index + 1)
             }
         }
     }

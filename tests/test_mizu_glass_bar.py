@@ -37,8 +37,19 @@ class GlassBarTest(unittest.TestCase):
 
     def test_nothing_in_it_listens_to_the_music(self):
         # The old bar redrew 60 times a second for its dots: half of a core.
+        # MediaAura is not in the bar but in the panel under it: the owner asked for colours that move with the song there.
         for path in BAR.glob("*.qml"):
-            self.assertNotRegex(path.read_text(), r"SpectrumService|BarDots|FrameAnimation", path.name)
+            if path.name != "MediaAura.qml":
+                self.assertNotRegex(path.read_text(), r"SpectrumService|BarDots|FrameAnimation", path.name)
+
+    def test_the_aura_listens_only_while_it_is_seen_and_playing(self):
+        aura = (BAR / "MediaAura.qml").read_text()
+        self.assertIn("readonly property bool active: root.visible && root.playing && !Glass.reduced", aura)
+        self.assertEqual(len(re.findall(r"\bProcess\s*\{\s*running: root\.active\n", aura)), 1)
+        self.assertEqual(len(re.findall(r"\b(?:Process|FrameAnimation)\s*\{", aura)), 2)
+        self.assertRegex(aura, r"FrameAnimation\s*\{\s*running: root\.active \|\| root\.energy > 0\.01\n")
+        users = [path.name for path in BAR.glob("*.qml") if "MediaAura {" in path.read_text()]
+        self.assertEqual(users, ["DayPanel.qml"])
 
     def test_made_up_data_only_in_the_test_shell(self):
         probe = read("services/BarProbe.qml")

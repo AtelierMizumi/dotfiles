@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.common
 import "PhoneLinkParse.js" as P
 
 // Remote control for the owner's real OnePlus 13 via adb + scrcpy 5.1 (Way 1: borderless VA-API window).
@@ -39,6 +40,24 @@ Singleton {
         SettingsService.set("phone.mirrorInPhone", mirrorInPhone)
         if (mirroring)
             startMirror({})
+    }
+
+    // The live way in: scripts/system/phone-control.py. Until it is ready, and if it cannot start, a gesture is sent
+    // whole when it is over (sendTap, sendSwipe).
+    property bool controlReady: false
+    property int turn: 0                    // how the phone itself is turned, in quarters, counter-clockwise
+
+    function control(line) {
+        if (controlReady)
+            controlProc.write(line + "\n")
+    }
+    function finger(what, nx, ny) { control(what + " " + nx.toFixed(5) + " " + ny.toFixed(5)) }      // d, m, u
+    function wheel(nx, ny, dx, dy) { control(["s", nx.toFixed(5), ny.toFixed(5), dx.toFixed(3), dy.toFixed(3)].join(" ")) }
+    function typed(evdev, down) { control("k " + evdev + (down ? " 1" : " 0")) }
+    function letGo() { control("r") }
+    function paste(text) {
+        if (text !== "")
+            control("p " + Qt.btoa(text))
     }
 
     function sendTap(nx, ny) {
@@ -120,7 +139,10 @@ Singleton {
         const code = P.keyCode(name)
         if (!connected || state !== "device" || code === 0)
             return
-        Quickshell.execDetached(["timeout", "3", "adb", "-s", serial, "shell", "input", "keyevent", String(code)])
+        if (controlReady)
+            control("b " + code)
+        else
+            Quickshell.execDetached(["timeout", "3", "adb", "-s", serial, "shell", "input", "keyevent", String(code)])
     }
 
     function pairWireless(address, code) {
@@ -229,6 +251,28 @@ Singleton {
                 Qt.callLater(() => root.startMirror({}))
             } else if (code !== 0 && code !== 143) {
                 root.error = "scrcpy exited (" + code + ")"
+            }
+        }
+    }
+
+    Process {
+        id: controlProc
+        running: root.mirroring && root.mirrorInPhone && root.sinkReady
+        command: ["python3", Directories.script("system/phone-control.py"), root.serial]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                if (line === "ready")
+                    root.controlReady = true
+                else if (/^turn [0-3]$/.test(line))
+                    root.turn = Number(line.slice(5))
+            }
+        }
+        stderr: SplitParser { onRead: line => console.warn("phone control:", line) }
+        onRunningChanged: {
+            if (!running) {
+                root.controlReady = false
+                root.turn = 0
             }
         }
     }
