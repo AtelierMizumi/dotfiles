@@ -26,3 +26,8 @@ Read-only commands that tell the current phase:
 ## Failure notes
 - pacman 404 on a stale sync database: stop, run `sudo pacman -Syu` as its own step, then take a new snapshot (README.md).
 - `compare` reports `CHANGED:` for a file after a Plasma login: that is Plasma rewriting it. Take a new snapshot and redo the phase without logging into Plasma.
+
+## Shell lifecycle (never spawn duplicate bars)
+- `~/.config/niri/scripts/shell-start` supervises the active shell and auto-respawns it on exit.
+- To restart Quickshell (e.g. after baking `*.frag.qsb` with `bash scripts/dev/build-shaders.sh`), run `kill $(pgrep -x qs)` ONLY — never run `setsid`/`nohup qs`. Verify `pgrep -ax qs` prints exactly 1 line.
+- To switch between Quickshell (`mizu`) and Noctalia, use `bash scripts/switch-shell.sh`.
