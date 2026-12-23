@@ -6,6 +6,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.mizu.background
 import qs.modules.mizu.bar
+import qs.modules.mizu.bar.glass
 import qs.modules.mizu.desktopWidgets
 import qs.modules.mizu.lock
 import qs.modules.mizu.notificationPopup
@@ -130,13 +131,26 @@ ShellRoot {
         id: bars
         model: {
             const list = []
-            if (BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible")) {
+            if (BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible") && !shellRoot.glassBar) {
                 for (const s of Quickshell.screens)
                     list.push({ screen: s, position: BarPositionService.position })
             }
             return list
         }
         Bar {
+            traySource: trayState
+            networkSource: quickState
+            phone: shellRoot.thePhone
+        }
+    }
+
+    // The glass bar (style "glass"): a window of its own, on a lying edge.
+    readonly property bool glassBar: BarStyleService.glass && !BarPositionService.vertical
+    Variants {
+        id: glassBars
+        model: BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible") && shellRoot.glassBar
+            ? Quickshell.screens.map(s => ({ screen: s, position: BarPositionService.position })) : []
+        GlassBar {
             traySource: trayState
             networkSource: quickState
             phone: shellRoot.thePhone
@@ -163,7 +177,7 @@ ShellRoot {
         }
 
         function peek(): void {
-            for (const b of bars.instances)
+            for (const b of [...bars.instances, ...glassBars.instances])
                 b.peek()
         }
 

@@ -9,6 +9,7 @@ from pathlib import Path
 SHELL = Path(__file__).resolve().parent.parent / "quickshell/.config/quickshell/mizu"
 V3_FILES = [
     "modules/common/glass",
+    "modules/mizu/bar/glass",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}

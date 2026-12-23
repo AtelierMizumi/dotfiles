@@ -1,0 +1,52 @@
+"""The glass bar (modules/mizu/bar/glass): what must stay true whatever it looks like. How it behaves when it runs is
+checked by scripts/dev/bar-shake.sh."""
+
+import re
+import unittest
+from pathlib import Path
+
+SHELL = Path(__file__).resolve().parent.parent / "quickshell/.config/quickshell/mizu"
+BAR = SHELL / "modules/mizu/bar/glass"
+
+
+def read(rel):
+    return (SHELL / rel).read_text(encoding="utf-8")
+
+
+class GlassBarTest(unittest.TestCase):
+    def test_it_is_a_style_of_its_own_and_replaces_the_old_window(self):
+        self.assertIn('"glass"', read("services/BarStyleService.qml"))
+        shell = read("shell.qml")
+        self.assertIn("!shellRoot.glassBar", shell)
+        self.assertRegex(shell, r"glassBar: BarStyleService\.glass && !BarPositionService\.vertical")
+
+    def test_an_island_takes_its_width_from_the_table(self):
+        bar = (BAR / "GlassBar.qml").read_text()
+        for side in ("left", "center", "right"):
+            self.assertRegex(bar, rf"width: (win\.gameMode \? 0 : )?win\.places\.{side}\.width")
+        for path in BAR.glob("*.qml"):
+            self.assertNotIn("implicitWidth:", path.read_text(), f"{path.name}: a width that follows its content")
+
+    def test_nothing_in_it_listens_to_the_music(self):
+        # The old bar redrew 60 times a second for its dots: half of a core.
+        for path in BAR.glob("*.qml"):
+            self.assertNotRegex(path.read_text(), r"SpectrumService|BarDots|FrameAnimation", path.name)
+
+    def test_made_up_data_only_in_the_test_shell(self):
+        probe = read("services/BarProbe.qml")
+        self.assertIn("MIZU_DEV_STATE", probe)
+        for name in ("feed", "notice", "grow"):
+            body = re.search(rf"function {name}\(.*?\n        \}}", probe, re.S).group(0)
+            self.assertIn("if (!root.dev)", body, name)
+
+    def test_closing_a_program_asks_first_and_never_kills(self):
+        panel = (BAR / "LoadPanel.qml").read_text()
+        self.assertEqual(len(re.findall(r"busiest\.close\(", panel)), 1)
+        self.assertRegex(panel, r"visible: row\.asking[\s\S]{0,260}busiest\.close\(")
+        script = read("scripts/system/top-processes.sh")
+        self.assertIn("kill -TERM", script)
+        self.assertNotRegex(script, r"kill\s+-(9|KILL)|pkill|killall")
+
+
+if __name__ == "__main__":
+    unittest.main()
