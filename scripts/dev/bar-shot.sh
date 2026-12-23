@@ -14,12 +14,10 @@ nested() { bash "$HERE/nested-shell.sh" "$@"; }
 trap 'cp "$work/state/qs.log" "$OUT/qs.log" 2>/dev/null || true; nested stop || true; rm -rf -- "$work"' EXIT
 mkdir -p "$OUT"
 
-# The user's own palette, so the pictures look like their desktop.
-mkdir -p "$work/state/sandbox-home/.cache/mizu"
-[[ -z "${SHOT_OWN_COLOURS:-}" ]] || cp "$HOME/.cache/mizu/tokens.json" "$work/state/sandbox-home/.cache/mizu/"
 nested start "$SHELL_DIR" >/dev/null
 sleep 6
 nested ipc call barstyle set glass
+[[ -z "${SHOT_WALL:-}" ]] || { nested ipc call mizu wallpaper "$SHOT_WALL" >/dev/null; sleep 3; }
 [[ -z "${3:-}" ]] || nested ipc call barposition set "$3"
 nested ipc call options set bar.resources true >/dev/null
 nested player
