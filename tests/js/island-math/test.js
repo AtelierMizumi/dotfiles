@@ -4,15 +4,15 @@ const assert = require("assert")
 const I = require(require("../lib/locate.js")("modules/mizu/bar/glass/IslandMath.js"))
 const all = { resources: true, status: true, notifications: true, privacy: true }
 
-assert.deepStrictEqual(I.widths(1920, all), { left: 372, center: 430, right: 632, wide: true })
-assert.deepStrictEqual(I.widths(1760, all), { left: 372, center: 430, right: 632, wide: true })
-assert.deepStrictEqual(I.widths(1759, all), { left: 280, center: 360, right: 408, wide: false })
+assert.deepStrictEqual(I.widths(1920, all), { left: 372, center: 360, right: 544, wide: true })
+assert.deepStrictEqual(I.widths(1760, all), { left: 372, center: 360, right: 544, wide: true })
+assert.deepStrictEqual(I.widths(1759, all), { left: 280, center: 320, right: 344, wide: false })
 // A module that is switched off gives its place back, exactly.
-assert.strictEqual(I.widths(1920, Object.assign({}, all, { resources: false })).right, 632 - 404)
-assert.strictEqual(I.widths(1366, Object.assign({}, all, { resources: false })).right, 408 - 184)
-assert.strictEqual(I.widths(1920, Object.assign({}, all, { notifications: false, privacy: false })).right, 632 - 76)
+assert.strictEqual(I.widths(1920, Object.assign({}, all, { resources: false })).right, 544 - 372)
+assert.strictEqual(I.widths(1366, Object.assign({}, all, { resources: false })).right, 344 - 172)
+assert.strictEqual(I.widths(1920, Object.assign({}, all, { notifications: false, privacy: false })).right, 544 - 46)
 // A missing entry counts as on, as everywhere in the shell.
-assert.strictEqual(I.widths(1920, {}).right, 632)
+assert.strictEqual(I.widths(1920, {}).right, 544)
 // Everything off: no island at all.
 assert.strictEqual(I.widths(1920, { resources: false, status: false, notifications: false, privacy: false }).right, 0)
 

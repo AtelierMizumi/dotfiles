@@ -12,7 +12,7 @@ Item {
     signal tapped()
     signal wheeled(int direction)
 
-    height: 32
+    height: 28
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
     Rectangle {
@@ -22,7 +22,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Glass.pressMs } }
     }
     Item { id: inner; anchors.fill: parent }
-    FocusMark { shown: press.activeFocus; radius: 18; anchors.margins: -1 }
+    FocusMark { shown: press.activeFocus; radius: 14; anchors.margins: -1 }
     PressArea {
         id: press
         anchors.fill: parent

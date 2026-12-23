@@ -2,8 +2,8 @@
 
 const WIDE_FROM = 1760
 const EDGE = 12
-const WIDE = { left: 372, center: 430, right: 632, slots: { resources: 404, status: 133, notifications: 48, privacy: 28 } }
-const SMALL = { left: 280, center: 360, right: 408, slots: { resources: 184, status: 133, notifications: 48, privacy: 28 } }
+const WIDE = { left: 372, center: 360, right: 544, slots: { resources: 372, status: 113, notifications: 46, privacy: 0 } }
+const SMALL = { left: 280, center: 320, right: 344, slots: { resources: 172, status: 113, notifications: 46, privacy: 0 } }
 
 function widths(screenWidth, modules) {
     const wide = screenWidth >= WIDE_FROM, table = wide ? WIDE : SMALL

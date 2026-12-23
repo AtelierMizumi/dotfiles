@@ -28,7 +28,7 @@ PanelWindow {
     readonly property bool bottom: win.barPosition === "bottom"
     readonly property string screenName: win.screen ? win.screen.name : ""
     readonly property real uiScale: ShellScale.forScreen(win.screen)
-    readonly property int strip: Math.round(60 * win.uiScale)
+    readonly property int strip: Math.round(52 * win.uiScale)
     readonly property bool gameMode: GameModeService.enabled
     readonly property bool editing: win.screen !== null && EditMode.editing(win.screenName)
 
@@ -39,13 +39,13 @@ PanelWindow {
     anchors { left: true; right: true; top: !win.bottom; bottom: win.bottom }
     exclusionMode: ExclusionMode.Normal
     // 10 px above the islands, 42 of island, and niri's own gap below them less two.
-    exclusiveZone: win.autoHide ? 0 : Math.round(50 * win.uiScale)
+    exclusiveZone: win.autoHide ? 0 : Math.round(42 * win.uiScale)
 
     // ===== which island is open =====
     property string openSide: ""
     readonly property bool busy: win.openSide !== "" || left.grown || center.grown || right.grown
     readonly property bool tall: win.bottom || win.busy
-    readonly property bool roomy: win.screen !== null && win.height >= win.screen.height - 1
+    readonly property bool roomy: win.screen !== null && win.height >= Math.round(win.screen.height * 0.85)
     implicitHeight: win.tall && win.screen ? win.screen.height : win.strip
 
     function toggle(side) {
@@ -216,9 +216,14 @@ PanelWindow {
                 }
                 Island {
                     id: center
+                    readonly property real maxCenter: Math.max(win.places.center.width, win.width / win.uiScale - win.places.left.width - win.places.right.width - 48)
+                    readonly property real targetCenter: win.openSide === "center"
+                        ? Math.max(400, win.places.center.width)
+                        : (center.headItem && center.headItem.wantedWidth > 0 ? Math.min(maxCenter, Math.max(win.places.center.width, center.headItem.wantedWidth)) : win.places.center.width)
                     side: "center"; atBottom: win.bottom; unit: win.uiScale
-                    x: win.places.center.x
-                    width: win.places.center.width
+                    width: targetCenter
+                    x: Math.round((win.width / win.uiScale - width) / 2)
+                    Behavior on width { enabled: !Glass.reduced; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                     open: win.openSide === "center" && win.roomy
                     head: CenterHead { bar: win }
                     body: DayPanel { bar: win }

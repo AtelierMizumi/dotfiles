@@ -19,7 +19,7 @@ Item {
     readonly property alias blurRegion: pane.blurRegion
     readonly property real share: root.goal > 0 ? Math.max(0, Math.min(1, root.extra / root.goal)) : 0
 
-    readonly property int lineHeight: 42
+    readonly property int lineHeight: 34
     property real extra: 0
     property real goal: 0
     signal closed()
@@ -59,7 +59,7 @@ Item {
         id: pane
         anchors.fill: parent
         unit: root.unit
-        radius: 21 + 11 * root.share
+        radius: 17 + 11 * root.share
         // More text, darker glass: from the resting tint to a panel's.
         tint: Qt.alpha(Glass.base, Glass.restAlpha + (Glass.deepAlpha - Glass.restAlpha) * root.share)
 

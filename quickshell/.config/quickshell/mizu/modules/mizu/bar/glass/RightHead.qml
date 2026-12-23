@@ -16,7 +16,7 @@ Item {
     component Figure: Row {
         property string label: ""
         property alias text: value.text
-        spacing: 6
+        spacing: 4
         anchors.verticalCenter: parent.verticalCenter
         GlassText { anchors.verticalCenter: parent.verticalCenter; text: parent.label; size: Glass.textSmall; soft: true }
         Slot { id: value; widest: "100%"; align: Text.AlignRight }
@@ -26,9 +26,9 @@ Item {
         property string icon: ""
         property real bps: 0
         readonly property var shown: T.rate(bps, root.comma)
-        spacing: 5
+        spacing: 3
         anchors.verticalCenter: parent.verticalCenter
-        GlassIcon { anchors.verticalCenter: parent.verticalCenter; name: rate.icon; size: 20; width: 16; color: Glass.inkSoft }
+        GlassIcon { anchors.verticalCenter: parent.verticalCenter; name: rate.icon; size: 16; width: 14; color: Glass.inkSoft }
         Slot { widest: "99,9"; text: rate.shown.value; align: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter }
         Slot { widest: "MB/s"; text: rate.shown.unit; size: Glass.textSmall; soft: true; anchors.verticalCenter: parent.verticalCenter }
     }
@@ -38,13 +38,13 @@ Item {
         visible: root.bar.shows("resources")
         name: Glass.t("System load", "Thông số máy")
         x: 6
-        width: visible ? (root.wide ? 404 : 184) : 0
+        width: visible ? (root.wide ? 372 : 172) : 0
         lit: root.bar.openSide === "right"
         onTapped: root.bar.toggle("right")
         Row {
             anchors.centerIn: parent
             height: parent.height
-            spacing: 14
+            spacing: 10
             Figure { id: cpu; label: "CPU"; text: T.percent(root.figures.cpu) }
             Figure { id: mem; label: "RAM"; text: T.percent(root.figures.mem) }
             Rate { id: down; visible: root.wide; icon: "arrow_downward"; bps: root.figures.down }
@@ -57,12 +57,12 @@ Item {
         visible: root.bar.shows("status")
         name: Glass.t("Control centre", "Trung tâm điều khiển")
         x: load.x + load.width
-        width: visible ? 133 : 0
+        width: visible ? 113 : 0
         lit: root.bar.phone.open && root.bar.phone.targetScreen === root.bar.screen
         onTapped: root.bar.phone.toggleOn(root.bar.screen)
         Row {
             anchors.centerIn: parent
-            spacing: 11
+            spacing: 9
             component State: GlassIcon {
                 property string how: "on"
                 opacity: how === "on" ? 1 : (how === "idle" ? 0.7 : 0.4)
@@ -77,22 +77,16 @@ Item {
                 color: source.isLow ? Glass.warnInk : Glass.ink
             }
         }
-    }
-
-    // Its place is always there: a microphone that goes live must not push the bell.
-    Item {
-        id: privacy
-        visible: root.bar.shows("privacy")
-        x: status.x + status.width
-        width: visible ? 28 : 0
-        height: parent.height
+        // Privacy dot overlaid on the corner: zero empty hole while nothing records, zero jump when a mic starts.
         Rectangle {
-            anchors.centerIn: parent
-            width: 24; height: 24; radius: 12
+            id: privacy
+            visible: root.bar.shows("privacy")
+            x: parent.width - 10
+            y: 2
+            width: 8; height: 8; radius: 4
             color: Glass.red
             opacity: (BarProbe.fake.mic ?? PrivacyService.active) ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
-            GlassIcon { anchors.centerIn: parent; size: 14; name: PrivacyService.screenLive ? "screen_share" : "mic" }
         }
     }
 
@@ -102,10 +96,10 @@ Item {
         readonly property bool quiet: (root.bar.phone.notificationSource?.held ?? false) || !(root.bar.phone.source?.notificationsOn ?? true)
         visible: root.bar.shows("notifications")
         name: Glass.t("Notifications", "Thông báo") + (unread > 0 ? " " + unread : "")
-        x: privacy.x + privacy.width
-        width: visible ? 48 : 0
+        x: status.x + status.width
+        width: visible ? 46 : 0
         onTapped: root.bar.phone.toggleOn(root.bar.screen, "notes")
-        GlassIcon { x: 6; anchors.verticalCenter: parent.verticalCenter; name: bell.quiet ? "notifications_off" : "notifications"; opacity: bell.quiet ? 0.6 : 1 }
-        Slot { x: 28; anchors.verticalCenter: parent.verticalCenter; widest: "9+"; text: T.count(bell.unread); size: Glass.textSmall; strong: true }
+        GlassIcon { x: 4; anchors.verticalCenter: parent.verticalCenter; name: bell.quiet ? "notifications_off" : "notifications"; opacity: bell.quiet ? 0.6 : 1 }
+        Slot { x: 25; anchors.verticalCenter: parent.verticalCenter; widest: "9+"; text: T.count(bell.unread); size: Glass.textSmall; strong: true }
     }
 }

@@ -22,8 +22,9 @@ class GlassBarTest(unittest.TestCase):
 
     def test_an_island_takes_its_width_from_the_table(self):
         bar = (BAR / "GlassBar.qml").read_text()
-        for side in ("left", "center", "right"):
+        for side in ("left", "right"):
             self.assertRegex(bar, rf"width: (win\.gameMode \? 0 : )?win\.places\.{side}\.width")
+        self.assertRegex(bar, r"win\.places\.center\.width")
         for path in BAR.glob("*.qml"):
             self.assertNotIn("implicitWidth:", path.read_text(), f"{path.name}: a width that follows its content")
 
