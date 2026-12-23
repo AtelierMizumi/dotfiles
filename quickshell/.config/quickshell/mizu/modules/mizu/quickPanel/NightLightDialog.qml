@@ -2,40 +2,33 @@ import QtQuick
 import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.mizu.oneplus
 
-// The card that drops over the phone's screen when you right-click the
-// Night Light tile — same idea (and same look) as BluetoothDialog.qml,
-// but a settings card instead of a list:
-//
-//   Intensity   how warm the screen goes while Night Light is ON
-//               (wlsunset's colour temperature, 6000K = no tint down
-//               to 2500K = very warm). Dragging it also switches Night
-//               Light on, so you see what you're choosing.
-//   Automatic   turn Night Light on by itself between two times of day
-//               and back off again afterwards. A manual click on the
-//               tile still wins until the next start/end time.
-//
-// Pure UI: QuickPanelFace.qml feeds it the state and turns its signals
-// into calls on QuickSource.qml (via QuickPanel.qml).
+// ColorOS 17 frosted glass Night Light sheet for the phone Control Centre.
+// Includes warm-to-cool Kelvin slider, 3 quick presets (3000K / 4000K / 4800K),
+// and automatic schedule controls.
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
 
     property bool open: false
     property bool nightOn: false
-    property int temperature: 4500        // Kelvin
+    property int temperature: 4500
     property bool autoOn: false
-    property int autoFrom: 20             // hour of day, 0-23
+    property int autoFrom: 20
     property int autoTo: 6
 
     readonly property int minKelvin: 2500
-    readonly property int maxKelvin: 6000  // 6000K: no tint
-
-    // 0 (no tint) .. 100 (warmest), for the label.
+    readonly property int maxKelvin: 6000
     readonly property int intensityPercent:
         Math.round((root.maxKelvin - root.temperature) / (root.maxKelvin - root.minKelvin) * 100)
+
+    readonly property var presets: [
+        { kelvin: 3000, label: OneLook.t("Warm", "Ấm"), sub: "3000K" },
+        { kelvin: 4000, label: OneLook.t("Reading", "Đọc sách"), sub: "4000K" },
+        { kelvin: 4800, label: OneLook.t("Gentle", "Nhẹ"), sub: "4800K" }
+    ]
 
     signal closeRequested()
     signal toggleRequested()
@@ -52,396 +45,364 @@ Item {
     visible: opacity > 0
     opacity: root.open ? 1 : 0
     Behavior on opacity {
-        NumberAnimation {
-            duration: root.open ? 140 : 220
-        }
+        NumberAnimation { duration: root.open ? 160 : 200; easing.type: Easing.OutCubic }
     }
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: mt.phoneScreenInset
         radius: mt.phoneCornerRadius - mt.phoneScreenInset
-        color: mt.scrim
-        opacity: root.open ? 0.55 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 220
-            }
-        }
+        color: Qt.rgba(0.02, 0.03, 0.06, 0.58)
+        antialiasing: true
 
         MouseArea {
             anchors.fill: parent
             onClicked: root.closeRequested()
         }
-        antialiasing: true
-    }
-
-    Rectangle {
-        x: 40
-        y: 200 + 4
-        width: 575
-        height: card.height
-        radius: 41
-        color: mt.pLineShadow
-        antialiasing: true
     }
 
     Rectangle {
         id: card
-        x: 40
-        y: 200
-        width: 575
-        height: 470
-        radius: 41
-        color: mt.pSurface
-        border.width: 3
-        border.color: mt.pLine
+        x: 28
+        y: root.open ? 280 : 304
+        width: 598
+        height: 540
+        radius: 40
+        scale: root.open ? 1 : 0.96
+        transformOrigin: Item.Bottom
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0.09, 0.11, 0.16, 0.94) }
+            GradientStop { position: 1.0; color: Qt.rgba(0.06, 0.08, 0.12, 0.96) }
+        }
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.16)
         clip: true
+        antialiasing: true
+
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }
 
-        Text {
-            x: 28
-            y: 26
-            text: "Night Light"
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 26
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+        Rectangle {
+            anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 44; rightMargin: 44 }
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.28)
         }
 
-        // ON / OFF, the same as clicking the tile.
         Rectangle {
-            id: powerButton
-            x: card.width - 28 - width
-            y: 22
-            width: powerLabel.implicitWidth + 28
-            height: 34
-            radius: 17
-            color: root.nightOn ? mt.accentMint : (powerArea.containsMouse ? mt.pSurfaceHover : "transparent")
-            border.width: 2
-            border.color: mt.pLine
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 12
+            width: 56
+            height: 5
+            radius: 2.5
+            color: Qt.rgba(1, 1, 1, 0.25)
+        }
 
-            Text {
-                id: powerLabel
-                anchors.centerIn: parent
-                text: root.nightOn ? "ON" : "OFF"
-                color: root.nightOn ? mt.litInk : mt.pInk
-                font.family: mt.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+        // Header.
+        Text {
+            x: 28
+            y: 34
+            text: OneLook.t("Night Light", "Chế độ ban đêm")
+            color: OneLook.ink
+            font.family: OneLook.sans
+            font.pixelSize: 28
+            font.weight: Font.Bold
+        }
+
+        Rectangle {
+            anchors { right: parent.right; rightMargin: 28 }
+            y: 34
+            width: 56
+            height: 32
+            radius: 16
+            color: root.nightOn ? OneLook.active : Qt.rgba(1, 1, 1, 0.18)
+            Behavior on color { ColorAnimation { duration: 180 } }
+
+            Rectangle {
+                y: 3
+                x: root.nightOn ? parent.width - width - 3 : 3
+                width: 26
+                height: 26
+                radius: 13
+                color: OneLook.ink
+                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {
-                id: powerArea
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.toggleRequested()
             }
-            antialiasing: true
         }
 
-        // ===== intensity =====
-        Text {
-            x: 28
-            y: 88
-            text: "Intensity"
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 17
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
-        }
+        // Intensity slider card.
+        Rectangle {
+            id: intensityCard
+            x: 24
+            y: 94
+            width: card.width - 48
+            height: 112
+            radius: 26
+            color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
 
-        Text {
-            x: card.width - 28 - width
-            y: 90
-            text: root.temperature + "K  ·  " + root.intensityPercent + "%"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-        }
+            Text {
+                x: 20
+                y: 16
+                text: OneLook.t("Warmth intensity", "Độ ấm màu")
+                color: OneLook.ink
+                font.family: OneLook.sans
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
+            }
 
-        Item {
-            id: slider
-            x: 28
-            y: 122
-            width: card.width - 56
-            height: 40
-
-            // 0 at the cool end (6000K), 1 at the warm end (2500K).
-            readonly property real ratio:
-                (root.maxKelvin - root.temperature) / (root.maxKelvin - root.minKelvin)
-
-            function setFromX(px) {
-                const r = Math.max(0, Math.min(1, px / slider.width))
-                const k = root.maxKelvin - r * (root.maxKelvin - root.minKelvin)
-                root.temperatureMoved(Math.round(k / 50) * 50)
+            Text {
+                anchors { right: parent.right; rightMargin: 20 }
+                y: 16
+                text: root.temperature + "K · " + root.intensityPercent + "%"
+                color: OneLook.inkSoft
+                font.family: OneLook.sans
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
             }
 
             Rectangle {
-                id: trackBar
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 16
-                radius: 8
-                border.width: 2
-                border.color: mt.pLine
-                antialiasing: true
-                opacity: root.nightOn ? 1 : 0.6
+                id: sliderTrack
+                x: 20
+                y: 56
+                width: parent.width - 40
+                height: 32
+                radius: 16
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#dcecff" }
-                    GradientStop { position: 0.5; color: "#ffe3b8" }
-                    GradientStop { position: 1.0; color: "#ff9a3c" }
+                    GradientStop { position: 0.0; color: Qt.rgba(0.65, 0.78, 1.0, 0.42) }
+                    GradientStop { position: 0.5; color: Qt.rgba(1.0, 0.80, 0.45, 0.72) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1.0, 0.52, 0.16, 0.90) }
                 }
-                Behavior on opacity {
-                    NumberAnimation { duration: 150 }
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.16)
+
+                readonly property real frac: Math.max(0, Math.min(1, (root.maxKelvin - root.temperature) / (root.maxKelvin - root.minKelvin)))
+
+                Rectangle {
+                    x: 4 + sliderTrack.frac * (sliderTrack.width - width - 8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 24
+                    height: 24
+                    radius: 12
+                    color: OneLook.ink
+                    border.width: 1
+                    border.color: Qt.rgba(0, 0, 0, 0.18)
                 }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    preventStealing: true
+                    function setFromX(mx) {
+                        const f = Math.max(0, Math.min(1, mx / sliderTrack.width))
+                        const k = Math.round((root.maxKelvin - f * (root.maxKelvin - root.minKelvin)) / 100) * 100
+                        root.temperatureMoved(Math.max(root.minKelvin, Math.min(root.maxKelvin, k)))
+                    }
+                    onPressed: mouse => setFromX(mouse.x)
+                    onPositionChanged: mouse => { if (pressed) setFromX(mouse.x) }
+                }
+            }
+        }
+
+        // 3 one-tap Kelvin presets.
+        Row {
+            id: presetRow
+            x: 24
+            y: intensityCard.y + intensityCard.height + 16
+            spacing: 10
+
+            Repeater {
+                model: root.presets
+
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool selected: Math.abs(root.temperature - modelData.kelvin) <= 100
+                    width: Math.floor((card.width - 48 - 20) / 3)
+                    height: 70
+                    radius: 22
+                    color: selected ? OneLook.active : Qt.rgba(1, 1, 1, 0.08)
+                    border.width: 1
+                    border.color: selected ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(1, 1, 1, 0.12)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 2
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData.label
+                            color: OneLook.ink
+                            font.family: OneLook.sans
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData.sub
+                            color: OneLook.inkSoft
+                            font.family: OneLook.sans
+                            font.pixelSize: 12
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.temperatureMoved(modelData.kelvin)
+                    }
+                }
+            }
+        }
+
+        // Automatic schedule frosted card.
+        Rectangle {
+            id: schedCard
+            x: 24
+            y: presetRow.y + presetRow.height + 18
+            width: card.width - 48
+            height: 196
+            radius: 26
+            color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
+
+            Text {
+                x: 20
+                y: 18
+                text: OneLook.t("Automatic schedule", "Lịch tự động")
+                color: OneLook.ink
+                font.family: OneLook.sans
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
             }
 
             Rectangle {
-                id: handle
-                width: 30
-                height: 30
-                radius: 15
-                x: slider.ratio * (slider.width - width)
-                anchors.verticalCenter: parent.verticalCenter
-                color: mt.pSurface
-                border.width: 3
-                border.color: mt.pLine
-                antialiasing: true
-                scale: sliderArea.pressed ? 1.12 : 1
-                Behavior on scale {
-                    NumberAnimation { duration: 90 }
+                anchors { right: parent.right; rightMargin: 20 }
+                y: 14
+                width: 56
+                height: 32
+                radius: 16
+                color: root.autoOn ? OneLook.active : Qt.rgba(1, 1, 1, 0.18)
+                Behavior on color { ColorAnimation { duration: 180 } }
+
+                Rectangle {
+                    y: 3
+                    x: root.autoOn ? parent.width - width - 3 : 3
+                    width: 26
+                    height: 26
+                    radius: 13
+                    color: OneLook.ink
+                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.autoRequested(!root.autoOn)
                 }
             }
 
-            MouseArea {
-                id: sliderArea
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => slider.setFromX(mouse.x)
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        slider.setFromX(mouse.x)
-                }
-            }
-        }
-
-        Text {
-            x: 28
-            y: 166
-            text: "Cool"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 12
-        }
-
-        Text {
-            x: card.width - 28 - width
-            y: 166
-            text: "Warm"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 12
-        }
-
-        Rectangle {
-            x: 28
-            y: 202
-            width: card.width - 56
-            height: 2
-            color: mt.pSurfaceDivider
-        }
-
-        // ===== automatic =====
-        Text {
-            x: 28
-            y: 224
-            text: "Automatic"
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 17
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
-        }
-
-        Text {
-            x: 28
-            y: 250
-            text: "Turn on by itself between two times"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 13
-        }
-
-        // The switch.
-        Rectangle {
-            id: autoSwitch
-            x: card.width - 28 - width
-            y: 230
-            width: 60
-            height: 32
-            radius: 16
-            border.width: 3
-            border.color: mt.pLine
-            antialiasing: true
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: root.autoOn ? mt.accentMint : mt.pSurfaceDivider }
-                GradientStop { position: 1.0; color: root.autoOn ? mt.accentCyan : mt.pSurfaceDivider }
-            }
-
-            Rectangle {
-                width: 22
-                height: 22
-                radius: 11
-                y: 3
-                x: root.autoOn ? parent.width - width - 5 : 3
-                color: mt.pSurface
-                border.width: 2
-                border.color: mt.pLine
-                antialiasing: true
-                Behavior on x {
-                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.autoRequested(!root.autoOn)
-            }
-        }
-
-        // From / Until: an hour stepper each.
-        Repeater {
-            model: [
-                { label: "From", isFrom: true },
-                { label: "Until", isFrom: false }
-            ]
-
-            delegate: Item {
-                id: timeRow
-                required property var modelData
-                required property int index
-
-                readonly property int hour: modelData.isFrom ? root.autoFrom : root.autoTo
-
-                function step(delta) {
-                    const h = ((timeRow.hour + delta) % 24 + 24) % 24
-                    if (modelData.isFrom)
-                        root.scheduleRequested(h, root.autoTo)
-                    else
-                        root.scheduleRequested(root.autoFrom, h)
-                }
-
-                x: 28
-                y: 290 + index * 60
-                width: card.width - 56
+            // From hour stepper.
+            Row {
+                x: 20
+                y: 74
+                width: parent.width - 40
                 height: 48
-                opacity: root.autoOn ? 1 : 0.45
-                Behavior on opacity {
-                    NumberAnimation { duration: 150 }
+                spacing: 12
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 110
+                    text: OneLook.t("From", "Từ")
+                    color: OneLook.inkSoft
+                    font.family: OneLook.sans
+                    font.pixelSize: 15
+                }
+
+                Item { width: Math.max(0, parent.width - 310); height: 1 }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36; height: 36; radius: 18
+                    color: Qt.rgba(1, 1, 1, 0.12)
+                    Text { anchors.centerIn: parent; text: "−"; color: OneLook.ink; font.pixelSize: 20 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.scheduleRequested((root.autoFrom + 23) % 24, root.autoTo) }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: timeRow.modelData.label
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 16
+                    width: 96
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.hourLabel(root.autoFrom)
+                    color: OneLook.ink
+                    font.family: OneLook.sans
+                    font.pixelSize: 15
                     font.weight: Font.DemiBold
                 }
 
-                Row {
-                    anchors.right: parent.right
+                Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
-
-                    Rectangle {
-                        width: 40
-                        height: 40
-                        radius: 20
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: minusArea.containsMouse ? mt.pSurfaceHover : "transparent"
-                        border.width: 2
-                        border.color: mt.pLine
-                        antialiasing: true
-
-                        MaterialIcon {
-                            anchors.centerIn: parent
-                            name: "remove"
-                            size: 22
-                            color: mt.pInk
-                        }
-
-                        MouseArea {
-                            id: minusArea
-                            anchors.fill: parent
-                            enabled: root.autoOn
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: timeRow.step(-1)
-                        }
-                    }
-
-                    Text {
-                        width: 96
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.hourLabel(timeRow.hour)
-                        color: mt.pInk
-                        font.family: mt.fontFamily
-                        font.pixelSize: 17
-                        font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
-                    }
-
-                    Rectangle {
-                        width: 40
-                        height: 40
-                        radius: 20
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: plusArea.containsMouse ? mt.pSurfaceHover : "transparent"
-                        border.width: 2
-                        border.color: mt.pLine
-                        antialiasing: true
-
-                        MaterialIcon {
-                            anchors.centerIn: parent
-                            name: "add"
-                            size: 22
-                            color: mt.pInk
-                        }
-
-                        MouseArea {
-                            id: plusArea
-                            anchors.fill: parent
-                            enabled: root.autoOn
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: timeRow.step(1)
-                        }
-                    }
+                    width: 36; height: 36; radius: 18
+                    color: Qt.rgba(1, 1, 1, 0.12)
+                    Text { anchors.centerIn: parent; text: "+"; color: OneLook.ink; font.pixelSize: 20 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.scheduleRequested((root.autoFrom + 1) % 24, root.autoTo) }
                 }
             }
-        }
 
-        Text {
-            x: 28
-            y: 422
-            width: card.width - 56
-            wrapMode: Text.Wrap
-            text: "A click on the tile overrides Automatic until the next start or end time."
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 12
+            // To hour stepper.
+            Row {
+                x: 20
+                y: 132
+                width: parent.width - 40
+                height: 48
+                spacing: 12
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 110
+                    text: OneLook.t("To", "Đến")
+                    color: OneLook.inkSoft
+                    font.family: OneLook.sans
+                    font.pixelSize: 15
+                }
+
+                Item { width: Math.max(0, parent.width - 310); height: 1 }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36; height: 36; radius: 18
+                    color: Qt.rgba(1, 1, 1, 0.12)
+                    Text { anchors.centerIn: parent; text: "−"; color: OneLook.ink; font.pixelSize: 20 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.scheduleRequested(root.autoFrom, (root.autoTo + 23) % 24) }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 96
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.hourLabel(root.autoTo)
+                    color: OneLook.ink
+                    font.family: OneLook.sans
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36; height: 36; radius: 18
+                    color: Qt.rgba(1, 1, 1, 0.12)
+                    Text { anchors.centerIn: parent; text: "+"; color: OneLook.ink; font.pixelSize: 20 }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.scheduleRequested(root.autoFrom, (root.autoTo + 1) % 24) }
+                }
+            }
         }
     }
 }

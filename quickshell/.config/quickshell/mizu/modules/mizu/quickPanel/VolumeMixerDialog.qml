@@ -2,58 +2,36 @@ import QtQuick
 import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.mizu.oneplus
 import qs.modules.mizu.phone
 
-// What used to be a big flat device list (AudioDeviceDialog.qml) is now
-// two things sharing one card, dropped over the phone's screen by
-// right-clicking the Microphone or Speaker slider:
-//
-//  - a compact "Output: <name> ▾" row at the top that expands into a
-//    short dropdown of the other sinks/sources right below it — the
-//    device picker, just no longer taking up the whole card
-//  - the rest of the card, which now belongs to a per-app volume
-//    mixer: one slider per playing/recording app (Spotify, a browser
-//    tab, a game), reading and writing that app's own stream volume
-//
-// One shared component for both sliders, same reasoning as before:
-// a sink list and a source list want the exact same dialog around
-// them, just fed different data — `kind`/`title`/`deviceCaption` pick
-// which, all set by QuickPanelFace based on which slider was
-// right-clicked.
+// ColorOS 17 frosted glass Volume Mixer & Audio Device sheet for the phone Control Centre.
+// Includes a master volume/mute card, expandable device picker, and per-app sliders.
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(QsWindow.window)
 
     property bool open: false
     property string kind: "speaker"        // "speaker" or "microphone"
     property string title: "Speaker"
-    property string deviceCaption: "Output" // "Output" or "Input"
+    property string deviceCaption: "Output"
+    property real masterVolume: 100
+    property bool masterMuted: false
     property var devices: []               // [{id, name, active}]
     property var streams: []               // [{id, name, volume, muted, corked}]
     property bool scanning: false
-    // See NetworkDialog.qml's manualScanning: this dialog already had
-    // a live background poll (audioMixerRefresh, every 2s) before the
-    // other two dialogs gained theirs, and it had the exact same
-    // symptom — the button was bound straight to `scanning`, so it
-    // flashed "Refreshing…" on its own every 2 seconds. Button visuals
-    // now read this instead; `scanning` still covers the initial
-    // fetch on open (see the empty-state Text below).
     property bool manualScanning: false
-    property string selectingDeviceId: ""  // which device row is mid-switch
+    property string selectingDeviceId: ""
     property string errorText: ""
 
     signal closeRequested()
     signal scanRequested()
+    signal masterVolumeMoved(real value)
+    signal masterMuteToggled()
     signal deviceSelected(string id)
     signal streamVolumeChanged(string id, real value)
     signal streamMuteToggled(string id, bool muted)
-    // Fired around the drag itself (press → release/cancel), separate
-    // from streamVolumeChanged's continuous stream of values while
-    // moving. QuickSource uses this pair to hold off touching the
-    // streams array mid-drag — see setStreamVolume's comment there for
-    // why that reassignment is what breaks holding-and-sliding.
     signal streamDragStarted(string id)
     signal streamDragEnded(string id)
 
@@ -61,9 +39,7 @@ Item {
     visible: opacity > 0
     opacity: root.open ? 1 : 0
     Behavior on opacity {
-        NumberAnimation {
-            duration: root.open ? 140 : 220
-        }
+        NumberAnimation { duration: root.open ? 160 : 200; easing.type: Easing.OutCubic }
     }
 
     readonly property var activeDevice: {
@@ -76,88 +52,96 @@ Item {
     readonly property var otherDevices: devices.filter(d => !d.active)
 
     property bool deviceListExpanded: false
+    property bool masterDragging: false
+    property real masterDragValue: 0
+    readonly property real shownMasterVolume: masterDragging ? masterDragValue : Math.max(0, Math.min(100, root.masterVolume))
+
     onOpenChanged: if (!open) deviceListExpanded = false
-    // If the active device disappears from under it (unplugged) or the
-    // whole list goes empty, don't leave the dropdown looking stuck open
-    // on nothing.
     onDevicesChanged: if (otherDevices.length === 0) deviceListExpanded = false
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: mt.phoneScreenInset
         radius: mt.phoneCornerRadius - mt.phoneScreenInset
-        color: mt.scrim
-        opacity: root.open ? 0.55 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 220
-            }
-        }
+        color: Qt.rgba(0.02, 0.03, 0.06, 0.58)
+        antialiasing: true
 
         MouseArea {
             anchors.fill: parent
             onClicked: root.closeRequested()
         }
-        antialiasing: true
-    }
-
-    Rectangle {
-        x: 40
-        y: 200 + 4
-        width: 575
-        height: 940
-        radius: 41
-        color: mt.pLineShadow
-        antialiasing: true
     }
 
     Rectangle {
         id: card
-        x: 40
-        y: 200
-        width: 575
-        height: 940
-        radius: 41
-        color: mt.pSurface
-        border.width: 3
-        border.color: mt.pLine
+        x: 28
+        y: root.open ? 170 : 194
+        width: 598
+        height: 970
+        radius: 40
+        scale: root.open ? 1 : 0.96
+        transformOrigin: Item.Bottom
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0.09, 0.11, 0.16, 0.94) }
+            GradientStop { position: 1.0; color: Qt.rgba(0.06, 0.08, 0.12, 0.96) }
+        }
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.16)
         clip: true
+        antialiasing: true
+
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }
 
-        Text {
-            x: 28
-            y: 26
-            text: root.title
-            color: mt.pInk
-            font.family: mt.fontFamily
-            font.pixelSize: 26
-            font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+        Rectangle {
+            anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 44; rightMargin: 44 }
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.28)
         }
 
         Rectangle {
-            id: scanButton
-            x: card.width - 28 - width
-            y: 22
-            width: scanLabel.implicitWidth + 28
-            height: 34
-            radius: 17
-            color: scanArea.containsMouse ? mt.pSurfaceHover : "transparent"
-            border.width: 2
-            border.color: mt.pLine
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 12
+            width: 56
+            height: 5
+            radius: 2.5
+            color: Qt.rgba(1, 1, 1, 0.25)
+        }
+
+        Text {
+            x: 28
+            y: 34
+            text: root.title
+            color: OneLook.ink
+            font.family: OneLook.sans
+            font.pixelSize: 28
+            font.weight: Font.Bold
+        }
+
+        // Refresh button.
+        Rectangle {
+            anchors { right: parent.right; rightMargin: 24 }
+            y: 30
+            width: 40
+            height: 40
+            radius: 20
+            color: scanArea.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
             opacity: root.manualScanning ? 0.5 : 1
-
-            Text {
-                id: scanLabel
+            MaterialIcon {
                 anchors.centerIn: parent
-                text: root.manualScanning ? "Refreshing…" : "Refresh"
-                color: mt.pInk
-                font.family: mt.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                name: "refresh"
+                size: 20
+                color: OneLook.ink
+                RotationAnimator on rotation {
+                    from: 0; to: 360; duration: 700
+                    loops: Animation.Infinite
+                    running: root.manualScanning
+                }
             }
-
             MouseArea {
                 id: scanArea
                 anchors.fill: parent
@@ -166,182 +150,239 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.scanRequested()
             }
-            antialiasing: true
         }
 
-        Text {
-            id: errorLabel
-            visible: root.errorText !== ""
-            x: 28
-            y: 62
-            width: card.width - 56
-            text: root.errorText
-            wrapMode: Text.Wrap
-            color: mt.danger
-            font.family: mt.fontFamily
-            font.pixelSize: 14
-        }
+        // Master volume frosted card.
+        Rectangle {
+            id: masterCard
+            x: 24
+            y: 88
+            width: card.width - 48
+            height: 82
+            radius: 24
+            color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
 
-        // ===== device dropdown =====
-        Item {
-            id: deviceSection
-            x: 14
-            y: errorLabel.visible ? 92 : 66
-            width: card.width - 28
-            height: 62 + (root.deviceListExpanded ? dropdownList.contentHeight + 8 : 0)
-            clip: true
-            Behavior on height {
-                NumberAnimation {
-                    duration: 140
+            Text {
+                x: 18
+                y: 12
+                text: OneLook.t("Master", "Âm lượng chính")
+                color: OneLook.inkSoft
+                font.family: OneLook.sans
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+
+            Text {
+                anchors { right: parent.right; rightMargin: 18 }
+                y: 12
+                text: root.masterMuted ? OneLook.t("Muted", "Tắt tiếng") : Math.round(root.shownMasterVolume) + "%"
+                color: root.masterMuted ? OneLook.inkFaint : OneLook.ink
+                font.family: OneLook.sans
+                font.pixelSize: 12
+                font.weight: Font.Bold
+            }
+
+            Rectangle {
+                id: masterMuteBtn
+                x: 14
+                y: 36
+                width: 36
+                height: 36
+                radius: 18
+                color: root.masterMuted ? Qt.rgba(OneLook.stop.r, OneLook.stop.g, OneLook.stop.b, 0.35) : Qt.rgba(1, 1, 1, 0.14)
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    size: 19
+                    fill: 1
+                    color: OneLook.ink
+                    name: root.masterMuted
+                        ? (root.kind === "microphone" ? "mic_off" : "volume_off")
+                        : (root.kind === "microphone" ? "mic" : "volume_up")
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.masterMuteToggled()
                 }
             }
 
             Rectangle {
-                width: parent.width
-                height: 58
-                radius: 20
-                color: mt.pSurfaceHover
+                id: masterTrack
+                x: 62
+                y: 39
+                width: parent.width - 78
+                height: 30
+                radius: 15
+                color: Qt.rgba(1, 1, 1, 0.12)
+                clip: true
 
-                Text {
-                    x: 18
-                    y: 8
-                    width: parent.width - 18 - 52
-                    elide: Text.ElideRight
-                    text: root.deviceCaption
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, root.shownMasterVolume / 100))
+                    height: parent.height
+                    radius: 15
+                    color: root.masterMuted ? Qt.rgba(1, 1, 1, 0.25) : OneLook.active
+                    Behavior on width {
+                        enabled: !root.masterDragging
+                        NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                    }
                 }
 
-                Text {
-                    x: 18
-                    y: 26
-                    width: parent.width - 18 - 40
-                    elide: Text.ElideRight
-                    text: root.activeDevice ? root.activeDevice.name : "No device"
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 17
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    preventStealing: true
+                    function updateMaster(mx) {
+                        const pct = Math.max(0, Math.min(100, (mx / masterTrack.width) * 100))
+                        root.masterDragValue = pct
+                        root.masterVolumeMoved(pct)
+                        PanelActivity.touch()
+                    }
+                    onPressed: mouse => {
+                        root.masterDragging = true
+                        updateMaster(mouse.x)
+                    }
+                    onPositionChanged: mouse => { if (pressed) updateMaster(mouse.x) }
+                    onReleased: root.masterDragging = false
+                    onCanceled: root.masterDragging = false
+                }
+            }
+        }
+
+        // Expandable Output / Input device picker card.
+        Rectangle {
+            id: deviceCard
+            x: 24
+            y: masterCard.y + masterCard.height + 12
+            width: card.width - 48
+            height: 60 + (root.deviceListExpanded ? Math.min(200, root.otherDevices.length * 50) + 8 : 0)
+            radius: 24
+            color: Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
+            clip: true
+            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+            Item {
+                width: parent.width
+                height: 60
+
+                MaterialIcon {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: root.kind === "microphone" ? "settings_voice" : "speaker"
+                    size: 20
+                    color: OneLook.active
+                }
+
+                Column {
+                    x: 48
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 96
+                    Text {
+                        text: root.deviceCaption
+                        color: OneLook.inkFaint
+                        font.family: OneLook.sans
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: root.activeDevice ? root.activeDevice.name : OneLook.t("No device", "Không có thiết bị")
+                        color: OneLook.ink
+                        font.family: OneLook.sans
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
                 }
 
                 MaterialIcon {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 20
-                    anchors.verticalCenter: parent.verticalCenter
                     visible: root.otherDevices.length > 0
-                    size: 24
-                    name: root.deviceListExpanded ? "keyboard_arrow_up" : "keyboard_arrow_down"
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    name: root.deviceListExpanded ? "expand_less" : "expand_more"
+                    size: 22
+                    color: OneLook.inkSoft
                 }
 
                 MouseArea {
                     anchors.fill: parent
                     enabled: root.otherDevices.length > 0
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: root.deviceListExpanded = !root.deviceListExpanded
                 }
-                antialiasing: true
             }
 
-            WheelScroll { scroller: dropdownList }
-            ListView {
-                id: dropdownList
-                x: 0
-                y: 62
-                width: parent.width
-                height: parent.height - 62
-                clip: true
-                interactive: false
-                spacing: 2
-                model: root.otherDevices
+            Column {
+                visible: root.deviceListExpanded
+                x: 10
+                y: 60
+                width: parent.width - 20
+                spacing: 4
 
-                delegate: Item {
-                    id: deviceRow
-                    required property var modelData
-                    readonly property bool busy: root.selectingDeviceId === modelData.id
-                    width: dropdownList.width
-                    height: 46
+                Repeater {
+                    model: root.otherDevices
 
-                    Rectangle {
+                    delegate: Rectangle {
+                        required property var modelData
                         width: parent.width
-                        height: 42
+                        height: 46
                         radius: 16
-                        color: deviceRowArea.containsMouse ? mt.pSurfaceHover : "transparent"
-                        antialiasing: true
-                    }
+                        color: devArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        opacity: root.selectingDeviceId === modelData.id ? 0.55 : 1
 
-                    Text {
-                        x: 18
-                        width: parent.width - 18 - 90
-                        anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: deviceRow.modelData.name
-                        color: mt.pInk
-                        font.family: mt.fontFamily
-                        font.pixelSize: 15
-                    }
+                        Text {
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 28
+                            elide: Text.ElideRight
+                            text: modelData.name
+                            color: OneLook.inkSoft
+                            font.family: OneLook.sans
+                            font.pixelSize: 14
+                        }
 
-                    Text {
-                        visible: deviceRow.busy
-                        anchors.right: parent.right
-                        anchors.rightMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Switching…"
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
-                        font.pixelSize: 13
-                    }
-
-                    MouseArea {
-                        id: deviceRowArea
-                        width: parent.width
-                        height: 42
-                        hoverEnabled: true
-                        enabled: !deviceRow.busy
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.deviceListExpanded = false
-                            root.deviceSelected(deviceRow.modelData.id)
+                        MouseArea {
+                            id: devArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.deviceSelected(modelData.id)
+                                root.deviceListExpanded = false
+                            }
                         }
                     }
                 }
             }
         }
 
-        // ===== per-app mixer =====
         Text {
             id: mixerLabel
             x: 28
-            y: deviceSection.y + deviceSection.height + 14
-            text: "App volumes"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            y: deviceCard.y + deviceCard.height + 18
+            text: root.kind === "microphone" ? OneLook.t("Recording apps", "Ứng dụng đang ghi âm") : OneLook.t("App volumes", "Âm lượng từng ứng dụng")
+            color: OneLook.inkFaint
+            font.family: OneLook.sans
             font.pixelSize: 13
             font.weight: Font.DemiBold
         }
 
-        WheelScroll { scroller: mixerList }
         ListView {
             id: mixerList
-            x: 14
-            y: mixerLabel.y + 26
-            width: card.width - 28
-            height: card.height - y - 14
+            x: 24
+            y: mixerLabel.y + 28
+            width: card.width - 48
+            height: card.height - y - 24
             clip: true
-            spacing: 4
+            spacing: 10
             boundsBehavior: Flickable.StopAtBounds
             model: root.streams
-            // A flick/scroll here changes contentY directly, the same
-            // way a slider drag changes width directly -- no Behavior
-            // to hang a touch() off, so it needs its own.
             onContentYChanged: PanelActivity.touch()
 
-            delegate: Item {
+            delegate: Rectangle {
                 id: streamRow
-
                 required property var modelData
 
                 property bool dragging: false
@@ -349,68 +390,63 @@ Item {
                 readonly property real shownValue: dragging ? dragValue : streamRow.modelData.volume
 
                 width: mixerList.width
-                height: 70
+                height: 82
+                radius: 22
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.08)
 
                 Text {
-                    x: 20
-                    y: 6
-                    width: parent.width - 40 - 36
+                    x: 16
+                    y: 12
+                    width: parent.width - 84
                     elide: Text.ElideRight
                     text: streamRow.modelData.name + (streamRow.modelData.corked ? "  ·  paused" : "")
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 16
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    color: OneLook.ink
+                    font.family: OneLook.sans
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+
+                Text {
+                    anchors { right: parent.right; rightMargin: 16 }
+                    y: 13
+                    text: Math.round(streamRow.shownValue) + "%"
+                    color: OneLook.inkSoft
+                    font.family: OneLook.sans
+                    font.pixelSize: 12
                 }
 
                 Rectangle {
                     id: track
-                    x: 20
-                    y: 34
-                    width: parent.width - 20 - 20 - 44
-                    height: 14
-                    radius: 7
-                    color: mt.pSurfaceDivider
+                    x: 16
+                    y: 42
+                    width: parent.width - 78
+                    height: 24
+                    radius: 12
+                    color: Qt.rgba(1, 1, 1, 0.12)
+                    clip: true
 
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, streamRow.shownValue / 100))
                         height: parent.height
-                        radius: 7
-                        color: streamRow.modelData.muted ? mt.pInkSub : mt.pInk
-                        opacity: streamRow.modelData.muted ? 0.5 : 1
+                        radius: 12
+                        color: streamRow.modelData.muted ? Qt.rgba(1, 1, 1, 0.25) : OneLook.active
                         Behavior on width {
                             enabled: !streamRow.dragging
-                            NumberAnimation {
-                                duration: 120
-                            }
+                            NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
                         }
-                        antialiasing: true
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        // Track sits inside mixerList (a ListView, i.e. a
-                        // Flickable) — without this, dragging past a few
-                        // pixels gets read as "the user wants to scroll
-                        // the list" and the Flickable steals the mouse
-                        // grab mid-drag: the initial press still sets a
-                        // value (that's onPressed firing once), but every
-                        // onPositionChanged after that goes to the list
-                        // instead of here, so it feels like the slider
-                        // only supports clicking, never holding and
-                        // sliding.
                         preventStealing: true
 
                         function setFromX(mx) {
                             const p = Math.max(0, Math.min(1, mx / track.width))
                             streamRow.dragValue = p * 100
                             root.streamVolumeChanged(streamRow.modelData.id, streamRow.dragValue)
-                            // No Behavior runs while dragging (see
-                            // above) -- keep the phone off full quality
-                            // for the whole drag the same way the main
-                            // sliders do, see VolumeSlider.qml.
                             PanelActivity.touch()
                         }
 
@@ -419,10 +455,7 @@ Item {
                             root.streamDragStarted(streamRow.modelData.id)
                             setFromX(mouse.x)
                         }
-                        onPositionChanged: mouse => {
-                            if (pressed)
-                                setFromX(mouse.x)
-                        }
+                        onPositionChanged: mouse => { if (pressed) setFromX(mouse.x) }
                         onReleased: {
                             streamRow.dragging = false
                             root.streamDragEnded(streamRow.modelData.id)
@@ -432,22 +465,23 @@ Item {
                             root.streamDragEnded(streamRow.modelData.id)
                         }
                     }
-                    antialiasing: true
                 }
 
                 Rectangle {
                     id: muteButton
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: track.verticalCenter
-                    width: 36
-                    height: 36
-                    radius: 18
-                    color: muteArea.containsMouse ? mt.pSurfaceHover : "transparent"
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: track.verticalCenter }
+                    width: 38
+                    height: 38
+                    radius: 19
+                    color: streamRow.modelData.muted
+                        ? Qt.rgba(OneLook.stop.r, OneLook.stop.g, OneLook.stop.b, 0.35)
+                        : (muteArea.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.10))
 
                     MaterialIcon {
                         anchors.centerIn: parent
-                        size: 20
+                        size: 19
+                        fill: 1
+                        color: OneLook.ink
                         name: streamRow.modelData.muted
                             ? (root.kind === "microphone" ? "mic_off" : "volume_off")
                             : (root.kind === "microphone" ? "mic" : "volume_up")
@@ -460,21 +494,24 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.streamMuteToggled(streamRow.modelData.id, !streamRow.modelData.muted)
                     }
-                    antialiasing: true
                 }
             }
 
             SlimScrollBar {}
         }
 
-        Text {
+        Column {
             visible: root.streams.length === 0 && !root.scanning
             anchors.centerIn: mixerList
-            text: root.kind === "microphone" ? "Nothing's recording right now" : "Nothing's playing right now"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 16
+            spacing: 8
+            MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; name: root.kind === "microphone" ? "mic_none" : "graphic_eq"; size: 36; color: OneLook.inkFaint }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.kind === "microphone" ? OneLook.t("Nothing's recording right now", "Không có ứng dụng ghi âm") : OneLook.t("Nothing's playing right now", "Không có âm thanh đang phát")
+                color: OneLook.inkSoft
+                font.family: OneLook.sans
+                font.pixelSize: 16
+            }
         }
-        antialiasing: true
     }
 }

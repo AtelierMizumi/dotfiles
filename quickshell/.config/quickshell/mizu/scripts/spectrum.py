@@ -59,10 +59,10 @@ try:
         raw = np.array(
             [mag[int(a) : max(int(a) + 1, int(np.ceil(b)))].max() for a, b in zip(edges, edges[1:])]
         )
-        raw *= np.linspace(0.7, 3.2, BANDS)
-        top = max(top * 0.9985, float(raw.max()), 0.004)
-        want = np.clip(raw / top, 0, 1) ** 0.6
-        level = np.where(want > level, level + (want - level) * 0.65, level * 0.90)
+        raw *= np.linspace(0.85, 4.2, BANDS)
+        top = max(top * 0.988, float(raw.max()), 0.0025)
+        want = np.clip(raw / top, 0, 1) ** 0.52
+        level = np.where(want > level, level + (want - level) * 0.85, level * 0.78)
         bass = float(level[:5].mean())
         beat = int(bass > slowbass * 1.18 + 0.05 and n - lastbeat > 15)
         lastbeat = n if beat else lastbeat

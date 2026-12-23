@@ -326,12 +326,12 @@ Pill {
                 verticalCenter: parent.verticalCenter
             }
             active: root.playing
-            calm: root.phoneOpen ? 0.2 : 0.9
-            columns: 10
-            rows: 4
-            dotSize: 2.2
+            calm: root.phoneOpen ? 0.25 : 1.0
+            columns: 12
+            rows: 5
+            dotSize: 2.0
             dotGapX: 1.4
-            dotGapY: 1.2
+            dotGapY: 1.0
             onColor: root.ink
             offColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.22)
         }

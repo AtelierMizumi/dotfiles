@@ -10,7 +10,6 @@ Item {
     required property var phone
     readonly property var source: phone.source
     readonly property bool busy: networkDialogOpen || bluetoothDialogOpen || nightLightDialogOpen || audioDialogKind !== ""
-    readonly property bool classicPanel: true
 
     readonly property real inset: Theme.phoneScreenInset
     readonly property real fit: 420 / (654 - 2 * inset)
@@ -35,6 +34,12 @@ Item {
     property bool powerMenuOpen: false
     property string audioDialogKind: ""
     property string audioDialogShownKind: ""
+    readonly property bool networkOn: source.networkOn
+    readonly property bool bluetoothOn: source.bluetoothOn
+    readonly property real speakerVolume: source.speakerVolume
+    readonly property bool speakerMuted: !source.speakerOn
+    readonly property real microphoneVolume: source.microphoneVolume
+    readonly property bool microphoneMuted: !source.microphoneOn
     readonly property var wifiNetworks: source.wifiNetworks
     readonly property bool wifiScanning: source.wifiScanning
     readonly property bool wifiManualScanning: source.wifiManualScanning
@@ -78,6 +83,12 @@ Item {
     Component.onDestruction: dismiss()
 
     // ===== what it asks for =====
+    function networkToggled() { source.toggleNetwork() }
+    function bluetoothToggled() { source.toggleBluetooth() }
+    function speakerMasterVolumeChanged(value) { source.setSpeakerVolume(value) }
+    function microphoneMasterVolumeChanged(value) { source.setMicrophoneVolume(value) }
+    function speakerMasterMuteToggled() { source.toggleSpeaker() }
+    function microphoneMasterMuteToggled() { source.toggleMicrophone() }
     function wifiScanRequested() { source.scanWifi(true, true) }
     function wifiConnectRequested(ssid, password) { source.connectWifi(ssid, password) }
     function wifiDisconnectRequested(ssid) { source.disconnectWifi(ssid) }

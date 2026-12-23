@@ -63,6 +63,17 @@ class SpectrumVisualizerTest(unittest.TestCase):
         media = read("modules/mizu/bar/MediaPill.qml")
         self.assertIn("BarDots", media)
 
+    def test_bar_dots_uses_continuous_intensity_gradation_and_fast_response(self):
+        dots = (BAR / "BarDots.qml").read_text(encoding="utf-8")
+        media = read("modules/mizu/bar/MediaPill.qml")
+        self.assertIn("function bandLevel(", dots)
+        self.assertIn("dotFill", dots)
+        self.assertIn("dotAlpha", dots)
+        self.assertIn("Qt.rgba(", dots)
+        self.assertNotIn("duration: 110", dots)
+        self.assertNotIn("ColorAnimation { duration: 90 }", dots)
+        self.assertIn("rows: 5", media)
+
 
 class FluidBarStyleTest(unittest.TestCase):
     def test_bar_style_service_includes_fluid(self):

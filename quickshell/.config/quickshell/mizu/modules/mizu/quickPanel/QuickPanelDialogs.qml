@@ -12,12 +12,14 @@ Item {
     NetworkDialog {
         id: networkDialog
         open: dialogs.face.networkDialogOpen
+        networkOn: dialogs.face.networkOn
         networks: dialogs.face.wifiNetworks
         scanning: dialogs.face.wifiScanning
         manualScanning: dialogs.face.wifiManualScanning
         connectingSsid: dialogs.face.wifiConnectingSsid
         errorText: dialogs.face.wifiConnectError
         onCloseRequested: dialogs.face.networkDialogOpen = false
+        onToggleRequested: dialogs.face.networkToggled()
         onScanRequested: dialogs.face.wifiScanRequested()
         onAdvancedRequested: dialogs.face.wifiAdvancedRequested()
         onConnectRequested: (ssid, password) => dialogs.face.wifiConnectRequested(ssid, password)
@@ -27,12 +29,14 @@ Item {
     BluetoothDialog {
         id: bluetoothDialog
         open: dialogs.face.bluetoothDialogOpen
+        bluetoothOn: dialogs.face.bluetoothOn
         devices: dialogs.face.bluetoothDevices
         scanning: dialogs.face.bluetoothScanning
         manualScanning: dialogs.face.bluetoothManualScanning
         connectingAddress: dialogs.face.bluetoothConnectingAddress
         errorText: dialogs.face.bluetoothConnectError
         onCloseRequested: dialogs.face.bluetoothDialogOpen = false
+        onToggleRequested: dialogs.face.bluetoothToggled()
         onScanRequested: dialogs.face.bluetoothScanRequested()
         onAdvancedRequested: dialogs.face.bluetoothAdvancedRequested()
         onConnectRequested: address => dialogs.face.bluetoothConnectRequested(address)
@@ -45,6 +49,8 @@ Item {
         kind: dialogs.face.audioDialogShownKind === "microphone" ? "microphone" : "speaker"
         title: dialogs.face.audioDialogShownKind === "microphone" ? "Microphone" : "Speaker"
         deviceCaption: dialogs.face.audioDialogShownKind === "microphone" ? "Input" : "Output"
+        masterVolume: dialogs.face.audioDialogShownKind === "microphone" ? dialogs.face.microphoneVolume : dialogs.face.speakerVolume
+        masterMuted: dialogs.face.audioDialogShownKind === "microphone" ? dialogs.face.microphoneMuted : dialogs.face.speakerMuted
         devices: dialogs.face.audioDialogShownKind === "microphone" ? dialogs.face.microphoneDevices : dialogs.face.speakerDevices
         streams: dialogs.face.audioDialogShownKind === "microphone" ? dialogs.face.microphoneStreams : dialogs.face.speakerStreams
         scanning: dialogs.face.audioDevicesScanning
@@ -52,6 +58,18 @@ Item {
         selectingDeviceId: dialogs.face.audioDeviceSelectingId
         onCloseRequested: dialogs.face.audioDialogKind = ""
         onScanRequested: dialogs.face.audioDeviceScanRequested()
+        onMasterVolumeMoved: value => {
+            if (dialogs.face.audioDialogShownKind === "microphone")
+                dialogs.face.microphoneMasterVolumeChanged(value)
+            else
+                dialogs.face.speakerMasterVolumeChanged(value)
+        }
+        onMasterMuteToggled: {
+            if (dialogs.face.audioDialogShownKind === "microphone")
+                dialogs.face.microphoneMasterMuteToggled()
+            else
+                dialogs.face.speakerMasterMuteToggled()
+        }
         onDeviceSelected: id => {
             if (dialogs.face.audioDialogShownKind === "microphone")
                 dialogs.face.microphoneDeviceSelected(id)
