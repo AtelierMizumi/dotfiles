@@ -54,6 +54,7 @@ Singleton {
         "bar.status": true,
         // ===== General =====
         "system.language": "vi",        // vi | en
+        "motion.bounce": "medium",      // how controls spring back: calm | medium | strong (MotionMath.js)
         "motion.reduced": false,        // panels appear in place instead of growing; fades stay
         "wallpaper.gazeFollow": true,
         "time.use24h": true,
@@ -117,6 +118,8 @@ Singleton {
         "bar.workspaceCount": 5,        // how many workspace badges the bar shows, 1-10
         "bar.scrollHints": true,        // a small marker on modules that react to the scroll wheel
         "tray.scroll": true,            // the wheel over a tray icon is sent to the app
+        // ===== Widgets =====
+        "widgets.photoFolder": "",      // the picture frame's folder ("" = the wallpapers')
         // ===== Weather =====
         // VKU Campus, Hoa Hai, Ngu Hanh Son, Da Nang (OSM way/1169542373: 15.97262°N, 108.24891°E)
         "weather.location": "15.9726, 108.2489 (VKU, Da Nang)", // lat,lon (label) or city name. If empty, falls back to GeoIP.

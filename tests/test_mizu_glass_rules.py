@@ -18,6 +18,9 @@ V3_FILES = [
     "modules/mizu/desktopWidgets/TodoWidget.qml",
     "modules/mizu/desktopWidgets/UserCardWidget.qml",
     "modules/mizu/desktopWidgets/StickyNote.qml",
+    "modules/mizu/desktopWidgets/DiscWidget.qml",
+    "modules/mizu/desktopWidgets/SkyWidget.qml",
+    "modules/mizu/desktopWidgets/PhotoWidget.qml",
     "modules/mizu/desktopWidgets/StickyNotesWidget.qml",
     "modules/mizu/launcher",
     "modules/mizu/phone/PhoneCard.qml",
@@ -65,14 +68,14 @@ class GlassRulesTest(unittest.TestCase):
         self.check(r"Behavior on (width|height|implicitWidth|implicitHeight)\b", "sizes change through GrowPanel only")
 
     def test_one_spring(self):
-        self.check(r"overshoot[:=\s]+(?!Glass\.overshoot)[\w.]", "use Glass.overshoot", {"modules/common/glass/Glass.qml"})
+        self.check(r"overshoot[:=\s]+(?!Glass\.(?:overshoot|bounce)\b)[\w.]", "use Glass.overshoot or Glass.bounce", {"modules/common/glass/Glass.qml"})
 
     def test_a_spring_names_its_overshoot(self):
         # OutBack without one overshoots by 10 %.
         for path in v3_files():
             text = code(path)
             if "OutBack" in text:
-                self.assertIn("Glass.overshoot", text, path.name)
+                self.assertRegex(text, r"Glass\.(overshoot|bounce)", path.name)
 
     def test_the_old_theme_is_gone(self):
         self.check(r"\bmt\.|ScrapbookTheme|Theme\.of\((?!.*wheelPx)|MaterialIcon\b", "colours, type and icons come from Glass")

@@ -4,6 +4,7 @@ import Quickshell
 import qs.services
 import qs.modules.common
 import "TintMath.js" as T
+import "MotionMath.js" as Motion
 
 // The one look of the shell: tinted glass, white for "on", and how things move. The rules behind the numbers are in
 // docs/superpowers/specs/2026-12-23-mizu-v3-design.md. Colours lean on the wallpaper through Tokens; ink stays light in
@@ -39,6 +40,8 @@ Singleton {
     readonly property color warnInk: "#ffb1ad"                          // red, but readable on the glass
     readonly property color clockOne: "#ff5148"
     readonly property color sun: "#ffd05a"                              // the sun in a weather icon
+    readonly property color vinyl: "#10131a"                            // the record of DiscFace
+    readonly property color groove: "#1b1f29"
 
     readonly property var marks: ["#7fb2ff", "#7fe0c3", "#ffd05a", "#ff9d97", "#cfa9ff"]      // calendar entries
     readonly property var notes: ({ yellow: "#8a5d00", pink: "#96305f", mint: "#17705a", cyan: "#1a628f", lavender: "#5f4299", peach: "#9a4526" })      // sticky notes, deep enough for white text
@@ -59,8 +62,16 @@ Singleton {
     readonly property int fadeMs: 220
     readonly property int pressMs: 120
     readonly property int holdMs: 380
-    readonly property real overshoot: 0.87                              // OutBack: 2.8 % past the end
+    readonly property int bounceMs: 340
     readonly property bool reduced: SettingsService.flag("motion.reduced")
+    readonly property var give: Motion.level(SettingsService.get("motion.bounce"), root.reduced)
+    readonly property real overshoot: root.give.panel                   // panels and cards
+    readonly property real bounce: root.give.bounce                     // small controls, and whatever the hand lets go of
+    readonly property real pressed: 1 - root.give.squash                // the scale of a control under the finger
+    readonly property real rubber: root.give.rubber                     // 0: things stop dead at their end
+
+    // Where something dragged to `at` is drawn when it belongs between `low` and `high`.
+    function pull(at, low, high, limit) { return Motion.pull(at, low, high, limit, root.rubber) }
 
     function t(english, vietnamese) {
         return SettingsService.get("system.language") !== "en" ? vietnamese : english

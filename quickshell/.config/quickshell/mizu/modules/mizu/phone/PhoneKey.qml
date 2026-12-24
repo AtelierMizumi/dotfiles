@@ -25,6 +25,8 @@ Item {
 
     PhonePlate {
         anchors.fill: parent
+        scale: area.pressed ? Glass.pressed : 1
+        Behavior on scale { Bounce { down: area.pressed } }
         radius: height / 2
         fill: key.lit ? Glass.active : (key.hovered && key.enabled ? Glass.fillHover : key.fill)
         pressed: area.pressed

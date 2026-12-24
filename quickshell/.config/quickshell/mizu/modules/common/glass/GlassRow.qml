@@ -57,7 +57,7 @@ Item {
             height: 22
             radius: 11
             color: Glass.active
-            Behavior on x { NumberAnimation { duration: Glass.fadeMs; easing.type: Easing.OutBack; easing.overshoot: Glass.overshoot } }
+            Behavior on x { NumberAnimation { duration: Glass.fadeMs; easing.type: Easing.OutBack; easing.overshoot: Glass.bounce } }
         }
     }
     FocusMark { shown: press.activeFocus }

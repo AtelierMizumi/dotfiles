@@ -257,6 +257,11 @@ ShellRoot {
         TodoWidget {}
     }
 
+    // The decorative ones: off until chosen
+    LazyLoader { active: shellRoot.woke(5) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.disc.shown; DiscWidget {} }
+    LazyLoader { active: shellRoot.woke(6) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.sky.shown; SkyWidget {} }
+    LazyLoader { active: shellRoot.woke(7) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.photo.shown; PhotoWidget {} }
+
     // Clock Widget
     FocusGate {
         id: clockGate

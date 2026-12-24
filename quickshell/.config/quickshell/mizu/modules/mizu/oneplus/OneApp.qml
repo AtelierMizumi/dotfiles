@@ -28,8 +28,8 @@ Item {
         height: 62
         radius: 19
         color: OneLook.tile
-        scale: tap.pressed ? 0.88 : 1
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        scale: tap.pressed ? Glass.pressed : 1
+        Behavior on scale { Bounce { down: tap.pressed } }
 
         IconImage {
             anchors.centerIn: parent

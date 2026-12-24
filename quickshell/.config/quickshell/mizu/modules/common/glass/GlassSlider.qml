@@ -23,6 +23,19 @@ Item {
     implicitHeight: vertical ? 180 : 50
     opacity: enabled ? 1 : 0.4
 
+    // Pulled past its end it stretches that way and gets a little thinner, and springs back when let go.
+    property real stretch: 0
+    readonly property int span: vertical ? height : width
+    transform: Scale {
+        readonly property real along: 1 + Math.abs(root.stretch) / Math.max(1, root.span)
+        readonly property real across: 1 - Math.abs(root.stretch) / Math.max(1, root.span) * 0.6
+        origin.x: root.vertical ? root.width / 2 : (root.stretch >= 0 ? 0 : root.width)
+        origin.y: root.vertical ? (root.stretch >= 0 ? root.height : 0) : root.height / 2
+        xScale: root.vertical ? across : along
+        yScale: root.vertical ? along : across
+    }
+    NumberAnimation { id: letGo; target: root; property: "stretch"; to: 0; duration: Glass.bounceMs; easing.type: Easing.OutBack; easing.overshoot: Glass.bounce }
+
     function put(percent) { root.moved(Math.max(0, Math.min(100, percent))) }
 
     GlassPane { anchors.fill: parent; radius: root.thick / 2; continuous: false; tint: Glass.fill }
@@ -88,6 +101,7 @@ Item {
             root.dragged = root.value
             movedEnough = false
             dragging = true
+            letGo.stop()
         }
         onPositionChanged: mouse => {
             if (!dragging) return
@@ -96,16 +110,20 @@ Item {
                 if (Math.abs(d.px) < 2) return
                 movedEnough = true
             }
-            root.dragged = Math.max(0, Math.min(100, pressValue + d.pct))
+            const wanted = pressValue + d.pct
+            root.dragged = Math.max(0, Math.min(100, wanted))
+            root.stretch = Glass.pull((wanted - root.dragged) * root.span / 100, 0, 0, 24)
             root.put(root.dragged)
         }
         onReleased: {
             dragging = false
             movedEnough = false
+            letGo.start()
         }
         onCanceled: {
             dragging = false
             movedEnough = false
+            letGo.start()
         }
         onWheel: wheel => root.put(root.value + (wheel.angleDelta.y > 0 ? 5 : -5))
         Keys.onPressed: event => {

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common.glass
 
 // ColorOS' lit glass: a faint fill, a rim, and light under the finger. `lively` ones can be pressed.
 Rectangle {
@@ -10,9 +11,9 @@ Rectangle {
     signal held()      // a long press or a right click: the details
 
     color: on ? OneLook.active : OneLook.glass
-    scale: hit.pressed ? 0.95 : 1
+    scale: hit.pressed ? Glass.pressed : 1
     Behavior on color { ColorAnimation { duration: 180 } }
-    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+    Behavior on scale { Bounce { down: hit.pressed } }
 
     Rectangle {
         anchors.fill: parent
