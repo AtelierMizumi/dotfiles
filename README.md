@@ -24,7 +24,7 @@ My Arch Linux desktop: the [niri](https://github.com/YaLTeR/niri) scrolling comp
 |---|---|
 | [`main`](https://github.com/AtelierMizumi/dotfiles/tree/main) | The earlier Mizu, with a picture as wallpaper |
 | [`feat/mizu-l2d`](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d) | The earlier Mizu with the Live2D wallpaper |
-| [`feat/design-v3-desktop`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3-desktop) | **Mizu v3**, the one described and pictured here. Still changing daily |
+| [`feat/design-v3`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3) | **Mizu v3**, the one described and pictured here. Still changing daily |
 
 ## Install
 
@@ -34,7 +34,7 @@ My Arch Linux desktop: the [niri](https://github.com/YaLTeR/niri) scrolling comp
 To look around first, run the shell in a nested niri with its own private home directory:
 
 ```sh
-git clone -b feat/design-v3-desktop https://github.com/AtelierMizumi/dotfiles
+git clone -b feat/design-v3 https://github.com/AtelierMizumi/dotfiles
 cd dotfiles
 scripts/dev/nested-shell.sh start quickshell/.config/quickshell/mizu
 scripts/dev/nested-shell.sh shot preview    # saves a screenshot and prints its path
