@@ -3,10 +3,11 @@ import QtQuick
 import QtQuick.Effects
 import qs.services
 import qs.modules.common.glass
+import qs.modules.common.widgets
 import qs.modules.mizu.oneplus
 
-// Glass v3 lockscreen: blurred wallpaper, clean OnePlus-style clock & date,
-// centered glass password pill, and subtle power/status controls.
+// The lockscreen: the desktop's clock over the blurred wallpaper, one field, and the keys for sleep and power.
+// niri cannot blur behind a lock surface, so it blurs its own picture.
 // Same interface as LockSurface.qml and LockCalendar.qml: context, uiScale, screenName, wallpaperReady.
 Item {
     id: root
@@ -27,7 +28,8 @@ Item {
         : Qt.formatDateTime(clock.date, "h:mm")
     readonly property string ampmText: root.use24h ? "" : Qt.formatDateTime(clock.date, "AP")
     readonly property bool failed: root.context.failureText !== ""
-    readonly property int dotCount: Math.min(20, root.context.currentText.length)
+    readonly property int dotCount: Math.min(14, root.context.currentText.length)      // as many as the field has room for
+    readonly property bool redWall: Glass.base.hslSaturation > 0.25 && (Glass.base.hslHue < 0.09 || Glass.base.hslHue > 0.91)
 
     focus: true
 
@@ -128,241 +130,248 @@ Item {
         color: Qt.alpha(Glass.base, 0.42)
     }
 
-    // ===== Clock & date (centered upper half) =====
-    Column {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(root.height * 0.22)
-        spacing: 8
+    // Everything on the picture, in design pixels.
+    ScaleHost {
+        anchors.fill: parent
+        factor: root.uiScale
 
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8
+        Item {
+            id: stage
+            anchors.fill: parent
 
-            OneClock {
-                text: root.timeText
-                size: Math.round(108 * root.uiScale)
-                weight: 560
+            // ===== the time, drawn as on the desktop =====
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round(stage.height * 0.17)
+                spacing: 4
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Repeater {
+                        model: root.timeText.length
+                        Text {
+                            required property int index
+                            readonly property string sign: root.timeText.charAt(index)
+                            width: sign === ":" ? 52 : 104
+                            height: 184
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: sign
+                            textFormat: Text.PlainText
+                            color: sign === "1" && !root.redWall ? Glass.clockOne : Glass.ink
+                            font { family: Glass.font; pixelSize: 180; variableAxes: ({ "wght": 240, "opsz": 32 }) }
+                        }
+                    }
+                }
+                GlassText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: OneLook.longDay(clock.date) + (root.ampmText !== "" ? ", " + root.ampmText : "")
+                    size: 22
+                }
+            }
+
+            // ===== Password pill =====
+            Item {
+                id: authBox
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round(stage.height * 0.62)
+                width: 336
+                height: 58
+
+                property real shakeX: 0
+                transform: Translate { x: authBox.shakeX }
+
+                SequentialAnimation {
+                    id: shake
+                    NumberAnimation { target: authBox; property: "shakeX"; to: -6; duration: 45 }
+                    NumberAnimation { target: authBox; property: "shakeX"; to: 6; duration: 60 }
+                    NumberAnimation { target: authBox; property: "shakeX"; to: -4; duration: 55 }
+                    NumberAnimation { target: authBox; property: "shakeX"; to: 4; duration: 50 }
+                    NumberAnimation { target: authBox; property: "shakeX"; to: 0; duration: 45 }
+                }
+
+                GlassPane {
+                    anchors.fill: parent
+                    deep: true
+                    continuous: false
+                    radius: height / 2
+                    tint: root.failed ? Qt.alpha(Glass.red, 0.45) : Glass.tintDeep
+                }
+
+                GlassIcon {
+                    id: leadIcon
+                    x: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 22
+                    name: root.context.unlockInProgress ? "hourglass_top" : (root.failed ? "error" : "lock")
+                    color: root.failed ? Glass.warnInk : Glass.inkSoft
+                }
+
+                GlassText {
+                    anchors {
+                        left: leadIcon.right
+                        leftMargin: 12
+                        right: actKey.left
+                        rightMargin: 8
+                        verticalCenter: parent.verticalCenter
+                    }
+                    visible: root.dotCount === 0
+                    text: root.context.fprintListening
+                        ? Glass.t("Touch sensor or type password", "Chạm vân tay hoặc nhập mật khẩu")
+                        : Glass.t("Enter password", "Nhập mật khẩu")
+                    soft: true
+                    elide: Text.ElideRight
+                }
+
+                Row {
+                    anchors {
+                        left: leadIcon.right
+                        leftMargin: 12
+                        verticalCenter: parent.verticalCenter
+                    }
+                    visible: root.dotCount > 0
+                    spacing: 7
+
+                    Repeater {
+                        model: root.dotCount
+                        Rectangle {
+                            width: 9
+                            height: width
+                            radius: width / 2
+                            color: root.context.allSelected ? Glass.blue : Glass.ink
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: actKey
+                    anchors {
+                        right: parent.right
+                        rightMargin: 7
+                        verticalCenter: parent.verticalCenter
+                    }
+                    width: 44
+                    height: width
+                    radius: width / 2
+                    color: root.context.ctrlHeld ? Glass.amber : (root.dotCount > 0 ? Glass.active : Glass.fill)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    GlassIcon {
+                        anchors.centerIn: parent
+                        size: 20
+                        name: root.context.ctrlHeld ? "bedtime" : "arrow_forward"
+                        color: root.context.ctrlHeld || root.dotCount > 0 ? Glass.activeInk : Glass.ink
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.submitOrSleep(root.context.ctrlHeld)
+                    }
+                }
             }
 
             GlassText {
-                visible: root.ampmText !== ""
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Math.round(18 * root.uiScale)
-                text: root.ampmText
-                size: Math.round(22 * root.uiScale)
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: authBox.y + authBox.height + 14
+                visible: root.failed || root.context.fprintMessage !== ""
+                text: root.failed ? root.context.failureText : root.context.fprintMessage
+                size: Glass.textSmall
                 strong: true
-                soft: true
+                color: root.failed || root.context.fprintMessageIsError ? Glass.warnInk : Glass.inkSoft
             }
-        }
 
-        GlassText {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: OneLook.day(clock.date)
-            size: Math.round(20 * root.uiScale)
-            soft: true
-        }
-    }
+            // ===== Bottom status: media / battery =====
+            Row {
+                anchors {
+                    left: parent.left
+                    leftMargin: 28
+                    bottom: parent.bottom
+                    bottomMargin: 24
+                }
+                spacing: 10
 
-    // ===== Password pill =====
-    Item {
-        id: authBox
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(root.height * 0.60)
-        width: Math.round(336 * root.uiScale)
-        height: Math.round(58 * root.uiScale)
-
-        property real shakeX: 0
-        transform: Translate { x: authBox.shakeX }
-
-        SequentialAnimation {
-            id: shake
-            NumberAnimation { target: authBox; property: "shakeX"; to: -10; duration: 45 }
-            NumberAnimation { target: authBox; property: "shakeX"; to: 10; duration: 60 }
-            NumberAnimation { target: authBox; property: "shakeX"; to: -6; duration: 55 }
-            NumberAnimation { target: authBox; property: "shakeX"; to: 6; duration: 50 }
-            NumberAnimation { target: authBox; property: "shakeX"; to: 0; duration: 45 }
-        }
-
-        GlassPane {
-            anchors.fill: parent
-            deep: true
-            continuous: false
-            radius: height / 2
-            tint: root.failed ? Qt.alpha(Glass.red, 0.22) : Glass.tintDeep
-        }
-
-        GlassIcon {
-            id: leadIcon
-            x: Math.round(18 * root.uiScale)
-            anchors.verticalCenter: parent.verticalCenter
-            size: Math.round(22 * root.uiScale)
-            name: root.context.unlockInProgress ? "hourglass_top" : (root.failed ? "error" : "lock")
-            color: root.failed ? Glass.warnInk : Glass.inkSoft
-        }
-
-        GlassText {
-            anchors {
-                left: leadIcon.right
-                leftMargin: Math.round(12 * root.uiScale)
-                right: actKey.left
-                rightMargin: Math.round(8 * root.uiScale)
-                verticalCenter: parent.verticalCenter
-            }
-            visible: root.dotCount === 0
-            text: root.context.fprintListening
-                ? Glass.t("Touch sensor or type password", "Chạm vân tay hoặc nhập mật khẩu")
-                : Glass.t("Enter password", "Nhập mật khẩu")
-            soft: true
-            elide: Text.ElideRight
-        }
-
-        Row {
-            anchors {
-                left: leadIcon.right
-                leftMargin: Math.round(12 * root.uiScale)
-                verticalCenter: parent.verticalCenter
-            }
-            visible: root.dotCount > 0
-            spacing: Math.round(7 * root.uiScale)
-
-            Repeater {
-                model: root.dotCount
                 Rectangle {
-                    width: Math.round(9 * root.uiScale)
-                    height: width
-                    radius: width / 2
-                    color: root.context.allSelected ? Glass.blue : Glass.ink
+                    visible: battery.available
+                    height: 36
+                    width: batRow.implicitWidth + 24
+                    radius: height / 2
+                    color: Glass.fill
+
+                    Row {
+                        id: batRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        GlassIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 18
+                            name: battery.isCharging ? "battery_charging_full" : "battery_std"
+                            color: battery.isLow ? Glass.warnInk : Glass.ink
+                        }
+                        GlassText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: Glass.textSmall
+                            strong: true
+                            text: battery.percentage + "%"
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: media.present
+                    height: 36
+                    width: Math.min(340, mediaRow.implicitWidth + 24)
+                    radius: height / 2
+                    color: Glass.fill
+
+                    Row {
+                        id: mediaRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        GlassIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 18
+                            name: media.playing ? "music_note" : "pause"
+                        }
+                        GlassText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 280)
+                            elide: Text.ElideRight
+                            size: Glass.textSmall
+                            text: media.title
+                        }
+                    }
                 }
             }
-        }
 
-        Rectangle {
-            id: actKey
-            anchors {
-                right: parent.right
-                rightMargin: Math.round(7 * root.uiScale)
-                verticalCenter: parent.verticalCenter
-            }
-            width: Math.round(44 * root.uiScale)
-            height: width
-            radius: width / 2
-            color: root.context.ctrlHeld ? Glass.amber : (root.dotCount > 0 ? Glass.active : Glass.fill)
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            GlassIcon {
-                anchors.centerIn: parent
-                size: Math.round(20 * root.uiScale)
-                name: root.context.ctrlHeld ? "bedtime" : "arrow_forward"
-                color: root.context.ctrlHeld || root.dotCount > 0 ? Glass.activeInk : Glass.ink
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.submitOrSleep(root.context.ctrlHeld)
-            }
-        }
-    }
-
-    GlassText {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: authBox.y + authBox.height + Math.round(14 * root.uiScale)
-        visible: root.failed || root.context.fprintMessage !== ""
-        text: root.failed ? root.context.failureText : root.context.fprintMessage
-        size: Glass.textSmall
-        strong: true
-        color: root.failed || root.context.fprintMessageIsError ? Glass.warnInk : Glass.inkSoft
-    }
-
-    // ===== Bottom status: media / battery =====
-    Row {
-        anchors {
-            left: parent.left
-            leftMargin: Math.round(28 * root.uiScale)
-            bottom: parent.bottom
-            bottomMargin: Math.round(24 * root.uiScale)
-        }
-        spacing: Math.round(10 * root.uiScale)
-
-        Rectangle {
-            visible: battery.available
-            height: Math.round(36 * root.uiScale)
-            width: batRow.implicitWidth + Math.round(24 * root.uiScale)
-            radius: height / 2
-            color: Glass.fill
-
+            // ===== Bottom-right power controls =====
             Row {
-                id: batRow
-                anchors.centerIn: parent
-                spacing: 6
-                GlassIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 18
-                    name: battery.isCharging ? "battery_charging_full" : "battery_std"
-                    color: battery.isLow ? Glass.warnInk : Glass.ink
+                anchors {
+                    right: parent.right
+                    rightMargin: 28
+                    bottom: parent.bottom
+                    bottomMargin: 24
                 }
-                GlassText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: Glass.textSmall
-                    strong: true
-                    text: battery.percentage + "%"
-                }
-            }
-        }
+                spacing: 8
 
-        Rectangle {
-            visible: media.present
-            height: Math.round(36 * root.uiScale)
-            width: Math.min(Math.round(340 * root.uiScale), mediaRow.implicitWidth + Math.round(24 * root.uiScale))
-            radius: height / 2
-            color: Glass.fill
-
-            Row {
-                id: mediaRow
-                anchors.centerIn: parent
-                spacing: 6
-                GlassIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 18
-                    name: media.playing ? "music_note" : "pause"
+                OneKey {
+                    icon: "bedtime"
+                    name: Glass.t("Sleep", "Ngủ")
+                    onTapped: root.context.sleep()
                 }
-                GlassText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Math.round(280 * root.uiScale))
-                    elide: Text.ElideRight
-                    size: Glass.textSmall
-                    text: media.title
+                OneKey {
+                    icon: "restart_alt"
+                    name: Glass.t("Restart", "Khởi động lại")
+                    on: root.context.armed === "reboot"
+                    onTapped: root.context.powerPress("reboot")
+                }
+                OneKey {
+                    icon: "power_settings_new"
+                    name: Glass.t("Shut down", "Tắt máy")
+                    on: root.context.armed === "poweroff"
+                    onTapped: root.context.powerPress("poweroff")
                 }
             }
-        }
-    }
-
-    // ===== Bottom-right power controls =====
-    Row {
-        anchors {
-            right: parent.right
-            rightMargin: Math.round(28 * root.uiScale)
-            bottom: parent.bottom
-            bottomMargin: Math.round(24 * root.uiScale)
-        }
-        spacing: Math.round(8 * root.uiScale)
-
-        OneKey {
-            icon: "bedtime"
-            name: Glass.t("Sleep", "Ngủ")
-            onTapped: root.context.sleep()
-        }
-        OneKey {
-            icon: "restart_alt"
-            name: Glass.t("Restart", "Khởi động lại")
-            on: root.context.armed === "reboot"
-            onTapped: root.context.powerPress("reboot")
-        }
-        OneKey {
-            icon: "power_settings_new"
-            name: Glass.t("Shut down", "Tắt máy")
-            on: root.context.armed === "poweroff"
-            onTapped: root.context.powerPress("poweroff")
         }
     }
 }

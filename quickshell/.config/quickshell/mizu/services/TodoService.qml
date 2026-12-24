@@ -33,6 +33,15 @@ Singleton {
     // hand after every change.
     property int total: 0
     property int doneCount: 0
+    // Goes up with every change of a row or of their order: a binding that reads tasks() names it.
+    property int rev: 0
+
+    function tasks() {
+        const out = []
+        for (let i = 0; i < listModel.count; i++)
+            out.push({ title: listModel.get(i).title, done: listModel.get(i).done })
+        return out
+    }
 
     // False until the saved state has been read. Nothing is written
     // before then, or a fresh start would overwrite what's on disk with
@@ -41,10 +50,9 @@ Singleton {
 
     property bool shown: false       // off until you add it: ipc todo toggle (a first run shows only the clock)
 
-    // The card's size. "full" is the card as it has always been; "2x2" is the footprint the
-    // clock and weather card share (320 x 276), so the cards line up as a set.
+    // The card's size. "2x2": the next three things. "full": the whole list, to sort and clear.
     // Remembered across restarts. Switch it in Settings -> Desktop or with `ipc call todo size 2x2|full`.
-    property string size: "full"
+    property string size: "2x2"
     readonly property bool small: root.size === "2x2"
     property real posX: -1           // -1 = never placed; widget picks a default
     property real posY: -1
@@ -65,6 +73,7 @@ Singleton {
         }
         root.total = listModel.count
         root.doneCount = d
+        root.rev++
     }
 
     function touch() {
@@ -113,6 +122,7 @@ Singleton {
                 || from >= listModel.count || to >= listModel.count)
             return false
         listModel.move(from, to, 1)
+        root.rev++
         return true
     }
 
@@ -129,7 +139,8 @@ Singleton {
     }
 
     // ===== card =====
-    function setPosition(x, y, scale) {
+    // `screen` is not kept here: the monitor of this card is DesktopMonitors.homeFor("todo").
+    function setPosition(x, y, screen, scale) {
         if (!root.loaded)
             return
         root.posX = x

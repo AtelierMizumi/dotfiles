@@ -50,7 +50,7 @@ class NiriRuleTest(unittest.TestCase):
 class GlassTokensTest(unittest.TestCase):
     def test_the_numbers_the_design_fixes(self):
         src = read("Glass.qml")
-        for name, value in (("openMs", "520"), ("closeMs", "240"), ("fadeMs", "220"), ("overshoot", "0.87"),
+        for name, value in (("openMs", "520"), ("closeMs", "240"), ("fadeMs", "220"), ("bounceMs", "340"),
                             ("radiusCard", "38"), ("radiusPanel", "40"), ("power", "2.6")):
             self.assertRegex(src, rf"readonly property \w+ {name}: {re.escape(value)}\b")
 

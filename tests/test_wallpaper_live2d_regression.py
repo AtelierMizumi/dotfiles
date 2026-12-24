@@ -87,54 +87,27 @@ class L2dServiceSafetyTest(unittest.TestCase):
         self.assertTrue(script_file.is_file(), f"missing bundled script {script_file}")
 
 
-class SettingsPageDesktopRegressionTest(unittest.TestCase):
-    """Verifies SettingsPageDesktop has wallpaper browser, search, and refined Live2D pagination."""
+class SettingsPicturesTest(unittest.TestCase):
+    """Settings browse the wallpapers and the Live2D characters in one paged grid."""
 
-    def setUp(self):
-        self.desktop_file = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        self.assertTrue(self.desktop_file.is_file(), f"missing {self.desktop_file}")
-        self.content = self.desktop_file.read_text(encoding="utf-8")
+    def read(self, name):
+        return (MIZU_DIR / "modules/mizu/settings" / name).read_text(encoding="utf-8")
 
-    def test_wallpaper_section_has_search(self):
-        """Wallpaper section must include search input."""
-        self.assertIn('label: "Search wallpaper"', self.content)
-        self.assertIn('placeholder: "e.g. anime, mountain, cyberpunk..."', self.content)
+    def test_wallpapers_have_search_folders_and_a_grid(self):
+        src = self.read("BlockWallpapers.qml")
+        self.assertIn("Tìm theo tên ảnh", src)
+        self.assertIn("WallpaperService.setFolder(", src)
+        self.assertIn("BlockPictures {", src)
+        self.assertIn("WallpaperService.setWallpaper(", src)
 
-    def test_wallpaper_section_has_folder_chips(self):
-        """Wallpaper section must include folder chips for filtering."""
-        self.assertIn("wallpaperCard.folderChoices", self.content)
-        self.assertIn("WallpaperService.setFolder(", self.content)
+    def test_the_grid_shows_twelve_a_page_and_keeps_its_size(self):
+        src = self.read("BlockPictures.qml")
+        self.assertIn("readonly property int perPage: 12", src)
+        self.assertIn("implicitHeight: rows * (cellH + 12)", src)
+        self.assertIn("ClippingRectangle {", src)
 
-    def test_wallpaper_section_has_grid_and_pagination(self):
-        """Wallpaper section must include 3x4 grid view and pager."""
-        self.assertIn("id: wpGrid", self.content)
-        self.assertIn("readonly property int columns: 4", self.content)
-        self.assertIn("readonly property int rows: 3", self.content)
-        self.assertIn("id: wpPager", self.content)
-        self.assertIn("WallpaperService.setWallpaper(", self.content)
-
-    def test_live2d_section_has_12_per_page_pagination(self):
-        """Live2D browser must use 12 per page pagination instead of sequential load more."""
-        self.assertIn("readonly property int perPage: 12", self.content)
-        self.assertIn("id: l2dPager", self.content)
-        self.assertNotIn("label: \"Load more (\"", self.content)
-
-    def test_live2d_card_has_clip_and_no_invalid_column_anchors(self):
-        """Live2D itemCard must clip: true and inner infoCol must not use anchors.left/right."""
-        self.assertIn("clip: true", self.content)
-        self.assertIn("id: infoCol", self.content)
-        # Verify infoCol has width: parent.width and not anchors.left inside Column
-        info_col_idx = self.content.find("id: infoCol")
-        self.assertTrue(info_col_idx > 0)
-        col_snippet = self.content[info_col_idx:info_col_idx + 250]
-        self.assertNotIn("anchors.left: parent.left", col_snippet)
-        self.assertNotIn("anchors.right: parent.right", col_snippet)
-
-    def test_live2d_frame_and_browser_have_height_bindings(self):
-        """l2dActiveFrame, l2dBrowser, and inventoryGrid must have height bindings to prevent collapsing in Flow."""
-        self.assertIn("id: l2dActiveFrame\n            width: l2dCard.innerWidth\n            height: implicitHeight", self.content)
-        self.assertIn("id: l2dBrowser\n            width: l2dCard.innerWidth\n            height: implicitHeight", self.content)
-        self.assertIn("id: inventoryGrid\n                    width: parent.width\n                    spacing: 10\n", self.content)
+    def test_characters_use_the_same_grid(self):
+        self.assertIn("BlockPictures {", self.read("BlockModels.qml"))
 
 
 class PaginationAndFilterLogicTest(unittest.TestCase):

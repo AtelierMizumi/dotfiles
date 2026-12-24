@@ -1,8 +1,9 @@
 import QtQuick
+import Quickshell.Widgets
 import qs.modules.common.glass
 
-// Minimal Glass v3 OSD pill for volume, microphone and brightness changes.
-// Pure UI: OSDPopup.qml feeds `kind`, `value` and `muted`.
+// Volume, microphone and brightness while a key changes them: one standing bar, as on the phone. The box never changes;
+// only the white part moves. Pure UI: OSDPopup.qml feeds `kind`, `value` and `muted`.
 Item {
     id: root
 
@@ -10,97 +11,49 @@ Item {
     property real value: 0           // 0-100 (volume can be pushed past 100)
     property bool muted: false
 
-    readonly property alias blurRegion: pane.blurRegion
+    readonly property alias glass: pane
+    readonly property bool silent: root.muted && root.kind !== "brightness"
+    readonly property bool over: !root.silent && root.value > 100.5
+    readonly property real level: Math.max(0, Math.min(1, root.value / 100))
+    readonly property string iconName: root.kind === "brightness" ? "brightness_6"
+        : root.kind === "mic" ? (root.silent ? "mic_off" : "mic")
+        : root.silent ? "volume_off" : (root.value < 34 ? "volume_down" : "volume_up")
 
-    readonly property string iconName: {
-        if (kind === "brightness")
-            return "brightness_6"
-        if (kind === "mic")
-            return muted ? "mic_off" : "mic"
-        if (muted)
-            return "volume_off"
-        return value < 34 ? "volume_down" : "volume_up"
-    }
+    width: 72
+    height: 224
 
-    readonly property bool showsMuted: root.muted && root.kind !== "brightness"
-    readonly property bool over: !root.showsMuted && root.value > 100.5
-    readonly property real shown: Math.max(0, Math.min(100, root.value))
+    GlassPane { id: pane; anchors.fill: parent; deep: true; continuous: false; radius: width / 2 }
 
-    readonly property color iconTint: {
-        if (root.showsMuted)
-            return Glass.warnInk
-        if (root.over)
-            return Glass.warnInk
-        if (root.kind === "brightness")
-            return Glass.sun
-        return Glass.ink
-    }
-
-    readonly property color barFill: {
-        if (root.showsMuted)
-            return Glass.inkSoft
-        if (root.over)
-            return Glass.red
-        if (root.kind === "brightness")
-            return Glass.sun
-        return Glass.active
-    }
-
-    width: 280
-    height: 52
-
-    GlassPane {
-        id: pane
-        anchors.fill: parent
-        deep: true
-        continuous: false
-        radius: root.height / 2
-    }
-
-    GlassIcon {
-        id: glyph
-        x: 18
-        anchors.verticalCenter: parent.verticalCenter
-        size: 22
-        name: root.iconName
-        color: root.iconTint
-    }
-
-    Rectangle {
-        id: track
-        anchors {
-            left: glyph.right
-            leftMargin: 12
-            right: readout.left
-            rightMargin: 12
-            verticalCenter: parent.verticalCenter
-        }
-        height: 6
-        radius: 3
-        color: Glass.track
-
+    ClippingRectangle {
+        anchors { fill: parent; margins: 6 }
+        radius: width / 2
+        color: Glass.fill
         Rectangle {
-            width: Math.round(parent.width * (root.shown / 100))
-            height: parent.height
-            radius: 3
-            color: root.barFill
-            opacity: root.showsMuted ? 0.45 : 1
-            Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            id: part
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: Math.round(parent.height * root.level)
+            color: root.over ? Glass.warnInk : Glass.active
+            opacity: root.silent ? 0.35 : 1
         }
     }
 
+    // On the white part the ink is dark, above it white.
+    function covers(y) { return !root.silent && part.height > root.height - 6 - y }
     GlassText {
-        id: readout
-        anchors {
-            right: parent.right
-            rightMargin: 18
-            verticalCenter: parent.verticalCenter
-        }
-        width: 44
-        horizontalAlignment: Text.AlignRight
+        y: 18
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
         strong: true
-        text: root.showsMuted ? Glass.t("Mute", "Tắt") : (Math.round(root.value) + "%")
-        color: root.showsMuted || root.over ? Glass.warnInk : Glass.ink
+        digits: true
+        text: root.silent ? Glass.t("Off", "Tắt") : Math.round(root.value)
+        color: root.covers(28) ? Glass.activeInk : Glass.ink
+    }
+    GlassIcon {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height - height - 22
+        size: 28
+        name: root.iconName
+        color: !root.covers(y + height / 2) ? Glass.ink : (root.kind === "brightness" ? Glass.amber : Glass.blue)
     }
 }

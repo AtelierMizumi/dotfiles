@@ -88,8 +88,15 @@ class PhonesTest(unittest.TestCase):
             self.assertRegex(body, rf"\n        {name}: \{{ tint:")
             self.assertIn(name, [look["name"] for look in looks])
 
+    def test_the_glass_does_not_let_the_wallpaper_through(self):
+        """The picture is laid over the wallpaper by its alpha: glass blended into that too makes a hole in the phone."""
+        body = read("modules/mizu/oneplus/OnePlusBody.qml")
+        coated = body.split("id: coated", 1)[1].split("fragmentShader", 1)[0]
+        self.assertIn("sourceAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.One\n", coated)
+        self.assertIn("destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha\n", coated)
+
     def test_the_settings_page_offers_them(self):
-        page = read("modules/mizu/settings/SettingsPageQuick.qml")
+        page = read("modules/mizu/settings/SettingsLinks.qml")
         self.assertIn('SettingsService.set("phone.model"', page)
         self.assertIn("OnePhones.list", page)
 

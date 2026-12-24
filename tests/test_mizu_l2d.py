@@ -126,19 +126,14 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("function l2dLock(locked: bool)", content)
         self.assertIn("function l2dToggleLock()", content)
 
-    def test_settings_page_desktop_has_live2d_card(self):
-        page_file = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        self.assertTrue(page_file.is_file())
-        content = page_file.read_text(encoding="utf-8")
-        self.assertIn('title: "Live2D"', content)
-        self.assertIn("L2dService.toggle()", content)
-        self.assertIn("L2dService.setOutputs(", content)
-        self.assertIn("L2dService.setModel(", content)
-        self.assertIn("L2dService.previewFor(", content)
-        self.assertIn("L2dService.resetCamera()", content)
-        self.assertIn("L2dService.zoomCamera(", content)
-        self.assertIn("L2dService.toggleTips()", content)
-        self.assertIn("L2dService.togglePlacementLocked()", content)
+    def test_settings_have_the_live2d_controls(self):
+        settings = MIZU_DIR / "modules/mizu/settings"
+        links = (settings / "SettingsLinks.qml").read_text(encoding="utf-8")
+        for call in ("toggle()", "setOutputs(", "toggleTips()", "togglePlacementLocked()"):
+            self.assertIn("L2dService." + call, links)
+        browser = (settings / "BlockModels.qml").read_text(encoding="utf-8")
+        for call in ("setModel(", "downloadModel(", "previewFor(", "resetCamera()", "zoomCamera("):
+            self.assertIn("L2dService." + call, browser)
 
     def test_l2d_service_defines_tips_and_camera(self):
         service_file = MIZU_DIR / "services/L2dService.qml"
@@ -208,9 +203,8 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("function toggleL2d()", content)
         self.assertIn("L2dService.toggle()", content)
 
-    def test_settings_page_desktop_defines_layout_and_theme(self):
-        page_file = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        content = page_file.read_text(encoding="utf-8")
+    def test_settings_have_layout_and_theme(self):
+        content = (MIZU_DIR / "modules/mizu/settings/SettingsLinks.qml").read_text(encoding="utf-8")
         self.assertIn("L2dService.setLayout(", content)
         self.assertIn("L2dService.toggleLiveTheme()", content)
         self.assertIn("L2dService.applyPalette(true)", content)
@@ -256,11 +250,9 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("function l2dCacheStatus(): string", ipc)
         self.assertIn("function l2dCacheEvict(prefab: string): void", ipc)
         self.assertIn("function l2dCacheClean(): void", ipc)
-        page = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        content = page.read_text(encoding="utf-8")
-        self.assertIn("Model storage", content)
-        self.assertIn("L2dService.cacheClean()", content)
-        self.assertIn("L2dService.cacheStatusText()", content)
+        links = (MIZU_DIR / "modules/mizu/settings/SettingsLinks.qml").read_text(encoding="utf-8")
+        self.assertIn("L2dService.cacheClean()", links)
+        self.assertRegex((MIZU_DIR / "modules/mizu/settings/Catalog.js").read_text(encoding="utf-8"), r'"l2dClean"')
 
     def test_palette_tooling_exists(self):
         palette_dir = MIZU_DIR / "palette"

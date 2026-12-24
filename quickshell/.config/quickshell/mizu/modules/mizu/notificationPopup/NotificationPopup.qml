@@ -32,13 +32,8 @@ Variants {
     // NotificationSource.qml; shell.qml hands it over.
     property var source: null
 
-    // The card is drawn at its design size (cardW x cardH) and the whole
-    // stack is then shrunk by this (1 = the old size).
-    readonly property real compact: 0.74
-    readonly property real cardW: 420
-    readonly property real cardH: 104
-    readonly property real shadowX: 5
-    readonly property real shadowY: 4
+    readonly property real cardW: 380
+    readonly property real cardH: 96
     readonly property real cardGap: 10      // between cards
     readonly property int gap: 10           // from the bar
     readonly property int maxCards: root.source ? root.source.maxPopups : 3
@@ -52,7 +47,7 @@ Variants {
         screen: modelData
 
         readonly property real uiScale: ShellScale.forScreen(win.screen)
-        readonly property real cardScale: win.uiScale * root.compact
+        readonly property real cardScale: win.uiScale
         readonly property string barPosition: BarPositionService.position
         readonly property bool atBottom: false
         readonly property real barOffset: Math.round((BarPositionService.thickness + root.gap) * win.uiScale)
@@ -95,8 +90,8 @@ Variants {
             right: win.barPosition === "right" ? win.barOffset : win.edgeGap
         }
 
-        implicitWidth: Math.ceil((root.cardW + root.shadowX) * win.cardScale)
-        implicitHeight: Math.ceil((root.maxCards * (root.cardH + root.shadowY) + (root.maxCards - 1) * root.cardGap) * win.cardScale)
+        implicitWidth: Math.ceil(root.cardW * win.cardScale)
+        implicitHeight: Math.ceil((root.maxCards * root.cardH + (root.maxCards - 1) * root.cardGap) * win.cardScale)
 
         // Only the cards take the pointer, in real window pixels (the cards
         // are drawn scaled by uiScale). Nothing showing: 1 px in the corner.
@@ -109,6 +104,10 @@ Variants {
             width: win.width
             height: win.shown ? Math.max(1, Math.min(win.height, hitArea.used)) : 1
         }
+
+        // The blur behind each card.
+        property var panes: []
+        BackgroundEffect.blurRegion: Region { regions: win.panes }
 
         // ===== the stack =====
         ListModel { id: notices }
@@ -197,8 +196,13 @@ Variants {
                 verticalLayoutDirection: win.atBottom ? ListView.BottomToTop : ListView.TopToBottom
 
                 delegate: NotificationPopupCard {
+                    id: one
                     cardWidth: root.cardW
                     cardHeight: root.cardH
+                    glass.unit: win.cardScale
+                    onYChanged: one.glass.moved()
+                    Component.onCompleted: win.panes = win.panes.concat([one.blurRegion])
+                    Component.onDestruction: win.panes = win.panes.filter(p => p !== one.blurRegion)
 
                     onClosed: {
                         if (root.source)

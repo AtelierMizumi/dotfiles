@@ -54,6 +54,7 @@ Singleton {
         "bar.status": true,
         // ===== General =====
         "system.language": "vi",        // vi | en
+        "motion.bounce": "medium",      // how controls spring back: calm | medium | strong (MotionMath.js)
         "motion.reduced": false,        // panels appear in place instead of growing; fades stay
         "wallpaper.gazeFollow": true,
         "time.use24h": true,
@@ -90,7 +91,7 @@ Singleton {
         "phone.wallpaper": "",
         "pictures.framing": "",         // JSON: which part of the banner / avatar / phone picture shows (PanelImages, Framing.js)
         "lock.blur": false,
-        // The Settings page you left off on (a page id from SettingsFace.qml), "" = the menu.
+        // The Settings page you left off on (a page id of settings/Catalog.js), "" = the first.
         "settings.page": "",
         // Calendar lockscreen: where each frame's picture comes from: auto (the interesting parts of the wallpaper) | fixed (always the same spots).
         "lock.crop": "auto",
@@ -117,6 +118,8 @@ Singleton {
         "bar.workspaceCount": 5,        // how many workspace badges the bar shows, 1-10
         "bar.scrollHints": true,        // a small marker on modules that react to the scroll wheel
         "tray.scroll": true,            // the wheel over a tray icon is sent to the app
+        // ===== Widgets =====
+        "widgets.photoFolder": "",      // the picture frame's folder ("" = the wallpapers')
         // ===== Weather =====
         // VKU Campus, Hoa Hai, Ngu Hanh Son, Da Nang (OSM way/1169542373: 15.97262°N, 108.24891°E)
         "weather.location": "15.9726, 108.2489 (VKU, Da Nang)", // lat,lon (label) or city name. If empty, falls back to GeoIP.
@@ -141,6 +144,8 @@ Singleton {
         "wallpaper.liveTips": false,    // Show interaction hints on Live2D model
         "wallpaper.placementLocked": true, // Lock placement to enable touch drag
         "wallpaper.liveTheme": true,    // Theme colors follow the Live2D model + background
+        "wallpaper.liveFps": 60,        // 60 | 30
+        "wallpaper.livePauseMode": "fullscreen", // fullscreen | never
         "wallpaper.liveLayout": "independent" // independent = one model per screen | mirror = copy of the first screen
     })
 
@@ -206,7 +211,7 @@ Singleton {
         if (!(key in root.defaults))
             return
         root.touched = true
-        // Nothing to do when the option already has this value. Sliders (SettingSlider.qml)
+        // Nothing to do when the option already has this value. Sliders (GlassSlider.qml)
         // call this on every mouse-move event, and most of those land on the value the
         // slider already snapped to; each call used to replace `values`, which re-runs
         // every binding that reads an option (about 190 of them across the shell), and to

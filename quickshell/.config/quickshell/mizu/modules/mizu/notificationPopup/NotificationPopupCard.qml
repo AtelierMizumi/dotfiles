@@ -15,10 +15,12 @@ Item {
     required property string icon
     required property bool leaving
 
-    property real cardWidth: 420
-    property real cardHeight: 104
+    property real cardWidth: 380
+    property real cardHeight: 96
 
     readonly property bool critical: card.urgency === 2
+    readonly property alias blurRegion: pane.blurRegion
+    readonly property alias glass: pane
     readonly property bool materialIcon: card.icon.startsWith("material:")
     readonly property bool hasBody: card.body !== ""
     readonly property real swipeDistance: 110
@@ -101,35 +103,21 @@ Item {
         anchors.fill: parent
         x: (1 - card.enter) * 64
         opacity: card.enter
-        scale: 0.96 + 0.04 * card.enter
-        transformOrigin: Item.Right
+        onXChanged: pane.moved()
 
         Item {
             id: slide
             width: parent.width
             height: parent.height
             opacity: 1 - Math.min(1, Math.abs(x) / (card.cardWidth * 0.75))
+            onXChanged: pane.moved()
 
             GlassPane {
                 id: pane
                 anchors.fill: parent
                 deep: true
-                continuous: false
-                radius: 26
-                tint: area.containsMouse ? Qt.darker(Glass.tintDeep, 0.92) : Glass.tintDeep
-                scale: card.pressed ? 0.985 : 1
-                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-            }
-
-            // Subtle critical accent bar on the left edge.
-            Rectangle {
-                visible: card.critical
-                x: 2
-                y: 18
-                width: 4
-                height: card.height - 36
-                radius: 2
-                color: Glass.red
+                radius: 30
+                tint: area.containsMouse ? Qt.lighter(Glass.tintDeep, 1.25) : Glass.tintDeep
             }
 
             // Icon container.
@@ -137,16 +125,16 @@ Item {
                 id: iconBox
                 x: 18
                 anchors.verticalCenter: parent.verticalCenter
-                width: 56
-                height: 56
-                radius: 16
-                color: card.critical ? Qt.alpha(Glass.red, 0.24) : Glass.fill
+                width: 52
+                height: 52
+                radius: 26
+                color: card.critical ? Glass.red : Glass.fill
 
                 ClippingRectangle {
                     anchors.centerIn: parent
-                    width: 40
-                    height: 40
-                    radius: 10
+                    width: 32
+                    height: 32
+                    radius: 8
                     color: "transparent"
                     visible: card.icon !== "" && !card.materialIcon
 
@@ -163,69 +151,44 @@ Item {
                     anchors.centerIn: parent
                     size: 28
                     visible: card.materialIcon || card.icon === ""
-                    color: card.critical ? Glass.warnInk : Glass.ink
+                    color: Glass.ink
                     name: card.materialIcon ? card.icon.substring(9) : "notifications_active"
                 }
             }
 
-            // App label + now marker.
             GlassText {
-                x: 88
-                y: 15
-                width: card.width - 88 - 64
-                elide: Text.ElideRight
-                size: Glass.textSmall
-                soft: true
+                x: 84
+                y: said.y - 24
+                width: card.width - x - when.width - 30
                 strong: true
-                textFormat: Text.PlainText
-                text: card.app
-                color: card.critical ? Glass.warnInk : Glass.inkSoft
-            }
-
-            Row {
-                anchors { right: parent.right; rightMargin: 18 }
-                y: 15
-                spacing: 6
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: card.critical ? Glass.red : Glass.blue
-                }
-
-                GlassText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: Glass.textSmall
-                    soft: true
-                    text: Glass.t("now", "vừa xong")
-                }
-            }
-
-            GlassText {
-                x: 88
-                y: card.hasBody ? 36 : 44
-                width: card.width - 88 - 18
-                elide: Text.ElideRight
-                strong: true
-                size: 16
                 textFormat: Text.PlainText
                 text: card.title
             }
 
             GlassText {
-                x: 88
-                y: 60
-                width: card.width - 88 - 18
-                visible: card.hasBody
+                id: said
+                x: 84
+                y: lineCount > 1 ? 38 : 48          // one line: the pair stands in the middle
+                width: card.width - x - 20
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 size: Glass.textSmall
                 soft: true
+                // Without a text of its own it says who sent it.
                 textFormat: Text.PlainText
-                text: card.body
+                text: card.hasBody ? card.body : card.app
+            }
+
+            GlassText {
+                id: when
+                anchors { right: parent.right; rightMargin: 20 }
+                y: said.y - 22
+                size: Glass.textSmall
+                soft: true
+                width: Math.min(implicitWidth, 110)
+                textFormat: Text.PlainText
+                text: card.hasBody ? card.app : ""
             }
         }
     }

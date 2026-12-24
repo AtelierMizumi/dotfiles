@@ -15,22 +15,14 @@ Item {
     signal submitted(string text)
     signal cancelled()
 
-    readonly property real pad: 22
+    readonly property real pad: 26
 
     width: 420
     height: col.implicitHeight + pad * 2
 
     property bool shown: false
     opacity: shown ? 1 : 0
-    scale: shown ? 1 : 0.94
     Behavior on opacity { NumberAnimation { duration: 150 } }
-    Behavior on scale {
-        NumberAnimation {
-            duration: 240
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.4
-        }
-    }
 
     focus: true
     Keys.onEscapePressed: root.cancelled()
@@ -55,8 +47,7 @@ Item {
     GlassPane {
         anchors.fill: parent
         deep: true
-        continuous: false
-        radius: 28
+        radius: Glass.radiusCard
     }
 
     Column {
@@ -100,6 +91,7 @@ Item {
                 GlassText {
                     width: parent.width
                     visible: root.message !== ""
+                    textFormat: Text.PlainText
                     text: root.message
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -114,12 +106,10 @@ Item {
             id: field
             width: parent.width
             height: 46
-            radius: 16
-            color: Glass.fill
-            border.width: root.failed ? 1.5 : 1
-            border.color: root.failed ? Glass.red : Glass.rim
+            radius: 23
+            color: root.failed ? Qt.alpha(Glass.red, 0.28) : Glass.fill
+            Behavior on color { ColorAnimation { duration: Glass.fadeMs } }
             opacity: root.interactionAvailable ? 1 : 0.6
-            Behavior on border.color { ColorAnimation { duration: 150 } }
 
             GlassText {
                 anchors.verticalCenter: parent.verticalCenter
@@ -149,32 +139,17 @@ Item {
             }
         }
 
-        Rectangle {
-            visible: root.failed
+        // Its place is kept while there is nothing to say, so a wrong password does not change the box.
+        GlassText {
             width: parent.width
-            height: visible ? 34 : 0
-            radius: 12
-            color: Qt.alpha(Glass.red, 0.24)
-
-            Row {
-                anchors.centerIn: parent
-                spacing: 8
-
-                GlassIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 18
-                    name: "error"
-                    color: Glass.warnInk
-                }
-
-                GlassText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: Glass.textSmall
-                    strong: true
-                    color: Glass.warnInk
-                    text: Glass.t("Sorry, that didn't work. Try again.", "Mật khẩu chưa đúng, thử lại nhé.")
-                }
-            }
+            height: 20
+            opacity: root.failed ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
+            verticalAlignment: Text.AlignVCenter
+            size: Glass.textSmall
+            strong: true
+            color: Glass.warnInk
+            text: Glass.t("That password is not right. Try again.", "Mật khẩu chưa đúng, thử lại nhé.")
         }
 
         Row {

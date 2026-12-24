@@ -3,7 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.services
-import qs.modules.common
+import qs.modules.common.glass
 
 // The screen lock: one WlSessionLock (the ext-session-lock protocol —
 // the compositor itself hides everything else and only shows what this
@@ -94,7 +94,7 @@ Scope {
             // the instant it's mapped, and the desktop must never peek
             // through. The picture is drawn at once, no fade: LockRing.qml just
             // showed the very same one.
-            color: LockPalette.cBorder
+            color: Glass.base
 
             LockHost {
                 anchors.fill: parent

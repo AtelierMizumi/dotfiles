@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import qs.modules.mizu.launcher
 
@@ -23,17 +24,17 @@ Item {
     function clear() { field.text = "" }
     function listen() { field.forceActiveFocus() }
 
-    Rectangle {
+    GlassPane {
         id: bar
         x: 18
         y: 58
         width: parent.width - 36
         height: 52
         radius: 26
-        color: OneLook.glass
-        border { width: 1; color: OneLook.rim }
+        continuous: false
+        tint: Glass.fill
 
-        MaterialIcon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 22; color: OneLook.ink }
+        GlassIcon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 22 }
 
         TextInput {
             id: field
@@ -45,7 +46,7 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             color: OneLook.ink
-            selectionColor: OneLook.active
+            selectionColor: Glass.blue
             font { family: OneLook.sans; pixelSize: 17 }
             onTextEdited: root.typed()
             Keys.onEscapePressed: root.backRequested()
@@ -83,7 +84,7 @@ Item {
             visible: field.text === "" && field.preeditText === ""
             text: OneLook.t("Search apps", "Tìm ứng dụng")
             size: 17
-            color: OneLook.inkFaint
+            color: Glass.inkSoft
         }
     }
 
@@ -92,7 +93,7 @@ Item {
     GridView {
         id: grid
         x: 14
-        y: 130 + more.rowsHeight * more.scale
+        y: 122 + more.rowsHeight * more.scale
         width: 392
         height: parent.height - y - 24
         opacity: 1 - more.cardK
@@ -100,6 +101,7 @@ Item {
         clip: true
         cellWidth: 98
         cellHeight: 108
+        topMargin: 8                // room for the picked one's highlight
         bottomMargin: 40
         model: root.shown ? root.entries : []
         reuseItems: true

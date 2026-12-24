@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import qs.modules.common.glass
 
 // An app on the home screen, in the dock or in the list of all apps.
 Item {
@@ -17,15 +18,18 @@ Item {
     width: 98
     height: named ? 88 : 62
 
+    // The one Enter would open.
+    GlassPane { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: -6 }
+        visible: root.picked; width: 92; height: root.height + 10; radius: 24; tint: Glass.fillHover }
+
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 62
         height: 62
         radius: 19
         color: OneLook.tile
-        border { width: root.picked ? 3 : 0; color: OneLook.active }
-        scale: tap.pressed ? 0.88 : 1
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        scale: tap.pressed ? Glass.pressed : 1
+        Behavior on scale { Bounce { down: tap.pressed } }
 
         IconImage {
             anchors.centerIn: parent

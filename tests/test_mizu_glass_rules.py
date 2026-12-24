@@ -15,6 +15,38 @@ V3_FILES = [
     "modules/mizu/desktopWidgets/ClockWidget.qml",
     "modules/mizu/desktopWidgets/WeatherCardWidget.qml",
     "modules/mizu/desktopWidgets/CalendarCardWidget.qml",
+    "modules/mizu/desktopWidgets/TodoWidget.qml",
+    "modules/mizu/desktopWidgets/UserCardWidget.qml",
+    "modules/mizu/desktopWidgets/StickyNote.qml",
+    "modules/mizu/desktopWidgets/DiscWidget.qml",
+    "modules/mizu/desktopWidgets/SkyWidget.qml",
+    "modules/mizu/desktopWidgets/PhotoWidget.qml",
+    "modules/mizu/desktopWidgets/StickyNotesWidget.qml",
+    "modules/mizu/launcher",
+    "modules/mizu/phone/PhoneCard.qml",
+    "modules/mizu/phone/PhoneKey.qml",
+    "modules/mizu/phone/PhonePlate.qml",
+    "modules/mizu/oneplus/OnePlusDrawer.qml",
+    "modules/mizu/notificationPopup",
+    "modules/mizu/onScreenDisplay",
+    "modules/mizu/polkit",
+    "modules/mizu/lock/LockGlass.qml",
+    "modules/mizu/lock/LockRing.qml",
+    "modules/mizu/settings/SettingsView.qml",
+    "modules/mizu/settings/SettingsLinks.qml",
+    "modules/mizu/settings/SetRow.qml",
+    "modules/mizu/settings/SetOptions.qml",
+    "modules/mizu/settings/BlockPanels.qml",
+    "modules/mizu/settings/BlockBrightness.qml",
+    "modules/mizu/settings/BlockScreens.qml",
+    "modules/mizu/settings/BlockPictures.qml",
+    "modules/mizu/settings/BlockWallpapers.qml",
+    "modules/mizu/settings/BlockPalette.qml",
+    "modules/mizu/settings/BlockWidgets.qml",
+    "modules/mizu/settings/BlockMotion.qml",
+    "modules/mizu/settings/BlockModels.qml",
+    "modules/mizu/settings/BlockAbout.qml",
+    "modules/mizu/settings/BlockTiles.qml",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}
@@ -51,14 +83,21 @@ class GlassRulesTest(unittest.TestCase):
         self.check(r"Behavior on (width|height|implicitWidth|implicitHeight)\b", "sizes change through GrowPanel only")
 
     def test_one_spring(self):
-        self.check(r"overshoot[:=\s]+(?!Glass\.overshoot)[\w.]", "use Glass.overshoot", {"modules/common/glass/Glass.qml"})
+        self.check(r"overshoot[:=\s]+(?!Glass\.(?:overshoot|bounce)\b)[\w.]", "use Glass.overshoot or Glass.bounce", {"modules/common/glass/Glass.qml"})
 
     def test_a_spring_names_its_overshoot(self):
         # OutBack without one overshoots by 10 %.
         for path in v3_files():
             text = code(path)
             if "OutBack" in text:
-                self.assertIn("Glass.overshoot", text, path.name)
+                self.assertRegex(text, r"Glass\.(overshoot|bounce)", path.name)
+
+    def test_the_old_theme_is_gone(self):
+        self.check(r"\bmt\.|ScrapbookTheme|Theme\.of\((?!.*wheelPx)|MaterialIcon\b", "colours, type and icons come from Glass")
+
+    def test_shaders_and_pictures_a_file_names_exist(self):
+        for path in SHELL.rglob("*.qml"):
+            self.assertNotIn("Directories.shader(", code(path), f"{path.name}: the shell has no shaders folder")
 
     def test_icons_are_not_drawn_too_small(self):
         self.check(r"GlassIcon\s*\{[^}]*\bsize:\s*(1[0-35-9]|\d)\b", "below 20 px only the 14 px expand mark is allowed")

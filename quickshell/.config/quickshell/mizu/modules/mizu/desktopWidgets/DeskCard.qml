@@ -110,7 +110,7 @@ PanelWindow {
     }
     // Always whole pixels, or the lit edge is soft.
     function place(force) {
-        if (win.roomW <= 0 || win.roomH <= 0 || drag.drag.active)
+        if (win.roomW <= 0 || win.roomH <= 0 || drag.drag.active || settleX.running || settleY.running)
             return
         if (!force && (!win.spotReady || win.roomW < win.cardWidth || win.roomH < win.cardHeight))
             return
@@ -166,48 +166,66 @@ PanelWindow {
     NumberAnimation { id: fit; target: card; property: "shownHeight"; easing.overshoot: Glass.overshoot }
 
     // ===== the card =====
-    ScaleHost {
-        anchors.fill: parent
-        factor: win.uiScale
+    KeysOnPoint {
+        id: keys
 
-        Item {
-            id: card
-            property real shownHeight: 0
-            width: win.cardWidth
-            height: Math.round(shownHeight)
-            onHeightChanged: if (win.placed && !drag.active) win.stand()
-            opacity: win.placed ? Math.min(1, win.reveal) : 0
-            scale: 0.94 + 0.06 * win.reveal
-            focus: true
-            onXChanged: pane.moved()
-            onYChanged: pane.moved()
+        ScaleHost {
+            anchors.fill: parent
+            factor: win.uiScale
 
-            GlassPane { id: pane; anchors.fill: parent; visible: win.glass; unit: win.uiScale; radius: Glass.radiusCard; deep: win.deep || win.overLive2d }
+            Item {
+                id: card
+                property real shownHeight: 0
+                width: win.cardWidth
+                height: Math.round(shownHeight)
+                onHeightChanged: if (win.placed && !drag.active) win.stand()
+                opacity: win.placed ? Math.min(1, win.reveal) : 0
+                scale: 0.94 + 0.06 * win.reveal
+                focus: true
+                onXChanged: pane.moved()
+                onYChanged: pane.moved()
 
-            // Under the face: its buttons and fields come first, everything between them moves the card.
-            MouseArea {
-                id: drag
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: !EditMode.desktopDragAllowed ? Qt.ArrowCursor : (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
-                drag {
-                    target: EditMode.desktopDragAllowed ? card : null
-                    minimumX: win.margin; maximumX: Math.max(0, win.roomW - card.width - win.margin)
-                    minimumY: win.margin; maximumY: Math.max(0, win.roomH - card.height - win.margin)
+                GlassPane { id: pane; anchors.fill: parent; visible: win.glass; unit: win.uiScale; radius: Glass.radiusCard; deep: win.deep || win.overLive2d }
+
+                // What the pointer holds. The card follows it, and gives at the edges instead of stopping dead.
+                Item {
+                    id: hand
+                    parent: card.parent
+                    onXChanged: if (drag.active) card.x = Math.round(Glass.pull(x, win.margin, drag.mostX, 48))
+                    onYChanged: if (drag.active) card.y = Math.round(Glass.pull(y, win.margin, drag.mostY, 48))
                 }
-                readonly property bool active: drag.drag.active
-                onActiveChanged: {
-                    if (active)
-                        return
-                    card.x = Math.round(card.x)
-                    card.y = Math.round(card.y)
-                    win.saveSpot(card.x, card.y)
+                NumberAnimation { id: settleX; target: card; property: "x"; duration: Glass.reduced ? 0 : Glass.bounceMs; easing.type: Easing.OutBack; easing.overshoot: Glass.bounce }
+                NumberAnimation { id: settleY; target: card; property: "y"; duration: Glass.reduced ? 0 : Glass.bounceMs; easing.type: Easing.OutBack; easing.overshoot: Glass.bounce }
+
+                // Under the face: its buttons and fields come first, everything between them moves the card.
+                MouseArea {
+                    id: drag
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: !EditMode.desktopDragAllowed ? Qt.ArrowCursor : (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
+                    drag.target: EditMode.desktopDragAllowed ? hand : null
+                    readonly property real mostX: Math.max(win.margin, win.roomW - card.width - win.margin)
+                    readonly property real mostY: Math.max(win.margin, win.roomH - card.height - win.margin)
+                    onPressed: { settleX.stop(); settleY.stop(); hand.x = card.x; hand.y = card.y }
+                    onReleased: if (!active) win.place()          // caught on its way back and let go again
+                    readonly property bool active: drag.drag.active
+                    onActiveChanged: {
+                        if (active)
+                            return
+                        const x = Math.round(Math.max(win.margin, Math.min(mostX, hand.x)))
+                        const y = Math.round(Math.max(win.margin, Math.min(mostY, hand.y)))
+                        win.wantedY = y
+                        win.saveSpot(x, y)
+                        settleX.to = x
+                        settleY.to = y
+                        settleX.restart()
+                        settleY.restart()
+                    }
+                    onClicked: mouse => mouse.button === Qt.RightButton ? win.menuWanted(mouse.x, mouse.y) : win.tapped(mouse.x, mouse.y)
+                    onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) win.doubleTapped() }
                 }
-                onClicked: mouse => mouse.button === Qt.RightButton ? win.menuWanted(mouse.x, mouse.y) : win.tapped(mouse.x, mouse.y)
-                onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) win.doubleTapped() }
+                Loader { id: host; anchors.fill: parent; sourceComponent: win.face }
             }
-            Loader { id: host; anchors.fill: parent; sourceComponent: win.face }
         }
     }
-    KeysOnPoint { id: keys }
 }

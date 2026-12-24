@@ -41,7 +41,7 @@ class NotificationPopupAutoHideTest(unittest.TestCase):
 
     def test_notification_text_is_never_rendered_as_markup(self):
         # clean() decodes entities after stripping tags, so "&lt;img ...&gt;" from an app would come back as a tag.
-        pattern = r"^\s*text: card\.(?:app|title|body)\b"
+        pattern = r"^\s*text: .*\bcard\.(?:app|title|body)\b"
         for name in ("notificationPopup/NotificationPopupCard.qml",):
             lines = (SHELL / "modules/mizu" / name).read_text(encoding="utf-8").splitlines()
             hits = [i for i, line in enumerate(lines) if re.match(pattern, line)]
