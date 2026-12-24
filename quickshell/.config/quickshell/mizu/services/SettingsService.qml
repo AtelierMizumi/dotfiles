@@ -144,6 +144,8 @@ Singleton {
         "wallpaper.liveTips": false,    // Show interaction hints on Live2D model
         "wallpaper.placementLocked": true, // Lock placement to enable touch drag
         "wallpaper.liveTheme": true,    // Theme colors follow the Live2D model + background
+        "wallpaper.liveFps": 60,        // 60 | 30
+        "wallpaper.livePauseMode": "fullscreen", // fullscreen | never
         "wallpaper.liveLayout": "independent" // independent = one model per screen | mirror = copy of the first screen
     })
 

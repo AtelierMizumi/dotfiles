@@ -11,7 +11,8 @@ Item {
     property bool on: false
     property bool danger: false
     property bool expandable: false
-    readonly property bool chosen: kind === "choice" && on
+    property bool picked: false                         // a page of a list: white like a choice, but without the tick
+    readonly property bool chosen: kind === "choice" && on || picked
     readonly property bool narrow: width < 160         // several beside each other: only the title, in the middle
     signal tapped()
     signal held()
@@ -40,7 +41,7 @@ Item {
         GlassText { width: parent.width; text: root.title; strong: true; horizontalAlignment: root.narrow ? Text.AlignHCenter : Text.AlignLeft; color: root.chosen ? Glass.activeInk : (root.danger ? Glass.warnInk : Glass.ink) }
         GlassText { visible: root.detail !== ""; width: parent.width; text: root.detail; size: Glass.textSmall; color: root.chosen ? Glass.activeSoft : Glass.inkSoft }
     }
-    GlassIcon { visible: root.chosen && !root.narrow; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
+    GlassIcon { visible: root.chosen && !root.narrow && !root.picked; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
         name: "check"; color: Glass.blue }
     Rectangle {
         visible: root.kind === "switch"

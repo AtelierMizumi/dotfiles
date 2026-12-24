@@ -11,6 +11,7 @@ Item {
     property real value: 0
     property string caption: ""            // lying ones: at the right end
     property bool expandable: false
+    readonly property alias dragging: hit.dragging
     signal moved(real percent)
     signal held()
 

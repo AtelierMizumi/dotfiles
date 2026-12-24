@@ -32,6 +32,21 @@ V3_FILES = [
     "modules/mizu/polkit",
     "modules/mizu/lock/LockGlass.qml",
     "modules/mizu/lock/LockRing.qml",
+    "modules/mizu/settings/SettingsView.qml",
+    "modules/mizu/settings/SettingsLinks.qml",
+    "modules/mizu/settings/SetRow.qml",
+    "modules/mizu/settings/SetOptions.qml",
+    "modules/mizu/settings/BlockPanels.qml",
+    "modules/mizu/settings/BlockBrightness.qml",
+    "modules/mizu/settings/BlockScreens.qml",
+    "modules/mizu/settings/BlockPictures.qml",
+    "modules/mizu/settings/BlockWallpapers.qml",
+    "modules/mizu/settings/BlockPalette.qml",
+    "modules/mizu/settings/BlockWidgets.qml",
+    "modules/mizu/settings/BlockMotion.qml",
+    "modules/mizu/settings/BlockModels.qml",
+    "modules/mizu/settings/BlockAbout.qml",
+    "modules/mizu/settings/BlockTiles.qml",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}
