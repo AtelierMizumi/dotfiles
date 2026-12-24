@@ -82,12 +82,13 @@ MAT = {
     "gap": material("gap", "#26282c", 0, 0.6),
     "glass": material("glass", "#050506", 0, 0.05, 1),
     "barrel": material("barrel", "#030304", 0, 0.5, spec=0.06),
-    "ring": material("ring", "#24282b", 1, 0.32),
+    "ring": material("ring", "#10151f", 1, 0.34),
     # What light does to these is in OnePlusBody.qml's coat.frag, by their names; here only what other viewers see.
     "element": material("element", "#020403", 0, 0.04, 1),
     "cornea": material("cornea", "#0c2a18", 0, 0.03, 0, alpha=0.16, spec=0.5),
     "cover": material("cover", "#000000", 0, 0.02, 0, alpha=0.10, spec=0.3),
-    "flash": material("flash", "#f3e9cf", 0, 0.35, 0.6),
+    "flash": material("flash", "#ecece6", 0, 0.35, 0.6),
+    "led": material("led", "#f0d873", 0, 0.45, 0.3),
 }
 
 
@@ -294,8 +295,11 @@ turned("cam_foot", [(149.8, -22), (149.8, -26.4)] + arc((146.4, -26.4), (3.4, 3.
 turned("cam_wall", [(140.9, -30), (140.7, -40.6)] + arc((135.6, -40.6), (5.1, 6.8), 0, -78, 8) + [(131.4, -47.5)], "polished", at, sharp=60, back=True)
 turned("cam_lip", [(131.6, -46.8), (131.4, -49.2), (130.4, -49.9), (129.2, -49.7), (128.7, -46.6)], "polished", at, sharp=70, back=True)
 disc = turned("cam_disc", [(129, -40), (129, -47.3)], "disc", at, True, True, weighted=False)
-# seen from behind +x is on the left: ultra wide and wide above, telephoto and flash below
-LENSES = [(53, 53, "ultra"), (-53, 53, "wide"), (53, -53, "tele"), (-53, -53, "flash")]
+# Seen from behind +x is on the left: wide and ultra wide above, telephoto and flash below.
+LENSES = [(53, 53, "wide"), (-53, 53, "ultra"), (53, -53, "tele"), (-53, -53, "flash")]
+# Radii of the front element and of the cone it sits in. Measured on a photo of the back, straightened by its four black
+# windows (radius 40.6 here): 0.265, 0.20, 0.365 and 0.363 of a window for the glass, 0.56, 0.52 and 0.49 for the cones.
+FRONT = {"wide": (10.8, 22.7), "ultra": (8.1, 21.1), "tele": (14.8, 19.9), "flash": (14.7, 14.7)}
 holes = [turned("cut", [(41.6, -36), (41.6, -60)], "dark", (CX + x, CY + y, 0), True, True, n=72, weighted=False) for x, y, _ in LENSES]
 holes.append(turned("cut", [(2.6, -44), (2.6, -60)], "dark", (CX - 111, CY, 0), True, True, n=20, weighted=False))
 cut(disc, holes)
@@ -308,28 +312,26 @@ turned("cam_mic", [(2.6, -45.6)], "dark", (CX - 111, CY, 0), True, n=20, weighte
 
 for x, y, kind in LENSES:
     c = (CX + x, CY + y, 0)
-    turned(f"{kind}_rim", [(41.7, -46.6), (43.2, -47.2), (42.9, -48.5), (41.4, -48.7), (40.4, -47.6)], "polished", c, n=72, sharp=70, back=True)
+    turned(f"{kind}_rim", [(41.7, -46.6), (42.4, -47.2), (42.2, -48.0), (41.3, -48.2), (40.5, -47.5)], "polished", c, n=72, sharp=70, back=True)
+    front, mouth = FRONT[kind]
     if kind == "flash":
-        turned("flash_well", [(40.8, -47.4), (23, -46.4), (20, -43.6)], "barrel", c, n=72, sharp=20, back=True)
-        turned("flash_lamp", [(20.4, -43.0), (19.4, -45.2), (14, -46.4), (6, -46.9), (0.4, -47)], "flash", c, False, True, n=48, back=True)
-        for a in (0, 1):
-            poly = [(-19, -0.55), (19, -0.55), (19, 0.55), (-19, 0.55)]
-            solid(f"flash_cross{a}", [(p[a], p[1 - a]) for p in poly], -46.6, -47.05, "band", c, weighted=False)
+        turned("flash_well", [(40.8, -47.4), (front + 1, -46.8), (front - 0.3, -45.0)], "barrel", c, n=72, sharp=20, back=True)
+        turned("flash_lamp", [(front, -45.4), (front - 0.6, -46.2), (10, -46.8), (5, -47.0), (0.4, -47.1)], "flash", c, False, True, n=48, back=True)
+        r = front - 1.4                             # a split window, two warm LEDs behind its left half
+        solid("flash_split", [(-0.35, -r), (0.35, -r), (0.35, r), (-0.35, r)], -46.0, -47.3, "band", c, weighted=False)
+        for i, (lx, ly) in enumerate(((7.4, 3), (6, -7.5))):
+            turned(f"flash_led{i}", [(3.2, -46.2), (2.9, -47.3)], "led", (c[0] + lx, c[1] + ly, 0), False, True, n=24, back=True)
     else:
-        # An eye: the clear front element over a black, stepped barrel, and far down the pupil that light does not leave.
-        eye, pupil = {"wide": (27, 15), "ultra": (24, 12.5), "tele": (30, 19)}[kind]
-        turned(f"{kind}_barrel", [(40.8, -47.4), (39.6, -45.4), (eye + 2.6, -45.0), (eye + 1.2, -45.6)], "barrel", c, n=72, sharp=20, back=True)
-        turned(f"{kind}_ring", [(eye + 1.4, -45.4), (eye + 0.7, -46.1), (eye, -45.4), (eye - 0.3, -43.6)], "ring", c, n=72, sharp=50, back=True)
-        steps = [(eye - 0.2, -44.0)]
-        for i in range(1, 5):                       # baffles, each lower and narrower
-            at_r = eye + (pupil - eye) * i / 4
-            steps += [(at_r + 0.9, -44.0 + 1.5 * i - 0.9), (at_r, -44.0 + 1.5 * i)]
-        turned(f"{kind}_inner", steps, "barrel", c, n=72, sharp=20, back=True)
+        # Mostly a flat black mask. In its middle a shallow cone, and at the bottom of that, 7 units (1.2 mm) under the
+        # pane, the small front element: clear glass over a pupil that light does not leave.
+        turned(f"{kind}_barrel", [(40.8, -47.4), (39.8, -46.9), (mouth + 0.5, -46.7)], "barrel", c, n=72, sharp=20, back=True)
+        turned(f"{kind}_ring", [(mouth + 0.6, -46.7), (mouth - 0.4, -46.3), (mouth - 1.6, -45.4)], "ring", c, n=72, sharp=50, back=True)
+        turned(f"{kind}_inner", [(mouth - 1.5, -45.5), (front + 0.3, -41.9), (front - 0.2, -36)], "barrel", c, n=72, sharp=20, back=True)
 
         def dome(radius, z, high):
             return [(radius * math.cos(math.radians(a)), z - high * math.sin(math.radians(a))) for a in range(0, 90, 6)] + [(0.2, z - high)]
-        turned(f"{kind}_pupil", dome(pupil + 0.8, -37.4, pupil * 0.24), "element", c, False, True, n=64, sharp=60, back=True)
-        turned(f"{kind}_cornea", dome(eye - 0.3, -44.4, 3.4), "cornea", c, False, True, n=72, sharp=60, back=True)
+        turned(f"{kind}_pupil", dome(front * 0.98, -36.6, front * 0.2), "element", c, False, True, n=64, sharp=60, back=True)
+        turned(f"{kind}_cornea", dome(front, -41.6, front * 0.24), "cornea", c, False, True, n=72, sharp=60, back=True)
 
 # One flat pane over all of it, let into the lip.
 turned("cam_glass", [(128.9, -49.2), (128.2, -49.5)], "cover", at, False, True, sharp=20, weighted=False, back=True)

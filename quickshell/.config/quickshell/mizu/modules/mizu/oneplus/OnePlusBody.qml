@@ -36,7 +36,7 @@ Node {
     readonly property var coats: ({
         element: { tint: "#125232", rim: "#1c2a55", face: 0.03, solid: true },
         cornea: { tint: "#3fd67c", rim: "#7f8fe0", face: 0.03 },
-        cover: { tint: "#f4fff8", rim: "#ffffff", face: 0.03, flat: true }
+        cover: { tint: "#f4fff8", rim: "#ffffff", face: 0.010, flat: true }
     })
 
     function bounds(p) {
