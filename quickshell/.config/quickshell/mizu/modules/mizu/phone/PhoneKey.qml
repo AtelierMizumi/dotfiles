@@ -1,29 +1,19 @@
 import QtQuick
-import Quickshell
-import qs.modules.common
-import qs.modules.common.widgets
+import qs.modules.common.glass
 
-// One pressable key of the phone's cards: the calculator's keys, and the small
-// buttons of the Clip card. A PhonePlate that pushes into its shadow while it is
-// held, like every other button of the phone. It reacts on press (like a real
-// calculator), and with `autoRepeat` keeps firing while held (backspace).
-//
-// The ink is the mode's ink on a plain key and the fixed dark ink on a coloured
-// one (`fill` set to an accent), the way the Quick Panel's lit tiles do it.
+// One key of the launcher's cards. It answers on the press, like a real calculator, and with `autoRepeat` keeps going
+// while it is held (backspace). `lit` is the one key that finishes the job: white, with dark ink.
 Item {
     id: key
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string label: ""
     property string icon: ""
-    property color fill: mt.pSurface
-    property Gradient fillGradient: null
-    property color ink: mt.pInk
+    property string name: label            // what a screen reader says
+    property color fill: Glass.fill
+    property bool lit: false
+    property color ink: key.lit ? Glass.activeInk : Glass.ink
     property real fontSize: 28
     property real iconSize: 30
-    property real borderW: 3
     property bool autoRepeat: false
     readonly property bool hovered: area.containsMouse
 
@@ -35,28 +25,25 @@ Item {
 
     PhonePlate {
         anchors.fill: parent
-        radius: (height - shadow) / 2
-        borderW: key.borderW
-        fill: key.hovered && key.enabled && key.fillGradient === null ? Qt.lighter(key.fill, 1.07) : key.fill
-        fillGradient: key.fillGradient
+        scale: area.pressed ? Glass.pressed : 1
+        Behavior on scale { Bounce { down: area.pressed } }
+        radius: height / 2
+        fill: key.lit ? Glass.active : (key.hovered && key.enabled ? Glass.fillHover : key.fill)
         pressed: area.pressed
 
-        Text {
+        GlassText {
             anchors.centerIn: parent
             visible: key.icon === ""
             text: key.label
             color: key.ink
-            font.family: mt.fontFamily
-            font.pixelSize: key.fontSize
-            font.weight: Font.ExtraBold
+            size: key.fontSize
+            strong: true
         }
-
-        MaterialIcon {
+        GlassIcon {
             anchors.centerIn: parent
             visible: key.icon !== ""
             name: key.icon
             size: key.iconSize
-            weight: 600
             color: key.ink
         }
     }
@@ -85,5 +72,8 @@ Item {
         }
         onReleased: repeater.stop()
         onCanceled: repeater.stop()
+        Accessible.role: Accessible.Button
+        Accessible.name: key.name
+        Accessible.onPressAction: key.clicked()
     }
 }

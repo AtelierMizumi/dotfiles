@@ -41,8 +41,8 @@ setup_sandbox() {
 echo run >>"$RUNS"
 echo \$\$ >>"$TMP/pids"
 if [[ \$(wc -l <"$RUNS") -eq 1 ]]; then
-  echo "WARN: QRhiGles2: Context is lost." >&2
-  echo "WARN: Graphics device lost, cleaning up scenegraph and releasing RHI" >&2
+  # As Quickshell prints it, into a pipe too: padded and coloured.
+  printf '\\033[33m  WARN\\033[0m: %s\\n' "QRhiGles2: Context is lost." "Graphics device lost, cleaning up scenegraph and releasing RHI" >&2
 fi
 exec sleep 60
 EOF
@@ -101,7 +101,8 @@ EOF
 t_a_media_title_cannot_trigger_a_restart() {
   setup_sandbox
   trap 'rm -rf "$TMP"' EXIT
-  sed -i 's/echo "WARN: Graphics device lost,/echo "DEBUG qml: [media] Graphics device lost,/' "$TMP/bin/qs"
+  sed -i 's/  WARN\\033\[0m: %s/ DEBUG\\033[97m qml\\033[0m: [media] %s/' "$TMP/bin/qs"
+  grep -q '\[media\]' "$TMP/bin/qs" || fail "the fake shell was not changed"
   run_supervisor
   [[ $(wc -l <"$RUNS") -eq 1 ]] || fail "a log line from QML restarted the shell (runs: $(wc -l <"$RUNS"))"
 }

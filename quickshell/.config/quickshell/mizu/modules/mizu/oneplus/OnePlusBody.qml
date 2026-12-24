@@ -36,7 +36,7 @@ Node {
     readonly property var coats: ({
         element: { tint: "#125232", rim: "#1c2a55", face: 0.03, solid: true },
         cornea: { tint: "#3fd67c", rim: "#7f8fe0", face: 0.03 },
-        cover: { tint: "#f4fff8", rim: "#ffffff", face: 0.03, flat: true }
+        cover: { tint: "#f4fff8", rim: "#ffffff", face: 0.025, flat: true }
     })
 
     function bounds(p) {
@@ -109,6 +109,9 @@ Node {
                 shadingMode: CustomMaterial.Shaded
                 sourceBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.SrcAlpha
                 destinationBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
+                // Alpha adds up instead: what is behind the glass is the phone, and it stays as opaque as it was.
+                sourceAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.One
+                destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
                 fragmentShader: "coat.frag"
             }
             PrincipledMaterial {

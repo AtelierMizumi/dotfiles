@@ -2,11 +2,13 @@ import QtQuick
 import Quickshell
 import qs.services
 import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.common.widgets
+import qs.modules.mizu.bar.glass
 import "../../common/functions/NotesMath.js" as NM
 
-// ONE sticky note: a coloured paper in the shell's outlined-pill style, with a
-// header strip and a text area. It is the delegate of the Repeater in
+// ONE sticky note: a pane of glass in its own colour, with a header strip and a
+// text area. It is the delegate of the Repeater in
 // StickyNotesWidget.qml, so the widget fills in the note's row (the required
 // properties below are the ListModel's roles) and where the note is drawn
 // (`room`, `roomW`, `roomH`, `reveal`, `mine`).
@@ -32,9 +34,6 @@ import "../../common/functions/NotesMath.js" as NM
 Item {
     id: note
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     // ----- the row (ListModel roles, see services/NotesService.qml) -----
     required property string nid
     required property string body
@@ -55,22 +54,8 @@ Item {
     // see StickyNotesWidget.qml). A note that is not drawn here builds nothing.
     property bool mine: true
 
-    // Keeps the classic (light) look in the first dark mode; see Theme.classicFor.
-    readonly property bool classicPanel: true
-
-    function paperOf(id) {
-        switch (id) {
-        case "yellow": return mt.paper
-        case "pink": return mt.attributeColors[0]
-        case "mint": return mt.accentMint
-        case "cyan": return mt.accentCyan
-        case "lavender": return mt.attributeColors[2]
-        case "peach": return mt.attributeColors[3]
-        default: return mt.paper
-        }
-    }
-    readonly property color paper: root.paperOf(note.tint)
-    readonly property color ink: mt.inkOn(note.paper)
+    // By the name that is saved with the note. Not see-through: notes lie on top of each other.
+    function paperOf(id) { return Glass.notes[id] ?? Glass.notes.yellow }
 
     property bool moving: false
     property bool resizing: false
@@ -85,7 +70,8 @@ Item {
     height: note.nh
     z: note.nz
     visible: note.mine
-    scale: Math.max(0, note.born) * Math.max(0, note.reveal)
+    opacity: Math.min(1, note.born, note.reveal)
+    scale: 0.94 + 0.06 * Math.min(note.born, note.reveal)
     transformOrigin: Item.Center
 
     function raiseMe() {
@@ -94,6 +80,10 @@ Item {
 
     Component.onCompleted: {
         if (note.mine && NotesService.freshId === note.nid) {
+            if (Glass.reduced) {
+                NotesService.freshId = ""
+                return
+            }
             note.born = 0
             bornAnim.start()
         }
@@ -104,55 +94,25 @@ Item {
         target: note
         property: "born"
         to: 1
-        duration: 420
+        duration: Glass.openMs
         easing.type: Easing.OutBack
-        easing.overshoot: 1.7
+        easing.overshoot: Glass.overshoot
         onFinished: {
             if (NotesService.freshId === note.nid)
                 NotesService.freshId = ""
         }
     }
 
-    // A small square key, transparent until hovered.
-    component NoteBtn: Rectangle {
+    component NoteBtn: HeadButton {
         id: btn
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string icon: ""
-        property bool lit: false         // e.g. pinned
         property bool danger: false      // the "really delete?" state
-        property real iconFill: 0
         signal clicked()
-
-        width: 26
-        height: 26
-        radius: 9
-        color: btn.danger ? mt.danger
-             : (btnArea.containsMouse ? Qt.rgba(1, 1, 1, 0.7) : (btn.lit ? Qt.rgba(1, 1, 1, 0.45) : "transparent"))
-
-        Behavior on color {
-            ColorAnimation { duration: 120 }
-        }
-
-        MaterialIcon {
-            anchors.centerIn: parent
-            name: btn.icon
-            size: 18
-            weight: 600
-            fill: btn.iconFill
-            color: mt.accentInk
-        }
-
-        MouseArea {
-            id: btnArea
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton
-            cursorShape: Qt.PointingHandCursor
-            onClicked: btn.clicked()
-        }
+        width: 30
+        height: 30
+        anchors.verticalCenter: undefined
+        onTapped: btn.clicked()
+        GlassIcon { anchors.centerIn: parent; name: btn.icon; color: btn.danger ? Glass.warnInk : Glass.ink }
     }
 
     HoverHandler {
@@ -171,8 +131,7 @@ Item {
         Item {
             id: ui
 
-            // Ring and fill sizes of the paper (see Pill): the content sits inside them.
-            readonly property real pad: 12
+            readonly property real pad: 14
             readonly property real headH: 30
             readonly property real textTop: 8 + ui.headH + 4
             readonly property real textBottom: 16
@@ -211,15 +170,8 @@ Item {
                     edit.forceActiveFocus()
             }
 
-            // ===== the paper =====
-            Pill {
-                anchors.fill: parent
-                cornerRadius: 14
-                ringWidth: mt.borderWidth + 3
-                ringColorTop: Qt.lighter(note.paper, 1.12)
-                ringColorBottom: ringColorTop
-                fillColor: note.paper
-            }
+            // ===== the glass =====
+            GlassPane { anchors.fill: parent; radius: 24; tint: note.paperOf(note.tint) }
 
             // ===== header =====
             // The drag area is the WHOLE header; the keys sit on top of it and take
@@ -281,24 +233,11 @@ Item {
                     opacity: ui.showKeys ? 0 : 0.55
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 120 }
+                        NumberAnimation { duration: Glass.pressMs }
                     }
 
-                    MaterialIcon {
-                        name: "drag_indicator"
-                        size: 18
-                        weight: 600
-                        color: note.ink
-                    }
-
-                    MaterialIcon {
-                        visible: note.pinned
-                        name: "push_pin"
-                        size: 16
-                        fill: 1
-                        weight: 600
-                        color: note.ink
-                    }
+                    GlassIcon { name: "drag_indicator" }
+                    GlassIcon { visible: note.pinned; name: "keep" }
                 }
 
                 // The four keys.
@@ -312,29 +251,32 @@ Item {
                     enabled: ui.showKeys && !ui.colorOpen
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 120 }
+                        NumberAnimation { duration: Glass.pressMs }
                     }
 
                     NoteBtn {
                         icon: "add"
+                        name: Glass.t("New note", "Ghi chú mới")
                         onClicked: NotesService.add("")
                     }
 
                     NoteBtn {
                         icon: "palette"
+                        name: Glass.t("Colour", "Màu")
                         onClicked: ui.colorOpen = true
                     }
 
                     NoteBtn {
-                        icon: "push_pin"
+                        icon: note.pinned ? "keep_off" : "keep"
                         lit: note.pinned
-                        iconFill: note.pinned ? 1 : 0
+                        name: note.pinned ? Glass.t("Put back on the desktop", "Đặt lại lên màn hình nền") : Glass.t("Keep above the windows", "Ghim trên các cửa sổ")
                         onClicked: NotesService.togglePinned(note.nid)
                     }
 
                     NoteBtn {
                         icon: ui.confirmDelete ? "delete_forever" : "delete"
                         danger: ui.confirmDelete
+                        name: ui.confirmDelete ? Glass.t("Press again to delete", "Bấm lần nữa để xoá") : Glass.t("Delete", "Xoá")
                         onClicked: {
                             // An empty note goes at once; one with text asks first.
                             if (note.body.trim() === "" || ui.confirmDelete) {
@@ -359,41 +301,29 @@ Item {
                     Repeater {
                         model: NM.COLORS
 
-                        Rectangle {
+                        Item {
                             id: sw
-
                             required property var modelData
                             readonly property bool current: sw.modelData.id === note.tint
-
-                            width: 22
-                            height: 22
-                            radius: 11
-                            color: root.paperOf(sw.modelData.id)
-                            border.width: sw.current ? 3 : 2
-                            border.color: sw.current ? mt.colBorder : Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.45)
-                            scale: swArea.containsMouse ? 1.15 : 1
-
-                            Behavior on scale {
-                                NumberAnimation { duration: 100 }
-                            }
-
-                            MouseArea {
-                                id: swArea
+                            width: 24; height: 30
+                            // A light disc under it: the colours are as dark as the note they lie on.
+                            Rectangle { anchors.centerIn: parent; width: 22; height: 22; radius: 11; color: Glass.active; opacity: sw.current ? 1 : 0.5 }
+                            Rectangle { anchors.centerIn: parent; width: sw.current ? 14 : 18; height: width; radius: width / 2; color: note.paperOf(sw.modelData.id) }
+                            PressArea {
                                 anchors.fill: parent
-                                anchors.margins: -2
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton
+                                holds: false
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    NotesService.setColor(note.nid, sw.modelData.id)
-                                    ui.colorOpen = false
-                                }
+                                onTapped: { NotesService.setColor(note.nid, sw.modelData.id); ui.colorOpen = false }
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: sw.modelData.name
+                                Accessible.checked: sw.current
                             }
                         }
                     }
 
                     NoteBtn {
                         icon: "close"
+                        name: Glass.t("Close", "Đóng")
                         onClicked: ui.colorOpen = false
                     }
                 }
@@ -421,7 +351,7 @@ Item {
 
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: event => flick.contentY = flick.clampY(flick.contentY - mt.wheelPx(event))
+                    onWheel: event => flick.contentY = flick.clampY(flick.contentY - Theme.of(QsWindow.window).wheelPx(event))
                 }
 
                 TextEdit {
@@ -430,12 +360,12 @@ Item {
                     height: Math.max(flick.height, edit.contentHeight)
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true
-                    color: note.ink
-                    selectionColor: mt.accentCyan
-                    selectedTextColor: mt.litInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
+                    color: Glass.ink
+                    selectionColor: Glass.blue
+                    selectedTextColor: Glass.ink
+                    textFormat: TextEdit.PlainText
+                    renderType: Text.NativeRendering
+                    font { family: Glass.font; pixelSize: Glass.textSize; weight: Font.Medium }
 
                     onTextChanged: {
                         if (edit.text.length > NM.MAX_CHARS) {
@@ -478,16 +408,12 @@ Item {
                 }
             }
 
-            Text {
+            GlassText {
                 x: ui.pad
                 y: ui.textTop
                 visible: edit.text === "" && !edit.activeFocus
-                text: "write something…"
-                color: note.ink
-                opacity: 0.45
-                font.family: mt.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                text: Glass.t("Write something", "Viết gì đó")
+                soft: true
             }
 
             // Slim scroll indicator, only when the text overflows.
@@ -498,7 +424,7 @@ Item {
                 width: 4
                 height: Math.max(20, flick.visibleArea.heightRatio * flick.height)
                 radius: 2
-                color: note.ink
+                color: Glass.ink
                 opacity: 0.35
             }
 
@@ -567,14 +493,14 @@ Item {
                         opacity: hover.hovered || note.resizing ? 0.7 : 0.3
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 120 }
+                            NumberAnimation { duration: Glass.pressMs }
                         }
 
                         Rectangle {
                             width: 14
                             height: 2.5
                             radius: 1.25
-                            color: note.ink
+                            color: Glass.ink
                             x: 6
                             y: 14
                             rotation: -45
@@ -585,7 +511,7 @@ Item {
                             width: 7
                             height: 2.5
                             radius: 1.25
-                            color: note.ink
+                            color: Glass.ink
                             x: 12
                             y: 15.5
                             rotation: -45

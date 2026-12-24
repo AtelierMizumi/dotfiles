@@ -50,10 +50,10 @@ class CallSiteTests(unittest.TestCase):
         self.assertIn('openSettingsApp("wifi")', src)
         self.assertIn('openSettingsApp("bluetooth")', src)
 
-    def test_settings_page_niri_open_config_uses_niri(self):
-        src = read("modules/mizu/settings/SettingsPageNiri.qml")
+    def test_settings_open_the_niri_config_through_niri(self):
+        src = read("modules/mizu/settings/SettingsLinks.qml")
         self.assertIn('import "../../../services/AppLaunch.js" as Launch', src)
-        self.assertIn('const argv = ["xdg-open", page.configPath]', src)
+        self.assertIn('const argv = ["xdg-open", Quickshell.env("HOME") + "/.config/niri/config.kdl"]', src)
         self.assertIn('Launch.niriSpawnArgv(argv, Quickshell.env("NIRI_SOCKET")) ?? argv', src)
 
 

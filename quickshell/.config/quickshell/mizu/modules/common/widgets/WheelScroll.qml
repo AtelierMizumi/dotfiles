@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.modules.common
+import qs.modules.common.glass
 
 // One mouse-wheel feel for every scrolling list in the shell (the phone's
 // notifications, Settings, the launcher's clipboard, the Quick Panel dialogs...).
@@ -42,6 +43,32 @@ Item {
     visible: root.scroller ? root.scroller.visible : true
     enabled: root.scroller ? root.scroller.enabled : true
 
+    // Turned on past the end, the list gives a little and springs back once the wheel rests.
+    property real over: 0
+    function pull(px, end, key) {
+        glide.stop()
+        back.stop()
+        root.over = Math.sign(px) === Math.sign(root.over) ? root.over + px : px
+        root.scroller[key] = end + Glass.pull(root.over, 0, 0, 40)
+        back.to = end
+        rest.restart()
+    }
+    Timer { id: rest; interval: 90; onTriggered: { root.over = 0; back.start() } }
+    NumberAnimation {
+        id: back
+        target: root.scroller
+        property: glide.property
+        duration: Glass.bounceMs
+        easing.type: Easing.OutCubic
+    }
+    // The same when it is dragged.
+    Binding {
+        target: root.scroller
+        property: "boundsBehavior"
+        value: Glass.rubber > 0 ? Flickable.DragAndOvershootBounds : Flickable.StopAtBounds
+        when: root.scroller !== null
+    }
+
     NumberAnimation {
         id: glide
 
@@ -57,6 +84,9 @@ Item {
 
         function onMovementStarted() {
             glide.stop()
+            rest.stop()
+            back.stop()
+            root.over = 0
         }
     }
 
@@ -88,6 +118,16 @@ Item {
                         return
                         const cur = sideways ? f.contentX : f.contentY
                         f.cancelFlick()
+
+                        const wanted = (glide.running ? glide.to : cur) - d
+                        const end = d > 0 ? lo : hi
+                        if (Glass.rubber > 0 && (d > 0 ? wanted < lo && cur <= lo : wanted > hi && cur >= hi)) {
+                            root.pull(-d, end, glide.property)
+                            return
+                        }
+                        rest.stop()
+                        back.stop()
+                        root.over = 0
 
                         if (root.smooth && !px) {
                             // Notches that arrive mid-glide extend the target, so fast

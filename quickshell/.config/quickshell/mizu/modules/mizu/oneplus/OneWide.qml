@@ -16,8 +16,8 @@ Item {
 
     width: 184
     height: 84
-    scale: press.down ? 0.95 : 1
-    Behavior on scale { NumberAnimation { duration: press.down ? Glass.pressMs : Glass.openMs / 2; easing.type: press.down ? Easing.OutCubic : Easing.OutBack; easing.overshoot: Glass.overshoot } }
+    scale: press.down ? (1 + Glass.pressed) / 2 : 1
+    Behavior on scale { Bounce { down: press.down } }
 
     GlassPane {
         anchors.fill: parent

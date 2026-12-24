@@ -63,9 +63,21 @@ class PhonesTest(unittest.TestCase):
         for name in ("disc", "barrel", "ring", "element", "cornea", "flash"):
             self.assertGreater(min(named[name][2::3]), low, f"{name} sticks out of the glass")
 
-    def test_the_wide_camera_is_on_the_right_from_behind(self):
-        script = (ROOT / "scripts/phone/make_oneplus13.py").read_text(encoding="utf-8")
-        self.assertIn('LENSES = [(53, 53, "ultra"), (-53, 53, "wide"), (53, -53, "tele"), (-53, -53, "flash")]', script)
+    def test_the_lenses_are_as_wide_as_on_the_real_phone(self):
+        """Radii as a share of the black window's, measured on a photo of the real one. In millimetres the main and the
+        telephoto come out at their own entrance pupils (23 mm f/1.6 and 73 mm f/2.6), which says which one is which."""
+        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
+        named = {data["looks"][p["look"]]["name"]: p["p"] for p in data["parts"]}
+        xs, ys = named["cover"][0::3], named["cover"][1::3]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+
+        def radius(look, left, top):  # as seen from behind, where +x is on the left
+            at = [x - cx for x, y in zip(named[look][0::3], named[look][1::3]) if (x > cx) == left and (y > cy) == top]
+            return (max(at) - min(at)) / 2 / 40.6
+
+        for name, look, left, top, real in (("wide", "cornea", True, True, 0.265), ("ultra", "cornea", False, True, 0.20),
+                                            ("tele", "cornea", True, False, 0.365), ("flash", "flash", False, False, 0.363)):
+            self.assertAlmostEqual(radius(look, left, top), real, delta=0.015, msg=name)
 
     def test_every_coated_look_has_its_shader(self):
         body = read("modules/mizu/oneplus/OnePlusBody.qml")
@@ -76,8 +88,15 @@ class PhonesTest(unittest.TestCase):
             self.assertRegex(body, rf"\n        {name}: \{{ tint:")
             self.assertIn(name, [look["name"] for look in looks])
 
+    def test_the_glass_does_not_let_the_wallpaper_through(self):
+        """The picture is laid over the wallpaper by its alpha: glass blended into that too makes a hole in the phone."""
+        body = read("modules/mizu/oneplus/OnePlusBody.qml")
+        coated = body.split("id: coated", 1)[1].split("fragmentShader", 1)[0]
+        self.assertIn("sourceAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.One\n", coated)
+        self.assertIn("destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha\n", coated)
+
     def test_the_settings_page_offers_them(self):
-        page = read("modules/mizu/settings/SettingsPageQuick.qml")
+        page = read("modules/mizu/settings/SettingsLinks.qml")
         self.assertIn('SettingsService.set("phone.model"', page)
         self.assertIn("OnePhones.list", page)
 

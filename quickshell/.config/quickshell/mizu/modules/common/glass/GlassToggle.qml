@@ -27,9 +27,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.disc
         height: root.disc
-        scale: press.down ? 0.93 : 1
+        scale: press.down ? Glass.pressed : 1
         opacity: root.lent ? 0.35 : 1
-        Behavior on scale { NumberAnimation { duration: press.down ? Glass.pressMs : Glass.openMs / 2; easing.type: press.down ? Easing.OutCubic : Easing.OutBack; easing.overshoot: Glass.overshoot } }
+        Behavior on scale { Bounce { down: press.down } }
         Behavior on opacity { NumberAnimation { duration: Glass.fadeMs } }
 
         GlassPane {
