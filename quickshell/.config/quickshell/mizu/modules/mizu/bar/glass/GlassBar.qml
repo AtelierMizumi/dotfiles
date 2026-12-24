@@ -145,7 +145,10 @@ PanelWindow {
     // ===== notifications: one line in the centre island, then a count =====
     property var notices: []
     readonly property var notice: win.notices.length > 0 ? win.notices[0] : null
-    property string lastKey: ""
+    property int seen: -1                    // the newest notification this bar knows of; -1: the history is not read yet
+    readonly property var notes: win.phone ? win.phone.notificationSource : null
+    function catchUp() { if (win.notes && win.notes.loaded) win.seen = N.latest(win.notes.entries) }
+    onNotesChanged: win.catchUp()
     function restartNoticeTimer() {
         if (!win.notice || N.stays(win.notice)) {
             noticeTime.stop()
@@ -167,15 +170,14 @@ PanelWindow {
     Timer { id: noticeTime; interval: 2500; onTriggered: if (!N.stays(win.notice)) win.passNotice() }
     onNoticeChanged: if (win.notice && !N.stays(win.notice)) win.restartNoticeTimer()
     Connections {
-        target: win.phone ? win.phone.notificationSource : null
+        target: win.notes
+        function onLoadedChanged() { win.catchUp() }
         function onEntriesChanged() {
-            const source = win.phone.notificationSource
-            const head = source.entries && source.entries.length > 0 ? source.entries[0] : null
-            if (!head || String(head.key) === win.lastKey)
+            const head = N.news(win.notes.entries, win.seen)
+            if (!head)
                 return
-            const first = win.lastKey === ""
-            win.lastKey = String(head.key)
-            if (first || !source.loaded || (SettingsService.get("notify.style") || "bar") !== "bar" || win.phone.open)
+            win.seen = head.seq
+            if ((SettingsService.get("notify.style") || "bar") !== "bar" || win.phone.open)
                 return
             win.present({ key: head.key, app: head.app, title: head.title, critical: head.urgency === 2 })
         }

@@ -23,6 +23,16 @@ assert.strictEqual(N.stays(n(1)), false)
 assert.deepStrictEqual(N.next(q).map(e => e.key || "more"), [1, "more"])
 assert.deepStrictEqual(N.next([]), [])
 
+// News is only what is later than everything seen: not the history, and not the older one left after a dismissal.
+const at = seq => ({ key: "k" + seq, seq })
+assert.strictEqual(N.news([at(3), at(2)], -1), null)
+assert.strictEqual(N.latest([at(2), at(3)]), 3)
+assert.strictEqual(N.latest([]), 0)
+assert.strictEqual(N.news([at(1)], 0).seq, 1)          // the very first one ever
+assert.strictEqual(N.news([at(4), at(3)], 3).seq, 4)
+assert.strictEqual(N.news([at(2)], 3), null)
+assert.strictEqual(N.news([], 0), null)
+
 assert.strictEqual(N.line(n(7)), "App: T7")
 assert.strictEqual(N.line({ app: "", title: "only" }), "only")
 assert.strictEqual(N.line({ app: "Mail", title: "Mail" }), "Mail")

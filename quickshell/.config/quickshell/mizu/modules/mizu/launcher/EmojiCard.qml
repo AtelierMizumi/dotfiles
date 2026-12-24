@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import "Emoji.js" as Emoji
-import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import qs.modules.mizu.phone
 
@@ -22,16 +22,13 @@ import qs.modules.mizu.phone
 PhoneCard {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string arg: ""
     property var recent: []           // characters, newest first
 
     signal picked(string emoji, bool typeIt)
 
     readonly property bool searching: arg.trim() !== ""
-    readonly property color darkInk: mt.litInk
+    readonly property color darkInk: Glass.activeInk
 
     // -1 = Recent, 0.. = Emoji.groups
     property int tab: recent.length > 0 ? -1 : 0
@@ -91,13 +88,12 @@ PhoneCard {
         width: root.pageW
         height: root.headH
 
-        MaterialIcon {
+        GlassIcon {
             id: headIcon
             x: 8
             anchors.verticalCenter: parent.verticalCenter
             name: "emoji_emotions"
             size: 30
-            weight: 600
         }
 
         Text {
@@ -107,12 +103,12 @@ PhoneCard {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
-            text: root.searching ? "Matching \u201c" + root.arg.trim() + "\u201d"
-                : (root.tab === -1 ? "Recent" : Emoji.groups[root.tab].name)
-            color: mt.pInk
-            font.family: mt.fontFamily
+            text: root.searching ? Glass.t("Matching “", "Khớp “") + root.arg.trim() + "”"
+                : (root.tab === -1 ? Glass.t("Recent", "Gần đây") : Emoji.groups[root.tab].name)
+            color: Glass.ink
+            font.family: Glass.font
             font.pixelSize: 26
-            font.weight: Font.ExtraBold
+            font.weight: Font.DemiBold
         }
 
         PhonePlate {
@@ -122,19 +118,15 @@ PhoneCard {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(54, countText.implicitWidth + 36)
             height: 38
-            radius: (height - shadow) / 2
-            borderW: 2.5
-            shadow: 3
-            fill: mt.accentCyan
-
+            radius: height / 2
             Text {
                 id: countText
                 anchors.centerIn: parent
                 text: root.items.length
-                color: root.darkInk
-                font.family: mt.fontFamily
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 18
-                font.weight: Font.ExtraBold
+                font.weight: Font.DemiBold
             }
         }
     }
@@ -172,18 +164,15 @@ PhoneCard {
 
                 PhonePlate {
                     anchors.fill: parent
-                    radius: (height - shadow) / 2
-                    borderW: tabItem.on ? 5 : 3
-                    shadow: 3
-                    fill: tabItem.on ? mt.accentCyan : (tabArea.containsMouse ? mt.pSurfaceHover : mt.pSurface)
+                    radius: height / 2
+                    fill: tabItem.on ? Glass.active : (tabArea.containsMouse ? Glass.fillHover : Glass.fill)
                     pressed: tabArea.pressed
 
-                    MaterialIcon {
+                    GlassIcon {
                         anchors.centerIn: parent
                         name: tabItem.modelData.icon
                         size: 26
-                        weight: 600
-                        color: tabItem.on ? root.darkInk : mt.pInkSub
+                        color: tabItem.on ? root.darkInk : Glass.inkSoft
                     }
                 }
 
@@ -250,10 +239,7 @@ PhoneCard {
                         width: root.cell - 6
                         height: root.cell - 6
                         radius: 18
-                        color: cellItem.sel ? mt.accentMint : (cellArea.containsMouse ? mt.pSurfaceHover : "transparent")
-                        border.width: cellItem.sel ? 4 : 0
-                        border.color: mt.pLine
-                        antialiasing: true
+                        color: cellItem.sel ? Glass.active : (cellArea.containsMouse ? Glass.fillHover : "transparent")
                     }
 
                     Text {
@@ -281,12 +267,12 @@ PhoneCard {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 visible: root.items.length === 0
-                text: root.searching ? "No emoji match \u201c" + root.arg.trim() + "\u201d."
-                    : "Nothing here yet.\nPick an emoji and it will show up here."
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                text: root.searching ? Glass.t("No emoji matches that.", "Không có emoji nào khớp.")
+                    : Glass.t("Nothing here yet.", "Chưa có gì.")
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 21
-                font.weight: Font.Bold
+                font.weight: Font.Medium
                 lineHeight: 1.25
             }
         }
@@ -301,8 +287,7 @@ PhoneCard {
         width: 6
         height: Math.max(30, grid.height * grid.height / Math.max(1, grid.contentHeight))
         radius: 3
-        color: mt.pSurfaceRing
-        antialiasing: true
+        color: Glass.track
     }
 
     // ===== the sheet: the picked one, its name and the keys =====
@@ -323,7 +308,7 @@ PhoneCard {
             width: 64
             height: 64
             radius: 32
-            color: mt.pSurfaceHover
+            color: Glass.fillHover
 
             Text {
                 anchors.centerIn: parent
@@ -344,21 +329,21 @@ PhoneCard {
             Text {
                 width: parent.width
                 elide: Text.ElideRight
-                text: root.currentItem ? root.currentItem[1] : (root.searching ? "" : "Pick one")
-                color: mt.pInk
-                font.family: mt.fontFamily
+                text: root.currentItem ? root.currentItem[1] : (root.searching ? "" : Glass.t("Pick one", "Chọn một emoji"))
+                color: Glass.ink
+                font.family: Glass.font
                 font.pixelSize: 21
-                font.weight: Font.ExtraBold
+                font.weight: Font.DemiBold
             }
 
             Text {
                 width: parent.width
                 elide: Text.ElideRight
-                text: "Enter copies \u00b7 Shift types"
-                color: mt.pInkSub
-                font.family: mt.fontFamily
-                font.pixelSize: 15
-                font.weight: Font.Bold
+                text: Glass.t("Enter copies, Shift types", "Enter sao chép, Shift gõ luôn")
+                color: Glass.inkSoft
+                font.family: Glass.font
+                font.pixelSize: 18
+                font.weight: Font.Medium
             }
         }
 
@@ -372,9 +357,8 @@ PhoneCard {
             width: 64
             height: 56
             icon: "keyboard"
+            name: Glass.t("Type it", "Gõ vào cửa sổ")
             iconSize: 26
-            fill: ScrapbookTheme.tapePink
-            ink: mt.inkOn(ScrapbookTheme.tapePink)
             enabled: root.currentItem !== null
             onClicked: root.activate(true)
         }
@@ -388,10 +372,9 @@ PhoneCard {
             anchors.verticalCenterOffset: -2
             width: 132
             height: 56
-            label: "Copy"
+            label: Glass.t("Copy", "Sao chép")
             fontSize: 22
-            fill: mt.accentMint
-            ink: root.darkInk
+            lit: true
             enabled: root.currentItem !== null
             onClicked: root.activate(false)
         }

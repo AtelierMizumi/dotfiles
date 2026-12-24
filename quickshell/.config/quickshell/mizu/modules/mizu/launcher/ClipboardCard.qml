@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../common/functions/Extras.js" as X
-import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import qs.modules.mizu.phone
 
@@ -18,9 +18,6 @@ import qs.modules.mizu.phone
 // this card reports a new pick (`highlighted`).
 PhoneCard {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property var entries: []
     property bool available: true
@@ -95,7 +92,7 @@ PhoneCard {
             copyRequested(e)
     }
 
-    readonly property color darkInk: mt.litInk
+    readonly property color darkInk: Glass.activeInk
 
     // ===== the room =====
     readonly property real headH: 44
@@ -118,13 +115,12 @@ PhoneCard {
         width: root.pageW
         height: root.headH
 
-        MaterialIcon {
+        GlassIcon {
             id: headIcon
             x: 8
             anchors.verticalCenter: parent.verticalCenter
             name: "content_paste"
             size: 30
-            weight: 600
         }
 
         Text {
@@ -134,11 +130,11 @@ PhoneCard {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
-            text: root.filter === "" ? "Clipboard" : "Matching \u201c" + X.oneLine(root.filter, 18) + "\u201d"
-            color: mt.pInk
-            font.family: mt.fontFamily
+            text: root.filter === "" ? Glass.t("Clipboard", "Đã sao chép") : Glass.t("Matching “", "Khớp “") + X.oneLine(root.filter, 18) + "”"
+            color: Glass.ink
+            font.family: Glass.font
             font.pixelSize: 26
-            font.weight: Font.ExtraBold
+            font.weight: Font.DemiBold
         }
 
         PhonePlate {
@@ -149,19 +145,15 @@ PhoneCard {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(54, countText.implicitWidth + 36)
             height: 38
-            radius: (height - shadow) / 2
-            borderW: 2.5
-            shadow: 3
-            fill: mt.accentCyan
-
+            radius: height / 2
             Text {
                 id: countText
                 anchors.centerIn: parent
                 text: root.entries.length
-                color: root.darkInk
-                font.family: mt.fontFamily
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 18
-                font.weight: Font.ExtraBold
+                font.weight: Font.DemiBold
             }
         }
     }
@@ -195,9 +187,8 @@ PhoneCard {
 
             PhonePlate {
                 anchors.fill: parent
-                radius: (height - shadow) / 2
-                borderW: row.sel ? 5 : 3
-                fill: row.sel ? mt.accentMint : (rowArea.containsMouse ? mt.pSurfaceHover : mt.pSurface)
+                radius: height / 2
+                fill: row.sel ? Glass.active : (rowArea.containsMouse ? Glass.fillHover : Glass.fill)
 
                 Rectangle {
                     id: glyphDisc
@@ -206,14 +197,13 @@ PhoneCard {
                     width: 36
                     height: 36
                     radius: 18
-                    color: row.sel ? Qt.rgba(1, 1, 1, 0.55) : mt.pSurfaceHover
+                    color: row.sel ? Qt.alpha(Glass.blue, 0.14) : Glass.fillHover
 
-                    MaterialIcon {
+                    GlassIcon {
                         anchors.centerIn: parent
                         name: row.modelData.image ? "image" : "notes"
                         size: 22
-                        weight: 600
-                        color: row.sel ? mt.inkOn(Qt.tint(mt.accentMint, glyphDisc.color)) : mt.pInkSub
+                        color: row.sel ? Glass.blue : Glass.inkSoft
                     }
                 }
 
@@ -225,10 +215,10 @@ PhoneCard {
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: row.modelData.image ? X.imageLabel(row.modelData.preview) : X.oneLine(row.modelData.preview, 80)
-                    color: row.sel ? root.darkInk : mt.pInk
-                    font.family: mt.fontFamily
+                    color: row.sel ? root.darkInk : Glass.ink
+                    font.family: Glass.font
                     font.pixelSize: 20
-                    font.weight: row.sel ? Font.ExtraBold : Font.Bold
+                    font.weight: row.sel ? Font.DemiBold : Font.Medium
                 }
             }
 
@@ -251,8 +241,7 @@ PhoneCard {
         width: 6
         height: Math.max(30, list.height * list.height / Math.max(1, list.contentHeight))
         radius: 3
-        color: mt.pSurfaceRing
-        antialiasing: true
+        color: Glass.track
     }
 
     // empty / unavailable
@@ -264,14 +253,14 @@ PhoneCard {
         visible: root.entries.length === 0
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        color: mt.pInkSub
-        font.family: mt.fontFamily
+        color: Glass.inkSoft
+        font.family: Glass.font
         font.pixelSize: 21
-        font.weight: Font.Bold
+        font.weight: Font.Medium
         lineHeight: 1.25
         text: !root.available
-            ? "Clipboard history needs cliphist and wl-clipboard. Install both and restart the shell \u2014 it fills as you copy."
-            : (root.filter !== "" ? "Nothing in your history matches that." : "Nothing copied yet.\nCopy something and it will show up here.")
+            ? Glass.t("Clipboard history needs cliphist and wl-clipboard.", "Cần cài cliphist và wl-clipboard để có lịch sử sao chép.")
+            : (root.filter !== "" ? Glass.t("Nothing in your history matches that.", "Không có mục nào khớp.") : Glass.t("Nothing copied yet.", "Chưa sao chép gì."))
     }
 
     // ===== the sheet: the whole of the picked entry =====
@@ -292,7 +281,7 @@ PhoneCard {
             width: sheet.faceW - 28
             height: sheet.faceH - 28 - root.barH + 6
             radius: 20
-            color: mt.pSurfaceHover
+            color: Glass.fillHover
             clip: true
 
             // text entry: everything, selectable
@@ -317,9 +306,9 @@ PhoneCard {
                     wrapMode: TextEdit.Wrap
                     // the whole text; the short preview only when it could not be loaded
                     text: root.loading ? "" : (root.fullText !== "" || !root.failed ? root.fullText : (root.currentEntry ? root.currentEntry.preview : ""))
-                    color: mt.pInk
-                    selectionColor: mt.accentCyan
-                    selectedTextColor: root.darkInk
+                    color: Glass.ink
+                    selectionColor: Glass.blue
+                    selectedTextColor: Glass.ink
                     font.family: "monospace"
                     font.pixelSize: 17
                     Keys.onEscapePressed: root.closeRequested()
@@ -350,11 +339,11 @@ PhoneCard {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 19
-                font.weight: Font.Bold
-                text: "This picture can\u2019t be shown here (its format is not supported).\nCopy still puts it back on the clipboard."
+                font.weight: Font.Medium
+                text: Glass.t("This picture’s format can’t be shown here. Copy still works.", "Không xem được định dạng ảnh này. Vẫn sao chép lại được.")
             }
 
             Text {
@@ -363,13 +352,13 @@ PhoneCard {
                 width: parent.width - 28
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: root.currentEntry === null ? "Pick something above"
-                    : (root.loading ? "Loading\u2026"
-                        : "Could not load this picture" + (root.error !== "" ? "\n" + X.oneLine(root.error, 120) : ""))
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                text: root.currentEntry === null ? Glass.t("Pick something above", "Chọn một mục ở trên")
+                    : (root.loading ? Glass.t("Loading…", "Đang tải…")
+                        : Glass.t("Could not load this picture", "Không tải được ảnh này") + (root.error !== "" ? "\n" + X.oneLine(root.error, 120) : ""))
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 20
-                font.weight: Font.Bold
+                font.weight: Font.Medium
             }
 
             // little scroll cue for long text
@@ -380,8 +369,7 @@ PhoneCard {
                 width: 6
                 height: Math.max(24, flick.height * flick.height / Math.max(1, flick.contentHeight))
                 radius: 3
-                color: mt.pSurfaceRing
-                antialiasing: true
+                color: Glass.track
             }
         }
 
@@ -399,10 +387,10 @@ PhoneCard {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Glass.inkSoft
+                font.family: Glass.font
                 font.pixelSize: 17
-                font.weight: Font.Bold
+                font.weight: Font.Medium
                 text: {
                     const e = root.currentEntry
                     if (!e)
@@ -410,12 +398,12 @@ PhoneCard {
                     if (e.image)
                         return X.imageLabel(e.preview)
                     if (root.loading)
-                        return "Loading\u2026"
+                        return Glass.t("Loading…", "Đang tải…")
                     if (root.failed && root.fullText === "")
-                        return "Preview only \u2014 the whole entry could not be loaded"
+                        return Glass.t("Only the beginning could be loaded", "Chỉ tải được phần đầu")
                     const t = root.fullText
                     const lines = t.split("\n").length
-                    return t.length + " characters \u00b7 " + lines + (lines === 1 ? " line" : " lines")
+                    return Glass.t(t.length + " characters, " + lines + (lines === 1 ? " line" : " lines"), t.length + " ký tự, " + lines + " dòng")
                 }
             }
 
@@ -427,9 +415,8 @@ PhoneCard {
                 width: 64
                 height: 50
                 icon: "delete"
+                name: Glass.t("Delete", "Xoá")
                 iconSize: 26
-                fill: ScrapbookTheme.tapePink
-                ink: mt.inkOn(ScrapbookTheme.tapePink)
                 enabled: root.currentEntry !== null
                 onClicked: root.deleteRequested(root.currentEntry)
             }
@@ -440,10 +427,9 @@ PhoneCard {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 150
                 height: 50
-                label: "Copy"
+                label: Glass.t("Copy", "Sao chép")
                 fontSize: 22
-                fill: mt.accentMint
-                ink: root.darkInk
+                lit: true
                 enabled: root.currentEntry !== null
                 onClicked: root.activate()
             }

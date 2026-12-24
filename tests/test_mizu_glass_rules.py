@@ -19,6 +19,16 @@ V3_FILES = [
     "modules/mizu/desktopWidgets/UserCardWidget.qml",
     "modules/mizu/desktopWidgets/StickyNote.qml",
     "modules/mizu/desktopWidgets/StickyNotesWidget.qml",
+    "modules/mizu/launcher",
+    "modules/mizu/phone/PhoneCard.qml",
+    "modules/mizu/phone/PhoneKey.qml",
+    "modules/mizu/phone/PhonePlate.qml",
+    "modules/mizu/oneplus/OnePlusDrawer.qml",
+    "modules/mizu/notificationPopup",
+    "modules/mizu/onScreenDisplay",
+    "modules/mizu/polkit",
+    "modules/mizu/lock/LockGlass.qml",
+    "modules/mizu/lock/LockRing.qml",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}
@@ -63,6 +73,13 @@ class GlassRulesTest(unittest.TestCase):
             text = code(path)
             if "OutBack" in text:
                 self.assertIn("Glass.overshoot", text, path.name)
+
+    def test_the_old_theme_is_gone(self):
+        self.check(r"\bmt\.|ScrapbookTheme|Theme\.of\((?!.*wheelPx)|MaterialIcon\b", "colours, type and icons come from Glass")
+
+    def test_shaders_and_pictures_a_file_names_exist(self):
+        for path in SHELL.rglob("*.qml"):
+            self.assertNotIn("Directories.shader(", code(path), f"{path.name}: the shell has no shaders folder")
 
     def test_icons_are_not_drawn_too_small(self):
         self.check(r"GlassIcon\s*\{[^}]*\bsize:\s*(1[0-35-9]|\d)\b", "below 20 px only the 14 px expand mark is allowed")

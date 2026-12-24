@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import qs.services
 import "Calc.js" as Calc
+import "Words.js" as Words
 import "../../common/functions/Extras.js" as X
-import qs.modules.common
-import qs.modules.common.widgets
+import qs.modules.common.glass
+import qs.modules.mizu.phone
 
 // What the old Overview + App Launcher board could do beyond launching apps, now
 // on the Apps screen of the phone (LauncherFace.qml hosts this; the board is gone).
@@ -28,9 +29,6 @@ import qs.modules.common.widgets
 // asks (`doneRequested`) and QuickPanel.qml does it.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     // ===== given =====
     // The Apps search box's text.
@@ -126,8 +124,8 @@ Item {
         const q = root.query.trim()
         if (above.length + below.length === 0 && root.appCount === 0 && q.length > 0)
             return {
-                rows: [ { isAction: true, id: "websearch", kind: "web", title: "Search the web for \u201c" + q + "\u201d",
-                          sub: "Opens in your browser", glyph: "travel_explore", confirm: false } ],
+                rows: [ { isAction: true, id: "websearch", kind: "web", title: Glass.t("Search the web for “", "Tìm trên web: “") + q + "”",
+                          sub: Glass.t("Opens in your browser", "Mở bằng trình duyệt"), glyph: "travel_explore", confirm: false } ],
                 strong: 1
             }
         return { rows: above.concat(below), strong: above.length }
@@ -496,66 +494,34 @@ Item {
                 width: root.pageWidth
                 height: root.rowH
 
-                // The hard shadow the phone's buttons all have.
-                Rectangle {
-                    x: 4
-                    y: 4
-                    width: parent.width - 4
-                    height: parent.height - 4
-                    radius: height / 2
-                    color: mt.pLineShadow
-                    antialiasing: true
-                }
-
-                Rectangle {
-                    id: rowFill
-                    readonly property color ink: mt.inkOn(color)
+                PhonePlate {
+                    id: plate
+                    readonly property color ink: rowItem.confirming ? Glass.ink : (rowItem.picked ? Glass.activeInk : Glass.ink)
+                    readonly property color inkSoft: rowItem.picked && !rowItem.confirming ? Glass.activeSoft : Glass.inkSoft
                     anchors.fill: parent
-                    anchors.rightMargin: 4
-                    anchors.bottomMargin: 4
                     radius: height / 2
-                    color: rowItem.confirming ? ScrapbookTheme.tapeCoral
-                        : (rowItem.picked || rowArea.containsMouse) ? mt.accentMint : mt.pSurface
-                    border.width: rowItem.picked || rowItem.confirming ? 5 : 3
-                    border.color: mt.pLine
-                    antialiasing: true
+                    fill: rowItem.confirming ? Glass.red : rowItem.picked ? Glass.active : (rowArea.containsMouse ? Glass.fillHover : Glass.fill)
 
-                    MaterialIcon {
+                    GlassIcon {
                         x: 22
                         anchors.verticalCenter: parent.verticalCenter
                         name: rowItem.modelData.glyph
                         size: 32
-                        fill: 1
-                        color: rowFill.ink
+                        color: rowItem.picked && !rowItem.confirming ? Glass.blue : Glass.ink
                     }
 
                     Column {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 70
-                        anchors.right: parent.right
-                        anchors.rightMargin: 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 0
+                        id: words
+                        readonly property var said: Words.say(rowItem.modelData, SettingsService.get("system.language") !== "en")
+                        anchors { left: parent.left; leftMargin: 70; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
 
-                        Text {
+                        GlassText { width: parent.width; text: words.said.title; size: 22; strong: true; color: plate.ink }
+                        GlassText {
                             width: parent.width
-                            text: rowItem.modelData.title
-                            elide: Text.ElideRight
-                            color: rowFill.ink
-                            font.family: mt.fontFamily
-                            font.pixelSize: 22
-                            font.weight: Font.ExtraBold
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: rowItem.confirming ? "Press Enter again to confirm" : rowItem.modelData.sub
+                            text: rowItem.confirming ? Glass.t("Press Enter again to confirm", "Nhấn Enter lần nữa để xác nhận") : words.said.sub
                             visible: text !== ""
-                            elide: Text.ElideRight
-                            color: Qt.alpha(rowFill.ink, 0.8)
-                            font.family: mt.fontFamily
-                            font.pixelSize: 15
-                            font.weight: Font.Bold
+                            size: 18
+                            color: rowItem.confirming ? Glass.ink : plate.inkSoft
                         }
                     }
                 }

@@ -21,6 +21,14 @@ function push(queue, notice) {
     return urgent.concat([plain[0], { more: plain.length }])
 }
 
+// The entry that is news: the newest one, if it is later than everything seen so far. Taking a notification off the list
+// makes an older one the first, and that one is not news. `seen` is -1 until the history has been read.
+function news(entries, seen) {
+    const head = entries && entries.length > 0 ? entries[0] : null
+    return head && seen >= 0 && head.seq > seen ? head : null
+}
+function latest(entries) { return (entries || []).reduce((most, e) => Math.max(most, e.seq || 0), 0) }
+
 function next(queue) { return queue.slice(1) }
 function stays(notice) { return !!notice && !!notice.critical }
 
@@ -38,4 +46,4 @@ function holdMs(notice) {
     return Math.min(4000, Math.max(2000, 1500 + len * 45))
 }
 
-if (typeof module !== "undefined") module.exports = { push, next, stays, line, holdMs }
+if (typeof module !== "undefined") module.exports = { push, next, news, latest, stays, line, holdMs }
