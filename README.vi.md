@@ -2,7 +2,7 @@
 
 Desktop Arch Linux của mình: compositor cuộn ngang [niri](https://github.com/YaLTeR/niri), shell kính viết bằng [Quickshell](https://quickshell.outfoxxed.me), và một chiếc điện thoại 3D chứa các nút điều khiển. Cài song song với KDE Plasma mà không đổi gì của Plasma.
 
-![Mizu v3 với đồng hồ, thời tiết và trung tâm điều khiển trong điện thoại 3D](docs/screenshots/v3-control.jpg)
+![Mizu v3: đồng hồ, thời tiết và lịch trên hình nền, cùng điện thoại 3D giữ các điều khiển](docs/screenshots/v3-control.jpg)
 
 [English](README.md) · [Hướng dẫn sử dụng](docs/USAGE.md) · [Đặc tả](SPECIFICATION.md)
 

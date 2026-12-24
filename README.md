@@ -2,11 +2,11 @@
 
 My Arch Linux desktop: the [niri](https://github.com/YaLTeR/niri) scrolling compositor, a glass shell written in [Quickshell](https://quickshell.outfoxxed.me), and a 3D phone that holds the controls. It is installed next to KDE Plasma, which stays as it was.
 
-![Mizu v3 with a clock, a weather card and the control centre inside a 3D phone](docs/screenshots/v3-control.jpg)
+![Mizu v3: clock, weather and calendar on the wallpaper, with the 3D phone holding the controls](docs/screenshots/v3-control.jpg)
 
 [Install](#install) · [Shortcuts](#shortcuts) · [Specification](SPECIFICATION.md) · [Tiếng Việt](README.vi.md)
 
-![Mizu v3 with another wallpaper: clock, weather, calendar and lyrics](docs/screenshots/v3-desktop.jpg)
+![Mizu v3 without the phone: clock and weather over the wallpaper](docs/screenshots/v3-desktop.jpg)
 
 ## What's in it
 
