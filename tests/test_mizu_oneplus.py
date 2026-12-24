@@ -96,7 +96,7 @@ class PhonesTest(unittest.TestCase):
         self.assertIn("destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha\n", coated)
 
     def test_the_settings_page_offers_them(self):
-        page = read("modules/mizu/settings/SettingsPageQuick.qml")
+        page = read("modules/mizu/settings/SettingsLinks.qml")
         self.assertIn('SettingsService.set("phone.model"', page)
         self.assertIn("OnePhones.list", page)
 

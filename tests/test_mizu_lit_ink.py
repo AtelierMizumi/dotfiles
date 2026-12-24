@@ -30,8 +30,6 @@ ALLOWED = {
     "modules/mizu/bar/BarTip.qml": (1, "the tooltip's background"),
     "modules/mizu/bar/ScrollHint.qml": (1, "the dot's background"),
     "modules/mizu/notificationPopup/NotificationPopupCard.qml": (1, "the card's shadow, dots, cut and border"),
-    "modules/mizu/settings/SettingsFace.qml": (1, "icon on the colBg diamond"),
-    "modules/mizu/settings/SectionCard.qml": (1, "icon on the colBg diamond"),
 }
 
 

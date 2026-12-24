@@ -86,10 +86,10 @@ class FluidBarStyleTest(unittest.TestCase):
         self.assertIn("FluidIsland", src)
         self.assertIn("Easing.OutBack", src)
 
-    def test_settings_pages_offer_fluid_style(self):
-        for page in ("SettingsPageBar.qml", "SettingsPageQuick.qml"):
-            src = read(f"modules/mizu/settings/{page}")
-            self.assertIn('id: "fluid"', src, page)
+    def test_settings_do_not_lead_away_from_the_glass_bar(self):
+        # The old pages offered the older styles and had no way back to the glass.
+        catalogue = read("modules/mizu/settings/Catalog.js")
+        self.assertNotIn('"fluid"', catalogue)
 
     def test_theme_set_defines_fluid_for(self):
         src = read("modules/common/ThemeSet.qml")

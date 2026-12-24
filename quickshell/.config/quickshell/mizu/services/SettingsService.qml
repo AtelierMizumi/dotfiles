@@ -91,7 +91,7 @@ Singleton {
         "phone.wallpaper": "",
         "pictures.framing": "",         // JSON: which part of the banner / avatar / phone picture shows (PanelImages, Framing.js)
         "lock.blur": false,
-        // The Settings page you left off on (a page id from SettingsFace.qml), "" = the menu.
+        // The Settings page you left off on (a page id of settings/Catalog.js), "" = the first.
         "settings.page": "",
         // Calendar lockscreen: where each frame's picture comes from: auto (the interesting parts of the wallpaper) | fixed (always the same spots).
         "lock.crop": "auto",
@@ -211,7 +211,7 @@ Singleton {
         if (!(key in root.defaults))
             return
         root.touched = true
-        // Nothing to do when the option already has this value. Sliders (SettingSlider.qml)
+        // Nothing to do when the option already has this value. Sliders (GlassSlider.qml)
         // call this on every mouse-move event, and most of those land on the value the
         // slider already snapped to; each call used to replace `values`, which re-runs
         // every binding that reads an option (about 190 of them across the shell), and to

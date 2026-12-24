@@ -25,61 +25,22 @@ class SettingsServiceEnhancementsTest(unittest.TestCase):
         self.assertRegex(src, r'"display\.syncBrightness"\s*:\s*false')
 
 
-class ColorOSSettingsPrimitivesTest(unittest.TestCase):
-    def test_design_tokens_and_context_menu_exist(self):
-        self.assertTrue((SETTINGS / "SettingsLook.qml").is_file())
-        self.assertTrue((SETTINGS / "SettingContextMenu.qml").is_file())
-        self.assertTrue((SETTINGS / "SettingsPageDisplay.qml").is_file())
+class SettingsPagesTest(unittest.TestCase):
+    """What the pages hold is checked by tests/js/settings-catalog."""
 
-    def test_controls_do_not_use_sekaipop_leaning_frames(self):
-        for name in (
-            "SectionCard.qml",
-            "SettingToggle.qml",
-            "SettingSlider.qml",
-            "SettingStepper.qml",
-            "SettingChoice.qml",
-            "SettingAction.qml",
-            "SettingText.qml",
-            "SettingChip.qml",
-        ):
-            src = (SETTINGS / name).read_text(encoding="utf-8")
-            self.assertNotIn("LeanKey", src, f"{name} should not use LeanKey")
-            self.assertNotIn("LeanTile", src, f"{name} should not use LeanTile")
-            self.assertNotIn("Slant {", src, f"{name} should not use Slant")
-
-    def test_controls_support_long_press_and_right_click_context_properties(self):
-        for name in (
-            "SettingToggle.qml",
-            "SettingSlider.qml",
-            "SettingStepper.qml",
-            "SettingChoice.qml",
-            "SettingAction.qml",
-            "SettingText.qml",
-        ):
-            src = (SETTINGS / name).read_text(encoding="utf-8")
-            self.assertIn("property string settingKey", src, name)
-            self.assertIn("property string copyValue", src, name)
-            self.assertIn("property string pinId", src, name)
-            self.assertIn("onPressAndHold", src, name)
-            self.assertIn("Qt.RightButton", src, name)
-
-    def test_display_page_exposes_per_monitor_brightness_and_theme_preview(self):
-        src = (SETTINGS / "SettingsPageDisplay.qml").read_text(encoding="utf-8")
+    def test_brightness_is_per_monitor_and_for_all(self):
+        src = read("modules/mizu/settings/BlockBrightness.qml")
         self.assertIn("BrightnessService.monitors", src)
         self.assertIn("BrightnessService.setMonitor", src)
         self.assertIn("BrightnessService.setGlobal", src)
-        self.assertIn("BrightnessService.redetect", src)
-        self.assertIn("display.syncBrightness", src)
-        self.assertIn('SettingsService.set("theme.mode"', src)
+        self.assertIn("BrightnessService.redetect", read("modules/mizu/settings/SettingsLinks.qml"))
 
-    def test_settings_face_is_master_detail_with_display_page_and_context_overlay(self):
-        src = (SETTINGS / "SettingsFace.qml").read_text(encoding="utf-8")
-        self.assertIn('id: "display"', src)
-        self.assertIn("SettingContextMenu", src)
-        self.assertIn("SettingsPageDisplay", src)
-        self.assertNotIn("PhoneBackdrop", src)
-        self.assertNotIn("HubTile", src)
-        self.assertNotIn("LeanNavKey", src)
+    def test_a_dangerous_row_asks_first(self):
+        row = read("modules/mizu/settings/SetRow.qml")
+        self.assertIn("if (root.row.confirm && !asked)", row)
+        catalogue = read("modules/mizu/settings/Catalog.js")
+        for line in [l for l in catalogue.splitlines() if "danger: true" in l]:
+            self.assertIn("confirm: true", line)
 
     def test_no_settings_file_uses_thick_sekaipop_borders_or_hard_shadows(self):
         for path in sorted(SETTINGS.glob("*.qml")):
@@ -97,11 +58,11 @@ class ColorOSSettingsPrimitivesTest(unittest.TestCase):
         for path in (SHELL / "modules/mizu/oneplus").glob("*.qml"):
             self.assertNotIn("BarDots", path.read_text(encoding="utf-8"), path.name)
 
-    def test_pinning_from_settings_shows_or_hides_a_tile(self):
-        look = read("modules/mizu/settings/SettingsLook.qml")
-        self.assertNotIn("control.pinned", look)
-        self.assertIn('SettingsService.set("control.tiles"', look)
-        self.assertIn("SettingsLook.canPin(root.pinId)", read("modules/mizu/settings/SettingContextMenu.qml"), "`bar` has no tile")
+    def test_settings_show_hide_and_order_the_tiles(self):
+        tiles = read("modules/mizu/settings/BlockTiles.qml")
+        self.assertIn('SettingsService.set("control.tiles"', tiles)
+        for call in ("C.show(", "C.hide(", "C.move("):
+            self.assertIn(call, tiles)
 
 
 if __name__ == "__main__":
