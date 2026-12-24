@@ -3,10 +3,11 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import "../../common/functions/NotesMath.js" as NM
 
-// The desktop Sticky Notes: any number of paper notes (up to 12) you can move,
+// The desktop Sticky Notes: any number of glass notes (up to 12) you can move,
 // resize, recolour, pin and type into. Each note is a StickyNote.qml; their state
 // (text, colour, place, size, pinned) is kept by services/NotesService.qml and
 // remembered across restarts.
@@ -105,9 +106,9 @@ PanelWindow {
         target: win
         property: "reveal"
         to: 1
-        duration: 460
+        duration: Glass.reduced ? 0 : Glass.openMs
         easing.type: Easing.OutBack
-        easing.overshoot: 1.9
+        easing.overshoot: Glass.overshoot
     }
 
     NumberAnimation {
@@ -115,8 +116,8 @@ PanelWindow {
         target: win
         property: "reveal"
         to: 0
-        duration: 300
-        easing.type: Easing.InCubic
+        duration: Glass.reduced ? 0 : Glass.closeMs
+        easing.type: Easing.OutCubic
     }
 
     Timer {
@@ -239,36 +240,35 @@ PanelWindow {
     // Edit Desktop shrinks every desktop window into the same card with the same
     // transform (EditStage.qml / services/EditMode.qml). Out of edit mode this is a
     // no-op: scale 1, no offset.
-    EditStage {
-        id: stage
-        screenObj: win.screen
-        uiScale: win.uiScale
+    KeysOnPoint {
+        id: keys
 
-        ScaleHost {
-            anchors.fill: parent
-            factor: win.uiScale
+        EditStage {
+            id: stage
+            screenObj: win.screen
+            uiScale: win.uiScale
 
-            Item {
-                id: deskRoom
+            ScaleHost {
                 anchors.fill: parent
+                factor: win.uiScale
 
-                Repeater {
-                    model: NotesService.items
+                Item {
+                    id: deskRoom
+                    anchors.fill: parent
 
-                    StickyNote {
-                        room: deskRoom
-                        roomW: win.roomW
-                        roomH: win.roomH
-                        reveal: win.reveal
-                        mine: win.pinnedLayer ? (pinned && !win.editingHere) : (!pinned || win.editingHere)
+                    Repeater {
+                        model: NotesService.items
+
+                        StickyNote {
+                            room: deskRoom
+                            roomW: win.roomW
+                            roomH: win.roomH
+                            reveal: win.reveal
+                            mine: win.pinnedLayer ? (pinned && !win.editingHere) : (!pinned || win.editingHere)
+                        }
                     }
                 }
             }
         }
-    }
-
-    // Asks for the keyboard only under the pointer or while typing (issue #72).
-    KeysOnPoint {
-        id: keys
     }
 }

@@ -15,6 +15,10 @@ V3_FILES = [
     "modules/mizu/desktopWidgets/ClockWidget.qml",
     "modules/mizu/desktopWidgets/WeatherCardWidget.qml",
     "modules/mizu/desktopWidgets/CalendarCardWidget.qml",
+    "modules/mizu/desktopWidgets/TodoWidget.qml",
+    "modules/mizu/desktopWidgets/UserCardWidget.qml",
+    "modules/mizu/desktopWidgets/StickyNote.qml",
+    "modules/mizu/desktopWidgets/StickyNotesWidget.qml",
 ]
 # The keyboard's focus ring is a plain outline on purpose.
 BORDER_ALLOWED = {"modules/common/glass/FocusMark.qml"}

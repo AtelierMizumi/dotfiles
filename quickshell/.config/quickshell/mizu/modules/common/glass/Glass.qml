@@ -41,6 +41,7 @@ Singleton {
     readonly property color sun: "#ffd05a"                              // the sun in a weather icon
 
     readonly property var marks: ["#7fb2ff", "#7fe0c3", "#ffd05a", "#ff9d97", "#cfa9ff"]      // calendar entries
+    readonly property var notes: ({ yellow: "#8a5d00", pink: "#96305f", mint: "#17705a", cyan: "#1a628f", lavender: "#5f4299", peach: "#9a4526" })      // sticky notes, deep enough for white text
 
     // ===== shape and type =====
     readonly property real radiusCard: 38

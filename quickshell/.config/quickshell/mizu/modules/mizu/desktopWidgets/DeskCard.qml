@@ -166,48 +166,51 @@ PanelWindow {
     NumberAnimation { id: fit; target: card; property: "shownHeight"; easing.overshoot: Glass.overshoot }
 
     // ===== the card =====
-    ScaleHost {
-        anchors.fill: parent
-        factor: win.uiScale
+    KeysOnPoint {
+        id: keys
 
-        Item {
-            id: card
-            property real shownHeight: 0
-            width: win.cardWidth
-            height: Math.round(shownHeight)
-            onHeightChanged: if (win.placed && !drag.active) win.stand()
-            opacity: win.placed ? Math.min(1, win.reveal) : 0
-            scale: 0.94 + 0.06 * win.reveal
-            focus: true
-            onXChanged: pane.moved()
-            onYChanged: pane.moved()
+        ScaleHost {
+            anchors.fill: parent
+            factor: win.uiScale
 
-            GlassPane { id: pane; anchors.fill: parent; visible: win.glass; unit: win.uiScale; radius: Glass.radiusCard; deep: win.deep || win.overLive2d }
+            Item {
+                id: card
+                property real shownHeight: 0
+                width: win.cardWidth
+                height: Math.round(shownHeight)
+                onHeightChanged: if (win.placed && !drag.active) win.stand()
+                opacity: win.placed ? Math.min(1, win.reveal) : 0
+                scale: 0.94 + 0.06 * win.reveal
+                focus: true
+                onXChanged: pane.moved()
+                onYChanged: pane.moved()
 
-            // Under the face: its buttons and fields come first, everything between them moves the card.
-            MouseArea {
-                id: drag
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: !EditMode.desktopDragAllowed ? Qt.ArrowCursor : (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
-                drag {
-                    target: EditMode.desktopDragAllowed ? card : null
-                    minimumX: win.margin; maximumX: Math.max(0, win.roomW - card.width - win.margin)
-                    minimumY: win.margin; maximumY: Math.max(0, win.roomH - card.height - win.margin)
+                GlassPane { id: pane; anchors.fill: parent; visible: win.glass; unit: win.uiScale; radius: Glass.radiusCard; deep: win.deep || win.overLive2d }
+
+                // Under the face: its buttons and fields come first, everything between them moves the card.
+                MouseArea {
+                    id: drag
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: !EditMode.desktopDragAllowed ? Qt.ArrowCursor : (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
+                    drag {
+                        target: EditMode.desktopDragAllowed ? card : null
+                        minimumX: win.margin; maximumX: Math.max(0, win.roomW - card.width - win.margin)
+                        minimumY: win.margin; maximumY: Math.max(0, win.roomH - card.height - win.margin)
+                    }
+                    readonly property bool active: drag.drag.active
+                    onActiveChanged: {
+                        if (active)
+                            return
+                        card.x = Math.round(card.x)
+                        card.y = Math.round(card.y)
+                        win.saveSpot(card.x, card.y)
+                    }
+                    onClicked: mouse => mouse.button === Qt.RightButton ? win.menuWanted(mouse.x, mouse.y) : win.tapped(mouse.x, mouse.y)
+                    onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) win.doubleTapped() }
                 }
-                readonly property bool active: drag.drag.active
-                onActiveChanged: {
-                    if (active)
-                        return
-                    card.x = Math.round(card.x)
-                    card.y = Math.round(card.y)
-                    win.saveSpot(card.x, card.y)
-                }
-                onClicked: mouse => mouse.button === Qt.RightButton ? win.menuWanted(mouse.x, mouse.y) : win.tapped(mouse.x, mouse.y)
-                onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) win.doubleTapped() }
+                Loader { id: host; anchors.fill: parent; sourceComponent: win.face }
             }
-            Loader { id: host; anchors.fill: parent; sourceComponent: win.face }
         }
     }
-    KeysOnPoint { id: keys }
 }
