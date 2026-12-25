@@ -106,6 +106,8 @@ To guarantee 100% isolation when running side-by-side on the same machine:
 
 ## 4. The Two-Rice Matrix (`main` vs `feat/mizu-l2d`)
 
+> This table compares the two editions of the earlier Mizu. `main` now holds Mizu v3; see the [README](README.md).
+
 The codebase supports two distinct operational modes:
 
 | Feature / Metric | Mizu Lite (`main` branch) | Mizu Full (`feat/mizu-l2d` branch) |
