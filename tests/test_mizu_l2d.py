@@ -17,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "niri/.config/niri/scripts/mizu-l2d"
 MIZU_DIR = ROOT / "quickshell/.config/quickshell/mizu"
+# The mizu-l2d checkout these tests read; point MIZU_L2D_REPO at it when it lives elsewhere (CI does).
+L2D_REPO = Path(os.environ.get("MIZU_L2D_REPO") or Path.home() / "Projects/Tools/mizu-l2d")
 
 DESKTOP_WIDGETS = [
     "CalendarCardWidget.qml",
@@ -163,11 +165,11 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn('"wallpaper.gazeFollow": true', content)
 
     def test_ctl_script_accepts_gaze_and_lang(self):
-        ctl_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-ctl.py")
+        ctl_file = L2D_REPO / "wall/mizu-l2d-ctl.py"
         content = ctl_file.read_text(encoding="utf-8")
         self.assertIn('"gaze"', content)
         self.assertIn('"lang"', content)
-        wall_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall_file = L2D_REPO / "wall/mizu-l2d-wall.py"
         wall_content = wall_file.read_text(encoding="utf-8")
         self.assertIn("set_media_playback_requires_user_gesture(False)", wall_content)
 
@@ -210,7 +212,7 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("L2dService.applyPalette(true)", content)
 
     def test_fetch_model_is_manifest_driven(self):
-        scripts = Path("/home/thuanc177/Projects/Tools/mizu-l2d/scripts")
+        scripts = L2D_REPO / "scripts"
         sh = (scripts / "fetch-model.sh").read_text(encoding="utf-8")
         self.assertIn("exec python3 -I -B", sh)
         self.assertIn("fetch-model.py", sh)
@@ -222,7 +224,7 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("l2d_ledger.set_bytes(", py)
 
     def test_cache_tool_guards_eviction(self):
-        cache = Path("/home/thuanc177/Projects/Tools/mizu-l2d/scripts/mizu-l2d-cache.py")
+        cache = L2D_REPO / "scripts/mizu-l2d-cache.py"
         content = cache.read_text(encoding="utf-8")
         self.assertIn("def guard_evictable(", content)
         self.assertIn("is the active model", content)
@@ -231,7 +233,7 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("--dry-run", content)
 
     def test_wall_host_touches_ledger(self):
-        wall = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall = L2D_REPO / "wall/mizu-l2d-wall.py"
         content = wall.read_text(encoding="utf-8")
         self.assertIn("def touch_last_used(", content)
         self.assertIn("touch_last_used(prefab)", content)
@@ -268,13 +270,13 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn('--accent', content)
 
     def test_wall_host_handles_mirror(self):
-        wall_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall_file = L2D_REPO / "wall/mizu-l2d-wall.py"
         content = wall_file.read_text(encoding="utf-8")
         self.assertIn("mirror", content)
         self.assertIn("def make_surface(self, monitor, source=None)", content)
         self.assertIn("Gtk.WidgetPaintable", content)
         self.assertIn("isinstance(view, WebKit.WebView)", content)
-        example = Path("/home/thuanc177/Projects/Tools/mizu-l2d/docs/config.example.toml")
+        example = L2D_REPO / "docs/config.example.toml"
         self.assertIn("mirror", example.read_text(encoding="utf-8"))
 
 

@@ -20,5 +20,12 @@ jobs:
         run: bash scripts/governance-check.sh
       - name: Test governance harness
         run: bash scripts/test-governance-check.sh
+      - name: Install what the tests need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfftw3-dev python3-numpy python3-pil
+          make -C pipewire/clean-voice-pvad
+          git clone --depth 1 https://github.com/AtelierMizumi/mizu-l2d "$RUNNER_TEMP/mizu-l2d"
+          echo "MIZU_L2D_REPO=$RUNNER_TEMP/mizu-l2d" >> "$GITHUB_ENV"
       - name: "Run test suite - AGENTS.md gate command must exit 0"
         run: bash tests/run-all.sh

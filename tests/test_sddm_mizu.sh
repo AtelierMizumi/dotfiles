@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # The login theme and its installer: what it writes, where, and that it can be taken back.
+# check() evals its second argument, so the single quotes and the "unused" variables are intended.
+# shellcheck disable=SC2016,SC2034
 set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 T=$(mktemp -d); trap 'rm -r -- "${T:?}"' EXIT
