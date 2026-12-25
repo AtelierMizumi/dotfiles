@@ -30,4 +30,13 @@ function count(n) {
     return n <= 0 ? "" : (n > 9 ? "9+" : String(n))
 }
 
-if (typeof module !== "undefined") module.exports = { rate, percent, count }
+function bytes(bytesCount, decimalComma) {
+    const mb = number(bytesCount) / (1024 * 1024)
+    if (mb === 0)
+        return { value: "0", unit: "MB" }
+    if (mb < 999.5)
+        return { value: String(Math.max(1, Math.round(mb))), unit: "MB" }
+    return { value: short(mb / 1024, decimalComma), unit: "GB" }
+}
+
+if (typeof module !== "undefined") module.exports = { rate, percent, count, bytes }

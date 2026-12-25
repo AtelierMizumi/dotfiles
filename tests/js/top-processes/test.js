@@ -28,4 +28,56 @@ assert.strictEqual(T.closable({ name: "steamwebhelper", mine: true }), true)
 assert.strictEqual(T.closable({ name: "steamwebhelper", mine: false }), false)
 assert.strictEqual(T.label("Isolated Web Co", true), "Trang web (trình duyệt)")
 assert.strictEqual(T.label("ghostty", true), "ghostty")
+
+// Kernel threads (pid 2 or ppid 2) never show up in the user's busiest list.
+const statFull = (pid, name, ppid, cpu, start, rss) =>
+    `${pid} (${name}) S ${ppid} 1 1 0 -1 4194560 1 0 0 0 ${cpu} 0 0 0 20 0 1 0 ${start} 1 ${rss}`
+const kBefore = T.parse(
+    "own 100 101 102\nticks 100\ncores 4\npagesize 4096\ncputemp 61000\n" +
+    statFull(2, "kthreadd", 0, 500, 1, 0) + "\n" +
+    statFull(15, "kworker/u65:13+events_unbound", 2, 5000, 2, 0) + "\n" +
+    statFull(100, "zen-bin", 1, 1000, 10, 262144) + "\n" +
+    statFull(101, "discord-phoenix", 1, 100, 11, 131072) + "\n" +
+    statFull(102, "tiny", 1, 10, 12, 100) + "\n"
+)
+const kAfter = T.parse(
+    "own 100 101 102\nticks 100\ncores 4\npagesize 4096\ncputemp 61000\n" +
+    statFull(2, "kthreadd", 0, 900, 1, 0) + "\n" +
+    statFull(15, "kworker/u65:13+events_unbound", 2, 9000, 2, 0) + "\n" +
+    statFull(100, "zen-bin", 1, 1400, 10, 393216) + "\n" +
+    statFull(101, "discord-phoenix", 1, 100, 11, 524288) + "\n" +
+    statFull(102, "tiny", 1, 10, 12, 100) + "\n"
+)
+assert.strictEqual(kAfter.processes["2"], undefined)
+assert.strictEqual(kAfter.processes["15"], undefined)
+assert.strictEqual(kAfter.cores, 4)
+assert.strictEqual(kAfter.cpuTempC, 61)
+assert.strictEqual(T.parse("").cpuTempC, null)
+
+// Total-system CPU normalization: 400 ticks over 2s on 4 cores = 200% of one core = 50% of machine.
+const cpuRanked = T.rank(kBefore, kAfter, 2, 5, "cpu")
+assert.deepStrictEqual(cpuRanked.map(p => [p.name, p.percent]), [["zen-bin", 50]])
+
+// RAM RSS ranking works even without a prior sample, sums grouped processes, and drops < 1 MB.
+const memBefore = null
+const memAfter = T.parse(
+    "own 100 101 102 103\nticks 100\ncores 4\npagesize 4096\n" +
+    statFull(100, "zen-bin", 1, 0, 10, 262144) + "\n" +   // 1024 MB
+    statFull(103, "zen-bin", 1, 0, 13, 262144) + "\n" +   // +1024 MB = 2048 MB
+    statFull(101, "discord-phoenix", 1, 0, 11, 131072) + "\n" + // 512 MB
+    statFull(102, "tiny", 1, 0, 12, 100) + "\n"           // 0.4 MB (< 1 MB)
+)
+const memRanked = T.rank(memBefore, memAfter, 1, 5, "mem")
+assert.deepStrictEqual(memRanked.map(p => [p.name, p.rssBytes]), [
+    ["zen-bin", 2048 * 1024 * 1024],
+    ["discord-phoenix", 512 * 1024 * 1024]
+])
+
+// App icon mapping
+assert.strictEqual(T.iconName("zen-bin"), "zen-browser")
+assert.strictEqual(T.iconName("Isolated Web Co"), "zen-browser")
+assert.strictEqual(T.iconName("discord-phoenix"), "discord")
+assert.strictEqual(T.iconName("steamwebhelper"), "steam")
+assert.strictEqual(T.iconName("unknown-app"), "unknown-app")
+
 console.log("top processes passed")

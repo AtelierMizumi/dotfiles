@@ -11,7 +11,13 @@ Scope {
     id: root
 
     property bool wanted: true
-    property var programs: []
+    property string sortBy: "cpu"
+    property var programsCpu: []
+    property var programsMem: []
+    readonly property var programs: root.sortBy === "mem" ? root.programsMem : root.programsCpu
+    property int cpuTempC: 0
+    property bool cpuTempKnown: false
+    property int cores: 1
     property int gpuPercent: 0
     property bool gpuKnown: false
     readonly property string script: Directories.script("system/top-processes.sh")
@@ -20,6 +26,7 @@ Scope {
 
     function closable(program) { return T.closable(program) }
     function label(program) { return T.label(program.name, SettingsService.get("system.language") !== "en") }
+    function iconName(program) { return program ? T.iconName(program.name) : "" }
     function close(program) {
         if (!T.closable(program))
             return
@@ -34,8 +41,14 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const now = Date.now(), look = T.parse(text)
+                const seconds = Math.max(0.1, (now - root.beforeMs) / 1000)
+                root.cores = look.cores
+                root.cpuTempKnown = look.cpuTempC !== null
+                if (look.cpuTempC !== null)
+                    root.cpuTempC = look.cpuTempC
+                root.programsMem = T.rank(root.before, look, seconds, 5, "mem")
                 if (root.before)
-                    root.programs = T.rank(root.before, look, (now - root.beforeMs) / 1000, 5)
+                    root.programsCpu = T.rank(root.before, look, seconds, 5, "cpu")
                 root.before = look
                 root.beforeMs = now
             }
@@ -67,7 +80,7 @@ Scope {
 
     Timer {
         // The first look only sets the mark; the second one comes soon, so the list is not empty for long.
-        interval: root.programs.length === 0 ? 700 : 2000
+        interval: root.programsCpu.length === 0 ? 700 : 2000
         repeat: true
         running: root.wanted
         triggeredOnStart: true
