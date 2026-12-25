@@ -247,3 +247,16 @@ class RulesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SideVolumeHudTest(unittest.TestCase):
+    """The volume bar on the phone's display follows the side keys, so it must read the live sink (OSDSource),
+    not QuickSource's wpctl poll, which only refreshes after a poll and so sticks at the value it spawned with."""
+
+    def test_the_bar_reads_the_live_sink(self):
+        hud = code("modules/mizu/oneplus/OnePlusHud.qml")
+        self.assertIn("OSDSource.speakerVolume", hud)
+        self.assertIn("OSDSource.speakerMuted", hud)
+        self.assertNotIn("root.source.speakerVolume", hud)
+        self.assertNotIn("root.source.speakerOn", hud)
+

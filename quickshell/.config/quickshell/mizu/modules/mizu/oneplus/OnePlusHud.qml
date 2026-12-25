@@ -36,13 +36,13 @@ Item {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: Math.max(width, parent.height * Math.min(100, root.source.speakerVolume) / 100)
+                height: Math.max(width, parent.height * Math.min(100, OSDSource.speakerVolume) / 100)
                 radius: width / 2
                 color: OneLook.active
                 Behavior on height { NumberAnimation { duration: 120 } }
             }
             MaterialIcon { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
-                name: root.source.speakerOn && root.source.speakerVolume > 0 ? "volume_up" : "volume_off"; size: 22; fill: 1; color: OneLook.ink }
+                name: !OSDSource.speakerMuted && OSDSource.speakerVolume > 0 ? "volume_up" : "volume_off"; size: 22; fill: 1; color: OneLook.ink }
         }
     }
 
