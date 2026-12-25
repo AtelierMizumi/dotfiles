@@ -66,7 +66,7 @@ t_start_with_a_missing_shell_dir_exits_2_and_starts_nothing() {
 t_commands_that_need_a_session_exit_2_when_none_runs() {
   local command
   setup
-  for command in "shot x" "ipc show" "run true" "log"; do
+  for command in "shot x" "ipc show" "run true" "player" "log"; do
     # shellcheck disable=SC2086
     harness $command
     [[ $CODE -eq 2 ]] || fail "'$command' exited $CODE without a session, expected 2"
@@ -122,6 +122,125 @@ t_measure_idle_refuses_a_missing_shell_dir_before_starting_anything() {
   code=$?
   [[ $code -eq 2 ]] || fail "exit $code, expected 2: $err"
   [[ ! -e "$STATE/niri.pid" ]] || fail "a nested session was started"
+}
+
+# Stubs for everything `start` launches: dbus-run-session records its arguments and environment, publishes a socket the
+# way the nested niri would, and stays up with a child; niri answers `msg --json outputs` with $1 as the screen size.
+stub_session() {
+  mkdir -p "$STATE/bin" "$STATE/shell"
+  touch "$STATE/shell/shell.qml"
+  cat >"$STATE/bin/dbus-run-session" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "\$@" >"$STATE/session.args"
+env >"$STATE/session.env"
+sleep 300 &
+echo \$! >"$STATE/child.pid"
+printf 'fake.sock\nwayland-fake\n' >"\$NESTED_STATE/env"
+wait
+STUB
+  cat >"$STATE/bin/niri" <<STUB
+#!/usr/bin/env bash
+[[ "\$*" == *outputs* ]] && echo '{"winit":{"logical":{"width":${1%x*},"height":${1#*x}}}}'
+exit 0
+STUB
+  printf '#!/bin/sh\nexit 0\n' >"$STATE/bin/kwin_wayland"
+  chmod +x "$STATE/bin/"*
+  trap 'PATH="$STATE/bin:$PATH" MIZU_DEV_STATE="$STATE" "$HARNESS" stop; rm -rf "$STATE" "$STATE.err"' EXIT
+}
+
+t_start_runs_off_screen_at_the_requested_size() {
+  setup
+  stub_session 2560x1440
+  PATH="$STATE/bin:$PATH" MIZU_DEV_SIZE=2560x1440 harness start "$STATE/shell"
+  [[ $CODE -eq 0 ]] || fail "exit $CODE: $ERR"
+  local args
+  args=$(tr '\n' ' ' <"$STATE/session.args")
+  [[ "$args" == *"kwin_wayland --virtual --width 2560 --height 1440 "* ]] || fail "not started at that size: $args"
+}
+
+t_start_defaults_to_a_full_hd_screen() {
+  setup
+  stub_session 1920x1080
+  PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  [[ $CODE -eq 0 ]] || fail "exit $CODE: $ERR"
+  [[ "$(tr '\n' ' ' <"$STATE/session.args")" == *"--width 1920 --height 1080 "* ]] || fail "$(cat "$STATE/session.args")"
+}
+
+t_the_off_screen_kwin_never_sees_the_real_plasma_files() {
+  setup
+  stub_session 1920x1080
+  PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  local name
+  for name in HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME; do
+    grep -q "^$name=$STATE/" "$STATE/session.env" || fail "$name is not private: $(grep "^$name=" "$STATE/session.env")"
+  done
+  ! grep -qE '^(NIRI_SOCKET|WAYLAND_DISPLAY|DISPLAY)=' "$STATE/session.env" || fail "the outer session leaks in"
+}
+
+t_the_session_stays_off_the_nvidia_card() {
+  setup
+  stub_session 1920x1080
+  touch "$STATE/mesa.json"
+  MIZU_DEV_MESA_EGL="$STATE/mesa.json" PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  [[ $CODE -eq 0 ]] || fail "exit $CODE: $ERR"
+  grep -qx "__EGL_VENDOR_LIBRARY_FILENAMES=$STATE/mesa.json" "$STATE/session.env" || fail "EGL may still pick the NVIDIA driver"
+  grep -qx "__GLX_VENDOR_LIBRARY_NAME=mesa" "$STATE/session.env" || fail "GLX may still pick the NVIDIA driver"
+}
+
+t_without_mesa_the_driver_choice_is_left_alone() {
+  setup
+  stub_session 1920x1080
+  MIZU_DEV_MESA_EGL="$STATE/none.json" PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  [[ $CODE -eq 0 ]] || fail "exit $CODE: $ERR"
+  ! grep -q "^__EGL.*none.json" "$STATE/session.env" || fail "points EGL at a file that does not exist"
+}
+
+t_start_fails_when_the_screen_is_not_the_requested_size() {
+  setup
+  stub_session 960x1048
+  PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  [[ $CODE -eq 2 ]] || fail "exit $CODE, expected 2"
+  [[ "$ERR" == *960x1048* && "$ERR" == *1920x1080* ]] || fail "the message does not give both sizes: $ERR"
+  [[ ! -e "$STATE/niri.pid" ]] || fail "the wrong-sized session was left running"
+}
+
+t_a_malformed_size_exits_64_and_starts_nothing() {
+  local size
+  setup
+  stub_session 1920x1080
+  for size in 1920 1920x 0x1080 big "1920x1080 --exit"; do
+    PATH="$STATE/bin:$PATH" MIZU_DEV_SIZE="$size" harness start "$STATE/shell"
+    [[ $CODE -eq 64 ]] || fail "size '$size' exited $CODE, expected 64"
+  done
+  [[ ! -e "$STATE/session.args" ]] || fail "a session was started"
+}
+
+t_without_kwin_start_says_so_instead_of_opening_a_smaller_window() {
+  setup
+  stub_session 1920x1080
+  local tool
+  rm "$STATE/bin/kwin_wayland"
+  for tool in bash env dirname realpath mkdir rm cat sed seq sleep setsid jq grep tr; do
+    ln -s "$(command -v "$tool")" "$STATE/bin/$tool"
+  done
+  PATH="$STATE/bin" harness start "$STATE/shell"
+  [[ $CODE -eq 2 ]] || fail "exit $CODE, expected 2"
+  [[ "$ERR" == *kwin_wayland* && "$ERR" == *MIZU_DEV_WINDOW* ]] || fail "no way forward in: $ERR"
+  [[ ! -e "$STATE/session.args" ]] || fail "a session was started"
+}
+
+t_stop_takes_down_everything_the_session_started() {
+  setup
+  stub_session 1920x1080
+  PATH="$STATE/bin:$PATH" harness start "$STATE/shell"
+  [[ $CODE -eq 0 ]] || fail "exit $CODE: $ERR"
+  local child
+  child=$(cat "$STATE/child.pid")
+  kill -0 "$child" 2>/dev/null || fail "the stub's child is not running"
+  PATH="$STATE/bin:$PATH" harness stop
+  [[ $CODE -eq 0 ]] || fail "stop exited $CODE: $ERR"
+  sleep 0.3
+  ! kill -0 "$child" 2>/dev/null || fail "a program of the session survived stop"
 }
 
 t_runs_the_system_quickshell_when_nothing_is_staged() {

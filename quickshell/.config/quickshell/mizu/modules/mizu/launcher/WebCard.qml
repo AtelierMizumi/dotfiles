@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../common/functions/Extras.js" as X
-import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.common.widgets
 import qs.modules.mizu.phone
 
@@ -21,9 +21,6 @@ import qs.modules.mizu.phone
 PhoneCard {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string arg: ""
     property int engine: 0
     property var engines: X.ENGINES
@@ -38,9 +35,7 @@ PhoneCard {
     readonly property string q: arg.trim()
     readonly property bool isUrl: q !== "" && X.looksLikeUrl(q)
     readonly property var eng: engines[engine]
-    readonly property var accents: [mt.warning, mt.accentCyan, mt.danger, mt.colBorder, mt.accentMint, mt.surfaceTint]
-    readonly property color accent: accents[engine % accents.length]
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: Glass.activeInk
 
     // ===== the room =====
     readonly property real addrH: 64
@@ -79,7 +74,7 @@ PhoneCard {
 
         width: root.pageW
         height: root.addrH
-        radius: (height - shadow) / 2
+        radius: height / 2
 
         // the engine's round icon
         Rectangle {
@@ -89,15 +84,15 @@ PhoneCard {
             width: 42
             height: 42
             radius: 21
-            color: root.accent
+            color: Glass.active
 
             Text {
                 anchors.centerIn: parent
                 text: root.eng.name.charAt(0)
-                color: mt.surface
-                font.family: mt.fontFamily
+                color: Glass.activeInk
+                font.family: Glass.font
                 font.pixelSize: 24
-                font.weight: Font.ExtraBold
+                font.weight: Font.DemiBold
             }
         }
 
@@ -110,29 +105,28 @@ PhoneCard {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             textFormat: Text.StyledText
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Glass.inkSoft
+            font.family: Glass.font
             font.pixelSize: 22
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             text: {
                 const u = root.targetUrl.replace(/^https?:\/\//, "")
                 const slash = u.indexOf("/")
                 const host = slash < 0 ? u : u.slice(0, slash)
                 const rest = slash < 0 ? "" : u.slice(slash)
                 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
-                return "<font color='" + mt.pInk + "'>" + esc(host) + "</font>" + esc(rest)
+                return "<font color='" + Glass.ink + "'>" + esc(host) + "</font>" + esc(rest)
             }
         }
 
-        MaterialIcon {
+        GlassIcon {
             id: openIcon
             anchors.right: parent.right
             anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
             name: "arrow_forward"
             size: 28
-            weight: 700
-            color: mt.pInk
+            color: Glass.ink
         }
 
         MouseArea {
@@ -167,18 +161,16 @@ PhoneCard {
 
                 PhonePlate {
                     anchors.fill: parent
-                    radius: (height - shadow) / 2
-                    borderW: resRow.on ? 5 : 3
-                    fill: resRow.on ? mt.accentMint : (resArea.containsMouse ? mt.pSurfaceHover : mt.pSurface)
+                    radius: height / 2
+                    fill: resRow.on ? Glass.active : (resArea.containsMouse ? Glass.fillHover : Glass.fill)
 
-                    MaterialIcon {
+                    GlassIcon {
                         id: rowIcon
                         x: 20
                         anchors.verticalCenter: parent.verticalCenter
                         name: resRow.modelData.main ? (root.isUrl ? "language" : "search") : "north_west"
                         size: 26
-                        weight: 700
-                        color: resRow.modelData.main ? (resRow.on ? root.darkInk : root.accent) : (resRow.on ? root.darkInk : mt.pInkSub)
+                        color: resRow.modelData.main ? (resRow.on ? Glass.blue : Glass.ink) : (resRow.on ? root.darkInk : Glass.inkSoft)
                     }
 
                     Text {
@@ -189,15 +181,15 @@ PhoneCard {
                         anchors.verticalCenter: parent.verticalCenter
                         elide: Text.ElideRight
                         textFormat: Text.StyledText
-                        color: resRow.on ? root.darkInk : mt.pInk
-                        font.family: mt.fontFamily
+                        color: resRow.on ? root.darkInk : Glass.ink
+                        font.family: Glass.font
                         font.pixelSize: 20
-                        font.weight: Font.Bold
+                        font.weight: Font.Medium
                         text: {
                             const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
                             if (resRow.modelData.main)
-                                return root.isUrl ? "Go to <b>" + esc(root.q) + "</b>"
-                                                  : "Search " + esc(root.eng.name) + " for <b>" + esc(root.q) + "</b>"
+                                return root.isUrl ? Glass.t("Go to", "Mở") + " <b>" + esc(root.q) + "</b>"
+                                                  : Glass.t("Search " + esc(root.eng.name) + " for", "Tìm trên " + esc(root.eng.name) + ":") + " <b>" + esc(root.q) + "</b>"
                             return esc(resRow.modelData.text)
                         }
                     }
@@ -229,38 +221,36 @@ PhoneCard {
             width: 96
             height: 96
             radius: 48
-            color: root.accent
-            border.width: 4
-            border.color: mt.pLine
+            color: Glass.active
 
             Text {
                 anchors.centerIn: parent
                 text: root.eng.name.charAt(0)
-                color: mt.surface
-                font.family: mt.fontFamily
+                color: Glass.activeInk
+                font.family: Glass.font
                 font.pixelSize: 54
-                font.weight: Font.ExtraBold
+                font.weight: Font.DemiBold
             }
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.eng.name
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Glass.ink
+            font.family: Glass.font
             font.pixelSize: 36
-            font.weight: Font.ExtraBold
+            font.weight: Font.DemiBold
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             horizontalAlignment: Text.AlignHCenter
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Glass.inkSoft
+            font.family: Glass.font
             font.pixelSize: 20
-            font.weight: Font.Bold
+            font.weight: Font.Medium
             lineHeight: 1.3
-            text: "Type what to search for.\nTab switches search engine \u00b7 a web address opens directly."
+            text: Glass.t("Tab switches the search engine.\nA web address opens directly.", "Tab để đổi công cụ tìm.\nGõ địa chỉ web thì mở thẳng.")
         }
     }
 
@@ -308,32 +298,19 @@ PhoneCard {
                         }
                     }
 
-                    // The hard shadow the phone's buttons all have.
-                    Rectangle {
-                        x: 4
-                        y: 4 + (fav.hot ? 4 : 0)
-                        width: 60
-                        height: 60
-                        radius: 30
-                        color: mt.pLineShadow
-                        antialiasing: true
-                    }
 
                     Rectangle {
                         anchors.fill: parent
                         radius: 30
-                        color: root.accents[fav.index % root.accents.length]
-                        border.width: fav.on ? 5 : 3
-                        border.color: mt.pLine
-                        antialiasing: true
+                        color: fav.on ? Glass.active : (favArea.containsMouse ? Glass.fillHover : Glass.fill)
 
                         Text {
                             anchors.centerIn: parent
                             text: fav.modelData.name.charAt(0)
-                            color: mt.surface
-                            font.family: mt.fontFamily
+                            color: fav.on ? Glass.activeInk : Glass.ink
+                            font.family: Glass.font
                             font.pixelSize: 30
-                            font.weight: Font.ExtraBold
+                            font.weight: Font.DemiBold
                         }
                     }
                 }
@@ -345,10 +322,10 @@ PhoneCard {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: fav.modelData.name
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 14
-                    font.weight: fav.on ? Font.ExtraBold : Font.Bold
+                    color: Glass.ink
+                    font.family: Glass.font
+                    font.pixelSize: 18
+                    font.weight: fav.on ? Font.DemiBold : Font.Medium
                     opacity: fav.on ? 1 : 0.75
                 }
 

@@ -25,6 +25,8 @@ Singleton {
 
     // niri's own workspace objects, see NiriMath.js; empty until the stream sends them
     property var workspaces: []
+    property var keyboardLayouts: ({ names: [], index: 0 })
+    readonly property string keyboardLayoutCode: NM.layoutCode(root.keyboardLayouts)
 
     // the workspace id a click asked for, null when nothing waits for the request socket
     property var pendingWorkspaceId: null
@@ -86,6 +88,12 @@ Singleton {
             return
         }
 
+        const nextLayout = NM.applyKeyboardLayoutEvent(root.keyboardLayouts, message)
+        if (nextLayout !== null) {
+            root.keyboardLayouts = nextLayout
+            return
+        }
+
         const next = NM.applyEvent(root.workspaces, message)
 
         if (next === null)
@@ -122,6 +130,7 @@ Singleton {
 
             // the socket dropped: the old list is not true any more
             root.workspaces = []
+            root.keyboardLayouts = ({ names: [], index: 0 })
             eventsRetry.restart()
         }
 

@@ -1,8 +1,11 @@
+import "NotificationPopupPolicy.js" as PopupPolicy
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import QtQuick
+import "../modules/common/functions/NotificationPopupTimer.js" as PT
+import qs.services
 
 // The system side of notifications — with MediaSource.qml and
 // QuickSource.qml, one of the files that talk to the system. It makes the
@@ -19,24 +22,10 @@ import QtQuick
 //             an entry goes when you dismiss it (click / swipe it in the
 //             panel), when you clear them all (the "Notifications" tag),
 //             or when it's the oldest past `maxEntries`.
-//   toast     the notification that just arrived. There's no popup of its
-//             own any more: the Quick Panel (QuickPanel.qml) is the alert.
-//             When something arrives the phone comes up if it isn't
-//             already, buzzes, and shows this one as a card at the top of
-//             its screen (QuickPanelFace.qml's heads-up) for a few
-//             seconds. toastActive says whether that card is showing right
-//             now; toast itself stays put after so the card can keep its
-//             text while it slides away. `alerted` is the one-shot signal
-//             the phone listens to for its buzz.
-//
 //   popups    the stack of cards on screen (NotificationPopup.qml), newest
-//             first. Which of the two alerts a new notification gets is
-//             `alertStyle` (Settings > General, "notify.style"): "phone"
-//             (the default) does what the toast paragraph above describes
-//             and shows no popups; "popups" pushes it onto this stack and
-//             leaves the phone alone. A popup is only the announcement: its
-//             notification stays in `entries` (the Quick Panel's list) when
-//             the popup times out or is closed, and goes from there only
+//             first. A popup is only the announcement: its notification
+//             stays in `entries` (the phone's list) when the popup times
+//             out or is closed, and goes from there only
 //             when you dismiss it (right click or swipe on the popup, the
 //             same as in the list). The timing lives here, not in the cards:
 //             one 200 ms tick, which skips a popup while the pointer is on
@@ -52,8 +41,7 @@ import QtQuick
 // notification in the list; right click removes it.
 //
 // Do not disturb: shell.qml ties doNotDisturb to the Quick Panel's
-// Notifications tile — OFF means nothing announces itself (no popup, or no
-// rising / buzz / card in phone style). Notifications still arrive in the
+// Notifications tile — OFF means nothing announces itself (no popup). Notifications still arrive in the
 // panel's list, and "critical" ones (the app says it's urgent: low battery,
 // ...) always break through.
 //
@@ -87,12 +75,6 @@ Scope {
     property var entries: []
     readonly property int count: entries.length
 
-    property var toast: null
-    property bool toastActive: false
-
-    // "phone" | "popups": how a new notification announces itself (see the
-    // header). shell.qml binds it to the "notify.style" setting.
-    property string alertStyle: "phone"
     property bool popupsSuppressed: false
 
     // The popup stack: entries (the same objects as in `entries`), newest
@@ -102,14 +84,9 @@ Scope {
     // (key -> true while the pointer is on it) are plain bookkeeping.
     property var popups: []
     property string popupMonitor: ""
-    property int maxPopups: 4
+    property int maxPopups: 3
     property var popupLeft: ({})
     property var popupHeld: ({})
-
-    // Fired once for every notification that's allowed to alert (not held
-    // back by do-not-disturb) — QuickPanel.qml raises and buzzes the
-    // phone on it. Sent after toast / toastActive are already updated.
-    signal alerted(var entry)
 
     // The history keeps at most this many; the oldest are dropped first.
     property int maxEntries: 100
@@ -379,15 +356,9 @@ Scope {
         // Silent: still in the list, but nothing announces it. A screenshot's
         // own "copied" / "saved" note (the preview card already says so), and
         // everything while Edit Desktop is open (it would sit on the board).
-        const quiet = EditMode.active || isScreenshotNote(e)
-        if (!quiet && (!root.held || e.urgency === 2)) {
-            if (alertStyle === "popups") {
-                if (!popupsSuppressed)
-                    pushPopup(e)
-            } else {
-                showToast(e)
-            }
-        }
+        const quiet = EditMode.active || LockState.phase !== "idle" || isScreenshotNote(e)
+        if (!quiet && !popupsSuppressed && (!root.held || e.urgency === 2))
+            pushPopup(e)
     }
 
     // The shell's own screenshot confirmations (scripts/system/region-action.sh).
@@ -415,8 +386,6 @@ Scope {
         closeLive(list[i])
         list.splice(i, 1)
         commit(list)
-        if (toastActive && toast !== null && toast.key === key)
-            hideToast()
     }
 
     // A whole group (everything from one source) at once.
@@ -433,15 +402,12 @@ Scope {
                 list.push(entries[i])
         }
         commit(list)
-        if (toastActive && toast !== null && gone[toast.key])
-            hideToast()
     }
 
     function clearAll() {
         for (let i = 0; i < entries.length; i++)
             closeLive(entries[i])
         commit([])
-        hideToast()
         clearPopups()
     }
 
@@ -536,30 +502,11 @@ Scope {
         }
     }
 
-    // ===== the toast =====
-    function showToast(entry) {
-        toast = entry
-        toastActive = true
-        alerted(entry)
-        toastTimer.interval = readMs(entry)
-        toastTimer.restart()
-    }
 
     // How long an announcement stays (toast or popup): long ones a little
     // longer, critical ones longer still.
     function readMs(entry) {
-        const ms = 3500 + (entry.title.length + entry.body.length) * 45 + (entry.urgency === 2 ? 4000 : 0)
-        return Math.min(12000, Math.max(4500, ms))
-    }
-
-    function hideToast() {
-        toastActive = false
-        toastTimer.stop()
-    }
-
-    Timer {
-        id: toastTimer
-        onTriggered: root.hideToast()
+        return PopupPolicy.readMs(entry)
     }
 
     // ===== the popups =====
@@ -567,14 +514,14 @@ Scope {
         if (popups.length === 0)
             popupMonitor = Compositor.focusedOutput !== "" ? Compositor.focusedOutput
                 : (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
-        const list = [entry].concat(popups)
-        while (list.length > maxPopups) {
-            const old = list.pop()
+        const result = PopupPolicy.add(popups, entry, maxPopups)
+        for (const old of result.removed) {
             delete popupLeft[old.key]
             delete popupHeld[old.key]
         }
+        delete popupHeld[entry.key]
         popupLeft[entry.key] = readMs(entry)
-        popups = list
+        popups = result.list
     }
 
     // Closes popups only: the notifications stay in the history.
@@ -603,32 +550,25 @@ Scope {
             popups = []
     }
 
-    // The pointer is on a popup (stop its clock) or has left it (a moment
-    // more, so it doesn't vanish the instant you move away).
+    function releasePopupHolds() {
+        PT.releaseAllHolds({ left: popupLeft, held: popupHeld })
+    }
+
+    // The pointer is on a popup (pause its clock up to MAX_HOLD_MS) or has left
+    // it (grant a brief grace period if it was actually held).
     function holdPopup(key, held) {
-        if (popupLeft[key] === undefined)
-            return
-        if (held) {
-            popupHeld[key] = true
-        } else {
-            delete popupHeld[key]
-            popupLeft[key] = Math.max(popupLeft[key], 1500)
-        }
+        PT.setHold({ left: popupLeft, held: popupHeld }, key, held)
     }
 
     function tickPopups() {
-        const expired = []
-        for (let i = 0; i < popups.length; i++) {
-            const key = popups[i].key
-            if (popupHeld[key])
-                continue
-            const left = (popupLeft[key] === undefined ? 0 : popupLeft[key]) - popupTick.interval
-            popupLeft[key] = left
-            if (left <= 0)
-                expired.push(key)
-        }
+        const expired = PT.stepTick(popups, { left: popupLeft, held: popupHeld }, popupTick.interval)
         if (expired.length > 0)
             closePopups(expired)
+    }
+
+    onPopupsSuppressedChanged: {
+        if (popupsSuppressed)
+            releasePopupHolds()
     }
 
     // Only ticks while there is something on the stack.
@@ -640,13 +580,14 @@ Scope {
         onTriggered: root.tickPopups()
     }
 
-    // Switched from one style to the other in Settings: put the other
-    // one's leftovers away.
-    onAlertStyleChanged: {
-        if (alertStyle === "popups")
-            hideToast()
-        else
-            clearPopups()
+    // Drop announcements before locking, and never replay messages received while locked.
+    Connections {
+        target: LockState
+        function onPhaseChanged() {
+            if (LockState.phase !== "idle") {
+                root.clearPopups()
+            }
+        }
     }
 
     // Quickshell's defaults for what we tell apps we can display are what this needs —

@@ -51,23 +51,8 @@ Singleton {
     // (`lock.sleepDesktop`) turns it off: this then stays false and nothing is stopped.
     readonly property bool desktopAsleep: root.phase === "locked" && SettingsService.flag("lock.sleepDesktop")
 
-    // Which transition locking and unlocking play: the wallpaper switcher's
-    // style (Settings -> Desktop -> Wallpaper), so the lock feels like a
-    // wallpaper change. To pin one, replace the binding of `wantedStyle`
-    // with a style name ("sekaiRing", "star", "diagonalBlocks", "sekaiIris",
-    // "sekaiFlash" or "fade"). If that style's lock shader could not be loaded
-    // (its .qsb was never built), LockRing.qml sets styleFallback and the
-    // lock plays the ring instead, which always has a shader.
-    readonly property string wantedStyle: WallpaperService.transitionStyle
-    readonly property string transitionStyle: root.styleFallback ? "sekaiRing" : root.wantedStyle
-    property bool styleFallback: false
-    // Picking another style in Settings gets a fresh try.
-    onWantedStyleChanged: root.styleFallback = false
-
-    // How long it takes, both ways. Follows the style's own timing (the
-    // same as a wallpaper change in that style); put a number here instead
-    // (e.g. 900) to make locking / unlocking quicker.
-    readonly property int ringMs: WallpaperService.transitionMsFor(root.transitionStyle)
+    // How long the fade takes, both ways.
+    readonly property int ringMs: 420
 
     // Someone asked to lock while the unlock ring was still playing.
     property bool relockPending: false
@@ -80,8 +65,6 @@ Singleton {
         if (root.phase !== "idle")
             return
         root.lockedAt = new Date()
-        // With the "Random" transition: pick this lock's style now.
-        WallpaperService.rollLockStyle()
         root.phase = "locking"
     }
 
@@ -104,7 +87,6 @@ Singleton {
         if (root.phase !== "locked")
             return
         root.locked = false
-        WallpaperService.rollLockStyle()
         root.phase = "unlocking"
     }
 

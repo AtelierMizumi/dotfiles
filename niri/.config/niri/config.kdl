@@ -31,8 +31,8 @@ input {
     touchpad {
         // off
         tap
-        // dwt
-        // dwtp
+        dwt
+        dwtp
         // drag false
         // drag-lock
         natural-scroll
@@ -40,6 +40,8 @@ input {
         // accel-profile "flat"
         // scroll-method "two-finger"
         // disabled-on-external-mouse
+        scroll-factor 0.4
+        accel-speed 0
     }
 
     mouse {
@@ -130,6 +132,16 @@ workspace "coding" {
 }
 
 workspace "games" {
+    open-on-output "HDMI-A-1"
+}
+
+// Second laptop workspace (system monitor, extra browser) and the Steam workspace. Named so the generated
+// layout rules (scripts/niri-layout-rules) can target them. Declaration order = order on each output.
+workspace "monitor" {
+    open-on-output "eDP-1"
+}
+
+workspace "steam" {
     open-on-output "HDMI-A-1"
 }
 
@@ -301,6 +313,16 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
+// Environment variables for processes spawned directly by niri (keybinds, autostart, and child apps).
+// QT_QPA_PLATFORMTHEME="kde" loads KDEPlasmaPlatformTheme6 (read-only against Plasma's existing kdeglobals) so
+// Qt/KDE apps like Dolphin (Mod+E) render Breeze icons and the dark text palette identically to apps launched
+// from the shell. Scoped to the niri session; Plasma is unaffected.
+environment {
+    QT_QPA_PLATFORMTHEME "kde"
+    // Prevent blank Java AWT windows under xwayland-satellite.
+    _JAVA_AWT_WM_NONREPARENTING "1"
+}
+
 // Active shell (mizu or Noctalia, configured in ~/.config/niri/shell).
 // LC_TIME is set for the shell process only, so the clock shows Japanese weekday names and Plasma is unaffected. Note that apps it launches from its launcher inherit LC_TIME too.
 spawn-at-startup "~/.config/niri/scripts/shell-start"
@@ -383,12 +405,28 @@ window-rule {
     open-focused false
 }
 
+// Chrome windows opened or driven by Claude browser control must not take niri focus or switch workspace/monitor.
+// Revert: delete this block (backup of the previous config is kept in ~/.local/state/agent-artifacts/niri-focus/).
+window-rule {
+    match app-id=r#"^google-chrome$"#
+    open-focused false
+}
+
 // Float other Steam popup dialogs (friends list, chat, settings) freely, leaving the main library tiled.
 // The app-id regex is anchored so games ("steam_app_<id>") tile instead of floating.
 window-rule {
     match app-id=r#"^steam$"#
     exclude title=r#"^Steam$"#
     open-floating true
+}
+
+// Persona 5 Royal (Steam app 8181241): open tiled and fullscreen on the external games workspace, so it does not
+// spawn on the laptop panel or float without snapping.
+window-rule {
+    match app-id=r#"^steam_app_8181241$"#
+    open-on-workspace "games"
+    open-floating false
+    open-fullscreen true
 }
 
 // Example: block out two password managers from screen capture.
@@ -423,24 +461,40 @@ window-rule {
     default-column-width { proportion 1.0; }
 }
 
-// Autostarted apps go to the workspace of their group: browser, coding, then games (see the workspace nodes above).
+// Autostarted apps go to the workspace of their group (see the workspace nodes above).
+// External workspaces (coding, games, steam) are dynamically moved by apps-start to whichever
+// external monitor is connected (home HDMI-A-1 or office DP-x), falling back to eDP-1 when solo.
 window-rule {
-    match app-id=r#"^zen$"#
+    match app-id=r#"^com\.discord\.libdiscord$"#
+    match app-id=r#"^discord$"#
+    match app-id=r#"^ctdozlite$"#
+    match title=r#"^ctdozlite$"#
     open-on-workspace "browser"
 }
 
 window-rule {
-    match app-id=r#"^antigravity$"#
-    match app-id=r#"^zcode$"#
+    match app-id=r#"^Waydroid$"#
+    match app-id=r#"^com\.mitchellh\.ghostty$"#
+    open-on-workspace "monitor"
+}
+
+window-rule {
+    match app-id=r#"^zen$"#
+    match app-id=r#"^io\.missioncenter\.MissionCenter$"#
     open-on-workspace "coding"
 }
 
 window-rule {
-    match app-id=r#"^discord$"#
-    match app-id=r#"^zalo$"#
-    match app-id=r#"^Waydroid$"#
-    match app-id=r#"^steam$"# title=r#"^Steam$"#
+    match app-id=r#"^antigravity$"#
+    match app-id=r#"^com\.microsoft\.VSCode$"#
+    match app-id=r#"^code$"#
+    match app-id=r#"^zcode$"#
     open-on-workspace "games"
+}
+
+window-rule {
+    match app-id=r#"^steam$"# title=r#"^Steam$"#
+    open-on-workspace "steam"
 }
 
 binds {
@@ -466,7 +520,7 @@ binds {
     // Apps.
     Mod+T hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
     Mod+Return hotkey-overlay-title=null { spawn "ghostty"; }
-    Mod+E hotkey-overlay-title="Open the File Manager: nautilus" { spawn "nautilus"; }
+    Mod+E hotkey-overlay-title="Open the File Manager: Dolphin" { spawn "dolphin"; }
 
     // Typing language. Super+BackSpace cycles every engine of the fcitx5 group in profile order (keyboard-us ->
     // lotus -> anthy -> keyboard-us) through scripts/fcitx5-cycle; `fcitx5-remote -t` only toggled to the last used
@@ -489,6 +543,12 @@ binds {
 
     // Screenshot with an interactive selection (Print does the same on a laptop keyboard).
     Mod+Shift+S hotkey-overlay-title="Screenshot: select an area" { screenshot; }
+    Mod+Shift+G hotkey-overlay-title="Window layout: save current" { spawn-sh "~/.config/niri/scripts/niri-layout-save"; }
+    Mod+Shift+Y hotkey-overlay-title="Window layout: restore saved" { spawn-sh "~/.config/niri/scripts/niri-layout-restore"; }
+
+    // Display mode (Windows+P style): PC only / Extend / Duplicate / Second only. XF86Display is the laptop's Fn key.
+    Mod+P hotkey-overlay-title="Display mode: PC / extend / duplicate / second" { spawn-sh "~/.config/niri/scripts/shell-ipc display"; }
+    XF86Display { spawn-sh "~/.config/niri/scripts/shell-ipc display"; }
 
     // Brightness for keyboards without brightness keys (the Sofle): the thumb keys Minus and Equal.
     Mod+Alt+Minus allow-when-locked=true hotkey-overlay-title="Brightness down" { spawn-sh "~/.config/niri/scripts/shell-ipc brightness-down"; }
@@ -761,6 +821,16 @@ debug {
     honor-xdg-activation-with-invalid-serial
 }
 
+// Glass: no layer rule for the mizu-* surfaces. The shell asks for blur itself, in the shape of each pane, and niri then
+// blurs the wallpaper alone, the cheap kind. A `background-effect` rule would cover the whole of a surface that asks for
+// nothing at the moment: with one, the bar and every window vanished behind the phone's screen-wide window.
+
 // Focus-ring colors from the wallpaper palette, rendered by Noctalia's niri-colors user template. Includes are
 // positional, so this stays after the layout block; optional because the file only exists after the first render.
 include optional=true "colors.kdl"
+
+// GPU render override for osu! A/B tests. Managed by scripts/niri-render-gpu; optional, so a missing file changes nothing.
+include optional=true "gpu.kdl"
+
+// Per-app workspace and size rules generated from the saved layout (niri-layout-save); later rules win.
+include optional=true "layout-rules.kdl"

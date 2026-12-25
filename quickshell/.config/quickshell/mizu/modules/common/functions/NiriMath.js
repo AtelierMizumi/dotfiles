@@ -172,3 +172,32 @@ function focusedOutput(workspaces) {
 
     return null
 }
+
+// Keyboard layout stream events (`KeyboardLayoutsChanged`, `KeyboardLayoutSwitched`),
+// returning a new `{ names, index }` state or null when unchanged.
+function applyKeyboardLayoutEvent(layoutState, event) {
+    const changed = event.KeyboardLayoutsChanged
+    if (changed && changed.keyboard_layouts) {
+        return {
+            names: Array.isArray(changed.keyboard_layouts.names) ? changed.keyboard_layouts.names : [],
+            index: typeof changed.keyboard_layouts.current_idx === "number" ? changed.keyboard_layouts.current_idx : 0
+        }
+    }
+
+    const switched = event.KeyboardLayoutSwitched
+    if (switched && typeof switched.idx === "number") {
+        return {
+            names: layoutState && Array.isArray(layoutState.names) ? layoutState.names : [],
+            index: switched.idx
+        }
+    }
+
+    return null
+}
+
+function layoutCode(layoutState) {
+    if (!layoutState || !Array.isArray(layoutState.names) || layoutState.names.length <= 1)
+        return ""
+    const name = layoutState.names[layoutState.index]
+    return name ? String(name).slice(0, 2).toUpperCase() : ""
+}

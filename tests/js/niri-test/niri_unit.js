@@ -6,7 +6,7 @@ const locate = require("../lib/locate.js")
 
 const src = fs.readFileSync(locate("modules/common/functions/NiriMath.js"), "utf8").replace(".pragma library", "")
 const N = {}
-new Function("N", src + ";N.parse=parse;N.applyEvent=applyEvent;N.activeOn=activeOn;N.occupiedOn=occupiedOn;N.idOf=idOf;N.focusedOutput=focusedOutput;")(N)
+new Function("N", src + ";N.parse=parse;N.applyEvent=applyEvent;N.activeOn=activeOn;N.occupiedOn=occupiedOn;N.idOf=idOf;N.focusedOutput=focusedOutput;N.applyKeyboardLayoutEvent=applyKeyboardLayoutEvent;N.layoutCode=layoutCode;")(N)
 
 const workspace = (id, idx, output, extra) => Object.assign({
     id, idx, name: null, output, is_urgent: false, is_active: false, is_focused: false, active_window_id: null,
@@ -95,3 +95,21 @@ assert.strictEqual(N.focusedOutput(toHdmi), "HDMI-A-1")
 assert.strictEqual(N.focusedOutput([]), null)
 assert.strictEqual(N.focusedOutput(state.map(w => Object.assign({}, w, { is_focused: false }))), null)
 console.log("ok  focusedOutput follows the focused workspace")
+
+// 10. keyboard layout events
+const klEmpty = { names: [], index: 0 }
+assert.strictEqual(N.layoutCode(klEmpty), "")
+const kl1 = N.applyKeyboardLayoutEvent(klEmpty, line({ KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)"], current_idx: 0 } } }))
+assert.deepStrictEqual(kl1, { names: ["English (US)"], index: 0 })
+assert.strictEqual(N.layoutCode(kl1), "", "single layout hides badge")
+
+const kl2 = N.applyKeyboardLayoutEvent(klEmpty, line({ KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)", "Vietnamese"], current_idx: 1 } } }))
+assert.deepStrictEqual(kl2, { names: ["English (US)", "Vietnamese"], index: 1 })
+assert.strictEqual(N.layoutCode(kl2), "VI")
+
+const klSwitched = N.applyKeyboardLayoutEvent(kl2, line({ KeyboardLayoutSwitched: { idx: 0 } }))
+assert.deepStrictEqual(klSwitched, { names: ["English (US)", "Vietnamese"], index: 0 })
+assert.strictEqual(kl2.index, 1, "input layout state is not mutated")
+assert.strictEqual(N.layoutCode(klSwitched), "EN")
+assert.strictEqual(N.applyKeyboardLayoutEvent(kl2, line({ Ok: "Handled" })), null)
+console.log("ok  keyboard layout events and layoutCode")

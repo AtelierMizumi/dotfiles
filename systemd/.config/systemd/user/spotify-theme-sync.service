@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync Mizu palette into the Spicetify theme
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B %h/Projects/Tools/dotfiles/scripts/spotify-theme-sync.py

@@ -6,8 +6,8 @@ import qs.services
 Item {
     id: root
 
-    property var launcher: null
-    property var quickPanel: null
+    required property var phone
+    required property var source      // QuickSource
 
     IpcHandler {
         target: "mizu"
@@ -66,40 +66,14 @@ Item {
             L2dService.cacheClean()
         }
 
-        function launcher(): void {
-            if (!root.launcher) return
-            if (root.launcher.open) {
-                root.launcher.close()
-            } else {
-                root.launcher.openOn(Compositor.focusedScreen())
-            }
-        }
-
-        function quick(): void {
-            if (!root.quickPanel) return
-            root.quickPanel.toggleOn(Compositor.focusedScreen())
-        }
-
-        function settings(): void {
-            if (!root.quickPanel) return
-            if (root.quickPanel.settingsOpen) {
-                root.quickPanel.close()
-            } else {
-                root.quickPanel.openSettings(Compositor.focusedScreen())
-            }
-        }
-
-        function clipboard(): void {
-            if (!root.launcher) return
-            if (root.launcher.open) {
-                root.launcher.close()
-            } else {
-                root.launcher.openWithText(Compositor.focusedScreen(), "clip ")
-            }
-        }
+        function launcher(): void { root.phone.toggleOn(Compositor.focusedScreen(), "drawer") }
+        function display(): void { root.phone.toggleOn(Compositor.focusedScreen(), "cast") }
+        function quick(): void { root.phone.toggleOn(Compositor.focusedScreen(), "control") }
+        function settings(): void { root.phone.open && root.phone.place === "settings" ? root.phone.close() : root.phone.openSettings(Compositor.focusedScreen(), "") }
+        function clipboard(): void { root.phone.openMode("clip", true) }
 
         function dnd(): void {
-            QuickSource.toggleNotifications()
+            root.source.toggleNotifications()
         }
 
         function lock(): void {

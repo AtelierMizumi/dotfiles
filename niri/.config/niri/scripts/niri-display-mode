@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Display mode switcher bound to Mod+P (like Windows+P / GNOME / KDE): niri-display-mode [pc|extend|second|mirror|menu]
+#   pc      laptop panel only; every external output is turned off (also clears a "ghost" output that stays
+#           connected after the cable is gone, and moves its workspaces back to the panel)
+#   extend  laptop panel at 0,0 with external outputs chained to its right
+#   second  external output only (refuses when none is connected, so you never end on a black screen)
+#   mirror  extend, then mirror the panel onto the first external output with wl-mirror (niri cannot mirror itself)
+# With no argument, or `menu`, a zenity list asks which mode to use. Changes are temporary (niri msg output),
+# so a niri config reload or a restart returns to config.kdl.
+set -euo pipefail
+
+mode="${1:-menu}"
+
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Display" "$1" "${2-}" || true; }
+die() { notify "Display mode failed" "$1"; echo "niri-display-mode: $1" >&2; exit 1; }
+
+outputs_json() { niri msg --json outputs; }
+
+# internal = the laptop panel (eDP/LVDS/DSI); external = everything else, in niri's order.
+internal=""
+externals=()
+load_outputs() {
+  local json name
+  json=$(outputs_json) || die "cannot query niri outputs (are you inside niri?)"
+  internal=""
+  externals=()
+  while IFS= read -r name; do
+    [[ -n $name ]] || continue
+    if [[ $name =~ ^(eDP|LVDS|DSI) ]]; then internal="$name"; else externals+=("$name"); fi
+  done < <(jq -r 'keys[]' <<<"$json")
+}
+
+# logical_width <output>: current logical width, or 1920 when unknown.
+logical_width() { outputs_json | jq -r --arg n "$1" '.[$n].logical.width // 1920'; }
+
+stop_mirror() { pkill -x wl-mirror 2>/dev/null || true; }
+
+mode_pc() {
+  [[ -n $internal ]] || die "no laptop panel found"
+  niri msg output "$internal" on
+  local o
+  for o in "${externals[@]}"; do niri msg output "$o" off; done
+  niri msg output "$internal" position set 0 0
+}
+
+mode_extend() {
+  [[ -n $internal ]] || die "no laptop panel found"
+  niri msg output "$internal" on
+  niri msg output "$internal" position set 0 0
+  local x o
+  x=$(logical_width "$internal")
+  for o in "${externals[@]}"; do
+    niri msg output "$o" on
+    niri msg output "$o" position set "$x" 0
+    x=$((x + $(logical_width "$o")))
+  done
+}
+
+mode_second() {
+  ((${#externals[@]} > 0)) || die "no external screen connected"
+  local o x=0
+  for o in "${externals[@]}"; do
+    niri msg output "$o" on
+    niri msg output "$o" position set "$x" 0
+    x=$((x + $(logical_width "$o")))
+  done
+  [[ -z $internal ]] || niri msg output "$internal" off
+}
+
+mode_mirror() {
+  ((${#externals[@]} > 0)) || die "no external screen connected"
+  command -v wl-mirror >/dev/null 2>&1 || die "wl-mirror is not installed (pkg wl-mirror)"
+  mode_extend
+  nohup wl-mirror --fullscreen --fullscreen-output "${externals[0]}" "$internal" >/dev/null 2>&1 &
+}
+
+menu() {
+  command -v zenity >/dev/null 2>&1 || die "zenity is not installed; pass pc|extend|second|mirror"
+  zenity --list --radiolist --title="Display mode" --text="Choose how to use your screens" \
+    --width=360 --height=300 --hide-header --column="" --column="mode" --column="" --hide-column=2 \
+    TRUE pc "PC screen only" FALSE extend "Extend" FALSE mirror "Duplicate" FALSE second "Second screen only" \
+    2>/dev/null || true
+}
+
+if [[ $mode == menu ]]; then
+  mode=$(menu)
+  [[ -n $mode ]] || exit 0
+fi
+
+case "$mode" in
+  pc | extend | second | mirror) ;;
+  *) echo "usage: niri-display-mode [pc|extend|second|mirror|menu]" >&2; exit 2 ;;
+esac
+
+load_outputs
+stop_mirror
+"mode_$mode"
+notify "Display: $mode"

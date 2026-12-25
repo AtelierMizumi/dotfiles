@@ -63,9 +63,9 @@ Singleton {
     property bool bluetoothOn: false
     property string bluetoothDevice: ""   // first connected device
 
-    // Off, on with nothing connected, and a device connected each have their own.
-    readonly property string bluetoothIcon: !root.bluetoothOn ? "bluetooth_disabled"
-        : (root.bluetoothDevice !== "" ? "bluetooth_connected" : "bluetooth")
+    // One glyph while it is on: the "connected" one has dots beside it that fall apart at this size. `bluetoothState`
+    // tells the two apart.
+    readonly property string bluetoothIcon: root.bluetoothOn ? "bluetooth" : "bluetooth_disabled"
     readonly property string bluetoothState: !root.bluetoothOn ? "off"
         : (root.bluetoothDevice !== "" ? "on" : "idle")
     readonly property string bluetoothDetail: !root.bluetoothOn ? "Bluetooth: off"

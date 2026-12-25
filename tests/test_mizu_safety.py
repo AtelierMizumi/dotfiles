@@ -31,7 +31,13 @@ ALLOWED_PROGRAMS = {
     "systemd-inhibit", "systemctl", "loginctl", "python3", "pkill", "setsid", "nice", "magick", "busctl",
     # setpriv only sets PR_SET_PDEATHSIG, so a helper (the Keep Awake inhibitor) dies with the shell; no new rights.
     "setpriv",
+    # OnePlus 13 remote control (services/PhoneLinkService.qml): explicit --serial only, never Waydroid; timeout bounds adb.
+    "scrcpy", "adb", "timeout",
 }
+
+# What the Control Centre's tiles switch (services/ToggleTool.qml, `run`; WaydroidService.qml, `spawn`): the owner's own tools
+# for DNS and VPN, input methods and Android.
+TILE_PROGRAMS = {"dns", "warp-cli", "tailscale", "pactl", "fcitx5-remote", "waydroid"}
 
 # Modules, services and scripts of the upstream tree that milestone 1 does not carry (spec section 5).
 REMOVED = [
@@ -120,13 +126,30 @@ class ForbiddenContentTest(unittest.TestCase):
                         found.append(f"{relative}:{number}: starts {program!r}")
         self.assertEqual(found, [], report(found))
 
+    def test_the_tiles_only_run_their_own_programs(self):
+        found = []
+        for path in sorted((MIZU / "services").glob("*.qml")):
+            text = path.read_text(encoding="utf-8")
+            if "ToggleTool {" not in text:
+                continue
+            calls = re.findall(r"\b(?:run|spawn)\((.*)", text) + re.findall(r'"[\w-]+-o(?:n|ff)": \[.*', text)
+            for program in re.findall(r'\[\s*"([^"]+)"', "\n".join(calls)):
+                if program not in TILE_PROGRAMS:
+                    found.append(f"{path.name}: runs {program!r}")
+        self.assertEqual(found, [], report(found))
+
 
 # Where a hex color may be written: the token adapter and the defaults (neutral fallbacks), and the night-light ramp,
-# which is a physical scale of color temperatures and not a theme color.
+# which is a physical scale of color temperatures and not a theme color. The OnePlus phone adds two: OneLook.qml is its
+# token file (ColorOS' own fixed colors), and OnePlusBody.qml paints a
+# real object (steel, glass, lenses).
 HEX_ALLOWED = {
     "modules/common/ThemeSet.qml",
     "modules/common/Tokens.qml",
     "modules/mizu/quickPanel/NightLightDialog.qml",
+    "modules/mizu/oneplus/OneLook.qml",
+    "modules/common/glass/Glass.qml",      # v3: the one look of the shell
+    "modules/mizu/oneplus/OnePlusBody.qml",
 }
 
 
@@ -154,6 +177,20 @@ class RemovedModulesTest(unittest.TestCase):
     def test_every_compiled_shader_has_its_source(self):
         orphans = [str(p.relative_to(MIZU)) for p in MIZU.rglob("*.qsb") if not p.with_suffix("").exists()]
         self.assertEqual(orphans, [], f"qsb files without source: {orphans}")
+
+    def test_logs_of_outside_text_cannot_start_a_new_log_line(self):
+        """shell-start restarts the shell on a `WARN: Graphics device lost` line, so text from the web (media title,
+        art url, tray ids) must have its line breaks replaced before it reaches console.log / console.warn."""
+        sites = {
+            "services/MediaSource.qml": '"[media] "',
+            "services/TraySource.qml": '"[tray] " + items.length',
+            "modules/mizu/bar/MediaPill.qml": "couldn't load cover art from",
+        }
+        for rel, marker in sites.items():
+            text = (MIZU / rel).read_text()
+            start = text.index(marker)
+            call = text[start:start + 160]
+            self.assertIn(r"replace(/[\r\n]+/g", call, f"{rel}: unsanitised log of outside text: {call}")
 
 
 if __name__ == "__main__":

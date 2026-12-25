@@ -471,8 +471,7 @@ var MAX_OVERLAP = 1.5
 // stretched over the break. A FAST ENTRY (the next stamp is far sooner than this line could
 // be sung) is not squeezed into the room: that made its words rush through and the line
 // finish at once, out of step with the voice. It takes nearly its own time and runs on a
-// little under the next line (which is when the line before keeps its place, see
-// LyricsLine.qml).
+// little under the next line.
 function sungSpan(text, room, rate, known) {
     var roomOk = isFinite(room) && room > 0
     if (known !== undefined && known > 0)

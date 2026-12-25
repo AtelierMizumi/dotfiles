@@ -54,7 +54,7 @@ Scope {
     // The bar is drawn in the Capsule style: the dropdown and the menu card wear its
     // rim / shadow / body colours (Pill.capRim). A standing bar draws Float, which
     // Bar.qml's barStyle already reports as 0.
-    readonly property bool capsuleStyle: !!root.parentWindow && root.parentWindow.barStyle === 3
+    readonly property bool capsuleStyle: !!root.parentWindow && (root.parentWindow.barStyle === 3 || root.parentWindow.barStyle === 4)
 
     // The edge the bar is on, so the popups grow out of it and shrink back into it.
     readonly property string barEdge: root.parentWindow && root.parentWindow.barPosition

@@ -49,12 +49,12 @@ cp "$CONF_FILE" "$BACKUP_FILE"
 # Prepare Catppuccin theme
 mkdir -p "$CATPPUCCIN_DIR"
 if [[ -d "/tmp/refind-catppuccin" ]]; then
-  cp -r /tmp/refind-catppuccin/assets "$CATPPUCCIN_DIR/"
+  cp -R /tmp/refind-catppuccin/assets "$CATPPUCCIN_DIR/"
   cp /tmp/refind-catppuccin/*.conf "$CATPPUCCIN_DIR/"
 else
   echo "==> Cloning catppuccin/refind..."
   git clone --depth=1 https://github.com/catppuccin/refind.git /tmp/refind-catppuccin-install
-  cp -r /tmp/refind-catppuccin-install/assets "$CATPPUCCIN_DIR/"
+  cp -R /tmp/refind-catppuccin-install/assets "$CATPPUCCIN_DIR/"
   cp /tmp/refind-catppuccin-install/*.conf "$CATPPUCCIN_DIR/"
   rm -rf /tmp/refind-catppuccin-install
 fi

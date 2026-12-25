@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Single-instance launcher for Persona 5 Royal (non-Steam shortcut, Steam appid 2942264002).
+#
+# Steam runs this as the shortcut target. If the game is already running, this process stays
+# alive until the game exits, so Steam keeps the game "running" and Play stays disabled.
+# Otherwise it starts the game with the same Proton command Steam used before.
+#
+# Overrides (used by tests/test_p5r_launch.sh):
+#   P5R_EXE, P5R_RUNNING_PATTERN, P5R_POLL_SECONDS, P5R_COMPAT_DATA, P5R_LAUNCH_CMD
+set -euo pipefail
+
+STEAM_DIR="${STEAM_DIR:-$HOME/.local/share/Steam}"
+GAME_EXE="${P5R_EXE:-/mnt/Baracuda/Games/P5R/P5R.exe}"
+# The Windows process for the game ends in "\P5R.exe"; Proton wrapper command lines use "/" and do not match.
+RUNNING_PATTERN="${P5R_RUNNING_PATTERN:-\\\\P5R\\.exe\$}"
+POLL_SECONDS="${P5R_POLL_SECONDS:-5}"
+COMPAT_DATA="${P5R_COMPAT_DATA:-$STEAM_DIR/steamapps/compatdata/2942264002}"
+PROTON_DIR="${P5R_PROTON_DIR:-/usr/share/steam/compatibilitytools.d/proton-cachyos-slr}"
+RUNTIME_ENTRY="${P5R_RUNTIME_ENTRY:-$STEAM_DIR/steamapps/common/SteamLinuxRuntime_4/_v2-entry-point}"
+
+is_running() {
+  pgrep -f "$RUNNING_PATTERN" >/dev/null 2>&1
+}
+
+if is_running; then
+  # Stay alive as the Steam-tracked process so the library shows the game as running.
+  while is_running; do
+    sleep "$POLL_SECONDS"
+  done
+  exit 0
+fi
+
+export PROTON_DISABLE_LSTEAMCLIENT=1
+export PROTON_ENABLE_WAYLAND=1
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __VK_LAYER_NV_optimus=NVIDIA_only
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export STEAM_COMPAT_DATA_PATH="$COMPAT_DATA"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAM_DIR"
+export STEAM_COMPAT_APP_ID=0
+export SteamAppId=8181241
+
+if [[ -n "${P5R_LAUNCH_CMD:-}" ]]; then
+  exec "$P5R_LAUNCH_CMD" "$@"
+fi
+
+cd "$(dirname "$GAME_EXE")"
+exec "$RUNTIME_ENTRY" --verb=waitforexitandrun -- "$PROTON_DIR/proton" waitforexitandrun "$GAME_EXE" "$@"

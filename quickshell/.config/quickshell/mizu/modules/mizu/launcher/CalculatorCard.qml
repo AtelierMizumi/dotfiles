@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import "Calc.js" as Calc
-import qs.modules.common
+import qs.modules.common.glass
 import qs.modules.mizu.phone
 
 // The calculator of the Apps screen, made for the phone: it is drawn at the
@@ -23,9 +23,6 @@ import qs.modules.mizu.phone
 //           The taller the page, the more of them show.
 PhoneCard {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string expr: ""
     // Newest last: [{ expr: "12*3", result: "36" }, ...]
@@ -57,17 +54,7 @@ PhoneCard {
     readonly property real displayH: pageH - padH - 12
 
     // pale key, operator key (cyan), pink key, "=" (cyan -> mint like an ON tile)
-    readonly property color fnFill: mt.pSurfaceHover
-    readonly property color opFill: mt.accentCyan
-    readonly property color clearFill: ScrapbookTheme.tapePink
-    readonly property color darkInk: mt.colBorder
-
-    Gradient {
-        id: equalsGradient
-        GradientStop { position: 0.0; color: mt.accentCyan }
-        GradientStop { position: 1.0; color: mt.accentMint }
-    }
-
+    readonly property color fnFill: Glass.fillHover
     // ===== the display =====
     PhonePlate {
         id: display
@@ -106,10 +93,10 @@ PhoneCard {
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideLeft
                         text: Calc.pretty(modelData.expr) + "  =  " + Calc.group(modelData.result)
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: Glass.inkSoft
+                        font.family: Glass.font
                         font.pixelSize: 20
-                        font.weight: Font.Bold
+                        font.weight: Font.Medium
                         opacity: histArea.containsMouse ? 1 : 0.8
                     }
 
@@ -132,8 +119,7 @@ PhoneCard {
             height: 52
             icon: "content_copy"
             iconSize: 24
-            fill: mt.accentMint
-            ink: root.darkInk
+            lit: true
             enabled: root.hasAnswer
             onClicked: root.copyResult()
         }
@@ -150,8 +136,8 @@ PhoneCard {
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideLeft
             text: root.expr === "" ? "0" : Calc.pretty(root.expr)
-            color: root.expr === "" ? mt.pInkSub : mt.pInk
-            font.family: mt.fontFamily
+            color: root.expr === "" ? Glass.inkSoft : Glass.ink
+            font.family: Glass.font
             font.pixelSize: 32
             font.weight: Font.DemiBold
         }
@@ -169,10 +155,10 @@ PhoneCard {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 26
             text: root.res.ok ? "= " + Calc.group(root.res.text) : (root.res.error !== "" && root.expr !== "" ? root.res.error : "")
-            color: root.res.ok ? mt.pInk : ScrapbookTheme.accentPink
-            font.family: mt.fontFamily
+            color: root.res.ok ? Glass.ink : Glass.warnInk
+            font.family: Glass.font
             font.pixelSize: root.res.ok ? 58 : 22
-            font.weight: Font.ExtraBold
+            font.weight: Font.DemiBold
         }
     }
 
@@ -241,13 +227,8 @@ PhoneCard {
             fontSize: kind === "op" || kind === "go" ? 40 : 34
             iconSize: 32
             autoRepeat: modelData.act === "back"
-            borderW: kind === "go" ? 4 : 3
-            fill: kind === "op" ? root.opFill
-                : kind === "clear" ? root.clearFill
-                : kind === "fn" ? root.fnFill
-                : mt.pSurface
-            fillGradient: kind === "go" ? equalsGradient : null
-            ink: kind === "op" || kind === "clear" || kind === "go" ? root.darkInk : mt.pInk
+            fill: kind === "op" || kind === "clear" || kind === "fn" ? root.fnFill : Glass.fill
+            lit: kind === "go"
 
             onClicked: {
                 switch (modelData.act) {

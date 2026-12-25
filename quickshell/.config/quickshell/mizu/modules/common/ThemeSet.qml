@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "functions/InkMath.js" as InkMath
 
 // One whole theme: every color, size and font the shell draws with.
 //
@@ -18,12 +19,29 @@ QtObject {
     readonly property bool mono: false
 
     // ===== Roles (all from Tokens) =====
-    readonly property color colBorder: Tokens.outline        // strong outline, shadows, dark text on accent fills
+    readonly property color colBorder: Tokens.outline        // strong outline and shadows; NOT text on a fill (see litInk)
     readonly property color colBg: Tokens.surface
     readonly property color accentCyan: Tokens.accent        // first stop of every lit gradient
     readonly property color accentMint: Tokens.accent2       // second stop
     readonly property color textWhite: Tokens.accentInk       // text and icons on accent fills
     readonly property color accentInk: Tokens.accentInk      // text on the bar's accent pills: 4.5:1 against the accent
+    // Text and icons on a lit fill. The outline colour is kept where it reads (nearly every dark palette), else the
+    // palette's accent ink, else white or black. Light palettes darken their accents, so the outline sank into them.
+    readonly property color litInk: inkOn([accentCyan, accentMint])   // on the accent gradient, or either end of it
+    function inkOn(fill) {                                            // on any other fill: a color, or a gradient's stops
+        return InkMath.inkOn(fillColors(fill), [colBorder, accentInk, Qt.color("white"), Qt.color("black")])
+    }
+    // The same inks, quieter (a subtitle): see-through by `alpha`, or less when that would be too faint.
+    function litInkSoft(alpha) {
+        return inkOnSoft([accentCyan, accentMint], alpha)
+    }
+    function inkOnSoft(fill, alpha) {
+        const c = inkOn(fill)
+        return Qt.rgba(c.r, c.g, c.b, InkMath.softAlpha(c, fillColors(fill), alpha))
+    }
+    function fillColors(fill) {   // attributeColors are "#rrggbb" strings
+        return (Array.isArray(fill) ? fill : [fill]).map(c => Qt.color(c))
+    }
     readonly property color onPicture: Qt.rgba(1, 1, 1, 1)   // text drawn straight over the wallpaper picture (with a dark edge)
 
     readonly property color surface: Tokens.surface
@@ -68,22 +86,9 @@ QtObject {
     readonly property color colDivider: Tokens.surfaceDivider
     readonly property color colSubText: Tokens.inkMuted
 
-    // The phone mock-up's plastics (PhoneBody.qml).
-    readonly property color phoneRimHighlight: Tokens.phoneRimHighlight
-    readonly property color phoneBezel: Tokens.phoneBezel
-    readonly property color phoneWallLight: Tokens.phoneWallLight
-    readonly property color phoneWallMid: Tokens.phoneWallMid
-    readonly property color phoneWallDark: Tokens.phoneWallDark
-    readonly property color phoneHardware: Tokens.phoneHardware
-    readonly property color phoneLens: Tokens.phoneLens
-    readonly property color phoneLensGlint: Tokens.phoneLensGlint
-    readonly property real phoneShadowAlpha: Tokens.phoneShadowAlpha
-
     // How the palette tool fitted each surface to the wallpaper behind it.
     readonly property color barHousing: Tokens.barHousing
     readonly property real barAlpha: Tokens.barAlpha
-    readonly property color phoneHousing: Tokens.phoneHousing
-    readonly property real phoneAlpha: Tokens.phoneAlpha
     readonly property color widgetHousing: Tokens.widgetHousing
     readonly property real widgetAlpha: Tokens.widgetAlpha
 
@@ -117,15 +122,9 @@ QtObject {
     readonly property int shadowOffset: 4
     readonly property int outerRingWidth: 4
 
-    // The phone's geometry: one place for the rim and bezel thickness, so PhoneBody and every dimming scrim that has
-    // to cover exactly the visible glass stay in step.
-    readonly property real phoneRimWidth: 10
-    readonly property real phoneBezelWidth: 9
-    readonly property real phoneScreenInset: phoneRimWidth + phoneBezelWidth
+    // The screen the phone's dialogs were laid out for: how far it is inside their 654 units, and its corners.
+    readonly property real phoneScreenInset: 19
     readonly property real phoneCornerRadius: 100
-
-    // The Quick Panel phone in its flat (2D) look: a setting, and always while Game Mode is on.
-    readonly property bool quickFlat: SettingsService.flag("quick.flat") || GameModeService.enabled
 
     // A standing bar (left or right edge): how wide the bar body and its pills are.
     readonly property int barVBody: 72
@@ -182,6 +181,14 @@ QtObject {
         for (let p = item; p; p = p.parent)
             if (p.capsuleBar === true)
                 return p.capsuleVertical === true
+        return false
+    }
+
+    // Is `item` inside a bar drawn in the Fluid acrylic style? Status_Bar.qml sets `fluidBar`.
+    function fluidFor(item) {
+        for (let p = item; p; p = p.parent)
+            if (p.fluidBar === true)
+                return true
         return false
     }
 

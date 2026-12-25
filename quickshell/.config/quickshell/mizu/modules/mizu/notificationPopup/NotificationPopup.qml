@@ -17,9 +17,8 @@ import qs.modules.common.widgets
 // then be dropped (drop(), when the card says finished()).
 //
 // Where: like the reload report (ReloadPopup.qml): top-right, clear of the
-// bar (a top bar pushes it down, a right bar pushes it left); with the bar
-// at the bottom it goes to the bottom-right corner, above the bar, and the
-// stack grows upward. One persistent window per screen, but only the
+// bar (a top bar pushes it down, a right bar pushes it left). The stack
+// stays at the top-right and grows downward. One persistent window per screen, but only the
 // monitor that was focused when the stack started to fill (source.popupMonitor)
 // shows it. The window is as tall as maxPopups cards; only the cards
 // themselves take the pointer (the mask), the rest of it lets clicks through.
@@ -33,16 +32,11 @@ Variants {
     // NotificationSource.qml; shell.qml hands it over.
     property var source: null
 
-    // The card is drawn at its design size (cardW x cardH) and the whole
-    // stack is then shrunk by this (1 = the old size).
-    readonly property real compact: 0.78
-    readonly property real cardW: 420
-    readonly property real cardH: 104
-    readonly property real shadowX: 5
-    readonly property real shadowY: 4
-    readonly property real cardGap: 12      // between cards
-    readonly property int gap: 14           // from the bar
-    readonly property int maxCards: root.source ? root.source.maxPopups : 4
+    readonly property real cardW: 380
+    readonly property real cardH: 96
+    readonly property real cardGap: 10      // between cards
+    readonly property int gap: 10           // from the bar
+    readonly property int maxCards: root.source ? root.source.maxPopups : 3
 
     model: Quickshell.screens
 
@@ -53,16 +47,29 @@ Variants {
         screen: modelData
 
         readonly property real uiScale: ShellScale.forScreen(win.screen)
-        readonly property real cardScale: win.uiScale * root.compact
+        readonly property real cardScale: win.uiScale
         readonly property string barPosition: BarPositionService.position
-        readonly property bool atBottom: win.barPosition === "bottom"
+        readonly property bool atBottom: false
         readonly property real barOffset: Math.round((BarPositionService.thickness + root.gap) * win.uiScale)
         readonly property real edgeGap: Math.round(16 * win.uiScale)
 
-        readonly property bool shown: root.source !== null
+        readonly property bool isTargetMonitor: root.source !== null
             && win.modelData.name === root.source.popupMonitor
+        readonly property bool shown: win.isTargetMonitor
             && !root.source.popupsSuppressed
             && notices.count > 0
+
+        onIsTargetMonitorChanged: win.sync()
+        onVisibleChanged: {
+            if (!win.visible) {
+                for (let i = notices.count - 1; i >= 0; i--) {
+                    if (notices.get(i).leaving)
+                        notices.remove(i)
+                }
+                if (root.source)
+                    root.source.releasePopupHolds()
+            }
+        }
 
         visible: win.shown
         color: "transparent"
@@ -83,8 +90,8 @@ Variants {
             right: win.barPosition === "right" ? win.barOffset : win.edgeGap
         }
 
-        implicitWidth: Math.ceil((root.cardW + root.shadowX) * win.cardScale)
-        implicitHeight: Math.ceil((root.maxCards * (root.cardH + root.shadowY) + (root.maxCards - 1) * root.cardGap) * win.cardScale)
+        implicitWidth: Math.ceil(root.cardW * win.cardScale)
+        implicitHeight: Math.ceil((root.maxCards * root.cardH + (root.maxCards - 1) * root.cardGap) * win.cardScale)
 
         // Only the cards take the pointer, in real window pixels (the cards
         // are drawn scaled by uiScale). Nothing showing: 1 px in the corner.
@@ -97,6 +104,10 @@ Variants {
             width: win.width
             height: win.shown ? Math.max(1, Math.min(win.height, hitArea.used)) : 1
         }
+
+        // The blur behind each card.
+        property var panes: []
+        BackgroundEffect.blurRegion: Region { regions: win.panes }
 
         // ===== the stack =====
         ListModel { id: notices }
@@ -118,15 +129,25 @@ Variants {
 
         // Bring the cards in step with source.popups (newest first).
         function sync() {
+            if (!win.isTargetMonitor || (root.source && root.source.popupsSuppressed)) {
+                if (notices.count > 0)
+                    notices.clear()
+                return
+            }
+
             const list = root.source ? root.source.popups : []
             const wanted = {}
             for (let i = 0; i < list.length; i++)
                 wanted[list[i].key] = true
 
-            for (let i = 0; i < notices.count; i++) {
+            for (let i = notices.count - 1; i >= 0; i--) {
                 const item = notices.get(i)
-                if (!wanted[item.key] && !item.leaving)
-                    notices.setProperty(i, "leaving", true)
+                if (!wanted[item.key]) {
+                    if (!win.visible)
+                        notices.remove(i)
+                    else if (!item.leaving)
+                        notices.setProperty(i, "leaving", true)
+                }
             }
 
             // Oldest of the new ones first, each inserted on top, so the
@@ -137,7 +158,7 @@ Variants {
                     continue
                 notices.insert(0, {
                     key: e.key,
-                    app: e.app,
+                    app: e.app + (e.groupCount > 1 ? " · " + e.groupCount : ""),
                     title: e.title,
                     body: e.body,
                     urgency: e.urgency,
@@ -150,6 +171,12 @@ Variants {
         Connections {
             target: root.source
             function onPopupsChanged() {
+                win.sync()
+            }
+            function onPopupsSuppressedChanged() {
+                win.sync()
+            }
+            function onPopupMonitorChanged() {
                 win.sync()
             }
         }
@@ -169,8 +196,13 @@ Variants {
                 verticalLayoutDirection: win.atBottom ? ListView.BottomToTop : ListView.TopToBottom
 
                 delegate: NotificationPopupCard {
+                    id: one
                     cardWidth: root.cardW
                     cardHeight: root.cardH
+                    glass.unit: win.cardScale
+                    onYChanged: one.glass.moved()
+                    Component.onCompleted: win.panes = win.panes.concat([one.blurRegion])
+                    Component.onDestruction: win.panes = win.panes.filter(p => p !== one.blurRegion)
 
                     onClosed: {
                         if (root.source)

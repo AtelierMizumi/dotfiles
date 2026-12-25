@@ -27,8 +27,8 @@ active_lines() {
 window_rule_has() {
   local patterns
   patterns=$(printf '%s\n' "$@")
-  active_lines "$CONFIG" | awk -v wanted="$patterns" '
-    BEGIN { n = split(wanted, pats, "\n") }
+  WANTED="$patterns" active_lines "$CONFIG" | awk '
+    BEGIN { n = split(ENVIRON["WANTED"], pats, "\n") }
     /^[[:space:]]*window-rule[[:space:]]*\{/ { inblk = 1; for (i = 1; i <= n; i++) hit[i] = 0 }
     inblk { for (i = 1; i <= n; i++) if (index($0, pats[i]) > 0) hit[i] = 1 }
     inblk && /^[[:space:]]*\}/ {
@@ -171,7 +171,7 @@ t_no_bind_needs_more_than_three_keys() {
 
 t_app_binds() {
   local pair combo text
-  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+E|spawn "nautilus"'; do
+  for pair in 'Mod+T|spawn "ghostty"' 'Mod+Return|spawn "ghostty"' 'Mod+E|spawn "dolphin"'; do
     combo=${pair%%|*}
     text=${pair#*|}
     has_bind "$combo" "$text" || fail "$combo does not run $text"
@@ -183,6 +183,31 @@ t_disabled_app_binds_stay_unbound() {
   active=$(active_lines "$CONFIG") || fail "config unreadable"
   ! grep -qE '^[[:space:]]*Mod\+B[[:space:]]' <<<"$active" || fail "Mod+B should remain unbound"
   ! grep -qE '^[[:space:]]*Mod\+C[[:space:]]' <<<"$active" || fail "Mod+C should remain unbound"
+}
+
+t_niri_directory_default_matches_the_file_manager_bind() {
+  grep -qxF 'inode/directory=org.kde.dolphin.desktop' "$ROOT/niri/.config/niri-mimeapps.list" ||
+    fail "Niri directory links do not open with Dolphin"
+}
+
+t_office_documents_default_to_wps_not_libreoffice() {
+  local file pair mime app
+  file="$ROOT/niri/.config/niri-mimeapps.list"
+  for pair in \
+    'application/msword|wps-office-wps.desktop' \
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document|wps-office-wps.desktop' \
+    'application/vnd.oasis.opendocument.text|wps-office-wps.desktop' \
+    'application/vnd.ms-excel|wps-office-et.desktop' \
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet|wps-office-et.desktop' \
+    'application/vnd.oasis.opendocument.spreadsheet|wps-office-et.desktop' \
+    'application/vnd.ms-powerpoint|wps-office-wpp.desktop' \
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation|wps-office-wpp.desktop' \
+    'application/vnd.oasis.opendocument.presentation|wps-office-wpp.desktop'; do
+    mime=${pair%%|*}
+    app=${pair#*|}
+    grep -qxF "$mime=$app;" "$file" || fail "$mime does not open with $app"
+  done
+  ! grep -qi 'libreoffice\|onlyoffice' "$file" || fail "niri-mimeapps must not reference LibreOffice or ONLYOFFICE"
 }
 
 t_shell_binds() {
@@ -318,15 +343,19 @@ t_apps_start_runs_after_shell_start() {
   [[ -n "$shell_at" && "$apps_at" -gt "$shell_at" ]] || fail "apps-start is not spawned after shell-start"
 }
 
-# Each autostarted app goes to its workspace by app-id; the workspace's open-on-output decides the monitor.
+# Each autostarted app goes to its workspace by app-id/title; the workspace's open-on-output decides the monitor.
 t_app_windows_open_on_their_workspace() {
-  window_rule_has 'app-id=r#"^zen$"#' 'open-on-workspace "browser"' || fail "zen does not open on the browser workspace"
-  window_rule_has 'app-id=r#"^antigravity$"#' 'open-on-workspace "coding"' || fail "Antigravity does not open on the coding workspace"
-  window_rule_has 'app-id=r#"^zcode$"#' 'open-on-workspace "coding"' || fail "ZCode does not open on the coding workspace"
-  window_rule_has 'app-id=r#"^discord$"#' 'open-on-workspace "games"' || fail "Discord does not open on the games workspace"
-  window_rule_has 'app-id=r#"^zalo$"#' 'open-on-workspace "games"' || fail "Zalo does not open on the games workspace"
-  window_rule_has 'app-id=r#"^Waydroid$"#' 'open-on-workspace "games"' || fail "Waydroid does not open on the games workspace"
-  window_rule_has 'app-id=r#"^steam$"#' 'title=r#"^Steam$"#' 'open-on-workspace "games"' || fail "the Steam main window does not open on the games workspace"
+  window_rule_has 'app-id=r#"^zen$"#' 'open-on-workspace "coding"' || fail "zen does not open on the coding workspace"
+  window_rule_has 'app-id=r#"^io\.missioncenter\.MissionCenter$"#' 'open-on-workspace "coding"' || fail "Mission Center does not open on the coding workspace"
+  window_rule_has 'app-id=r#"^antigravity$"#' 'open-on-workspace "games"' || fail "Antigravity does not open on the games workspace"
+  window_rule_has 'app-id=r#"^com\.microsoft\.VSCode$"#' 'open-on-workspace "games"' || fail "VS Code does not open on the games workspace"
+  window_rule_has 'app-id=r#"^zcode$"#' 'open-on-workspace "games"' || fail "ZCode does not open on the games workspace"
+  window_rule_has 'app-id=r#"^com\.discord\.libdiscord$"#' 'open-on-workspace "browser"' || fail "Discord does not open on the browser workspace"
+  window_rule_has 'title=r#"^ctdozlite$"#' 'open-on-workspace "browser"' || fail "ctdozlite does not open on the browser workspace"
+  ! grep -q 'app-id=r#"^zalo$"#' "$CONFIG" || fail "legacy zalo electron window rule is still present"
+  window_rule_has 'app-id=r#"^Waydroid$"#' 'open-on-workspace "monitor"' || fail "Waydroid does not open on the monitor workspace"
+  window_rule_has 'app-id=r#"^com\.mitchellh\.ghostty$"#' 'open-on-workspace "monitor"' || fail "Ghostty does not open on the monitor workspace"
+  window_rule_has 'app-id=r#"^steam$"#' 'title=r#"^Steam$"#' 'open-on-workspace "steam"' || fail "the Steam main window does not open on the steam workspace"
 }
 
 t_steam_windows_float_and_notifications_corner() {
@@ -338,11 +367,28 @@ t_steam_windows_float_and_notifications_corner() {
   grep -qF 'exclude title=r#"^Steam$"#' <<<"$active" || fail "steam popups not floating"
 }
 
+t_persona5_royal_opens_tiled_fullscreen_on_games_workspace() {
+  # Steam app 8181241 is Persona 5 Royal: it must open on the external games workspace, not floating,
+  # and fullscreen, so it does not spawn on the laptop panel or need manual fullscreen.
+  window_rule_has 'app-id=r#"^steam_app_8181241$"#' 'open-on-workspace "games"' 'open-floating false' 'open-fullscreen true' ||
+    fail "Persona 5 Royal (steam_app_8181241) is not opened tiled fullscreen on the games workspace"
+}
+
+t_qt_platformtheme_is_kde_in_environment() {
+  local block
+  block=$(active_lines "$CONFIG" | awk '/^environment[[:space:]]*\{/{inb=1} inb{print} inb && /^\}/{exit}')
+  [[ -n "$block" ]] || fail "no active environment block"
+  grep -qE '^[[:space:]]*QT_QPA_PLATFORMTHEME[[:space:]]+"kde"[[:space:]]*$' <<<"$block" ||
+    fail 'environment block does not set QT_QPA_PLATFORMTHEME "kde"'
+}
+
 t_no_env_leak() {
-  local active count
+  local active count bad_qt
   [[ -f "$CONFIG" ]] || fail "config missing"
-  ! grep -q 'QT_QPA_PLATFORMTHEME' "$CONFIG" || fail "QT_QPA_PLATFORMTHEME is set"
   active=$(active_lines "$CONFIG")
+  bad_qt=$(grep -E 'QT_QPA_PLATFORMTHEME' <<<"$active" | grep -vE '^[[:space:]]*QT_QPA_PLATFORMTHEME[[:space:]]+"kde"[[:space:]]*$' || true)
+  [[ -z "$bad_qt" ]] || fail "unexpected QT_QPA_PLATFORMTHEME override: $bad_qt"
+  ! grep -qE 'qt5ct|qt6ct' <<<"$active" || fail "qt5ct/qt6ct leaked into niri config"
   count=$(grep -c 'LC_TIME' <<<"$active")
   [[ "$count" -eq 0 ]] || fail "LC_TIME appears on $count active lines; environment variables should not leak into niri config"
 }

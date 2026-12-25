@@ -64,7 +64,7 @@ Item {
         width: Math.min(implicitWidth, root.maxLabel)
         elide: Text.ElideRight
         text: root.text.toUpperCase()
-        color: mt.colBorder
+        color: mt.inkOn(root.tone)
         font.family: mt.fontFamily
         font.pixelSize: 10
         font.weight: Font.ExtraBold

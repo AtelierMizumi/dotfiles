@@ -70,6 +70,7 @@ Item {
     Component.onCompleted: refreshShown()
 
     readonly property color warn: mt.danger
+    readonly property color warnInk: mt.inkOn(root.warn)
 
     implicitWidth: pill.implicitWidth
     implicitHeight: pill.implicitHeight
@@ -107,7 +108,7 @@ Item {
                 name: "mic"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
             MaterialIcon {
                 visible: root.audioShown
@@ -115,7 +116,7 @@ Item {
                 name: "graphic_eq"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
             MaterialIcon {
                 visible: root.screenShown
@@ -123,7 +124,7 @@ Item {
                 name: "screen_record"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
         }
 
@@ -139,7 +140,7 @@ Item {
                 name: "mic"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
             MaterialIcon {
                 visible: root.audioShown
@@ -147,7 +148,7 @@ Item {
                 name: "graphic_eq"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
             MaterialIcon {
                 visible: root.screenShown
@@ -155,7 +156,7 @@ Item {
                 name: "screen_record"
                 size: 16
                 fill: 1
-                color: mt.colBorder
+                color: root.warnInk
             }
         }
     }

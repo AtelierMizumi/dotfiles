@@ -12,11 +12,11 @@ import QtQuick
 // (issue #72). A window that maps as None and only turns OnDemand under the pointer
 // never takes it uninvited.
 //
-// Put one last in the window (on top, so nothing above takes the pointer from it; a
-// HoverHandler is passive, so clicks still go through) and use `wanted`:
+// Put what the window shows INSIDE it and use `wanted`. Hover goes to the topmost item that listens and to that item's
+// parents, to nothing else: laid over the content, as it used to be, it kept every button under it from lighting up.
 //
 //   WlrLayershell.keyboardFocus: keys.wanted ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-//   KeysOnPoint { id: keys }
+//   KeysOnPoint { id: keys; ScaleHost { ... } }
 Item {
     id: root
 

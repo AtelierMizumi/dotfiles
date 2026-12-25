@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - Mizu v3
+
+### Added
+- **Default `glass` Bar (`GlassBar`)**: slim `34 px` islands, compact fixed-width CPU/RAM/network slots, uniform battery-to-bell spacing with overlaid privacy dot, and dynamic center island width smoothly capped so long song titles never overlap side islands.
+- **Desktop Widget Glass Faces (`ClockFace` + `WeatherFace`)**: boxless minute-precision `ClockFace` with red hour-ones accent and readable translucent backing; `392×176` `WeatherFace` using `GlassPane` with real Open-Meteo 6-hour forecast and rain advice (`WeatherRows.js`).
+- **Phone v3 Side Panels & OnePlus 13 Remote Control**: `SidePanel.qml` with 14 panel views beside the 3D phone, replacing legacy `OnePlusDialogs.qml` and `quickPanel/` dialogs; `PhoneLinkService.qml` + `PhoneLinkParse.js` (`scrcpy 5.1` VA-API, explicit `--serial`, Waydroid excluded).
+
 ## [1.0.0] - 2026-10-26
 
 ### Added

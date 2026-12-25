@@ -21,7 +21,6 @@
 w=$(timeout 2 nmcli -t radio wifi 2>/dev/null)
 dev=$(timeout 2 nmcli -t -e no -f TYPE,STATE,CONNECTION dev 2>/dev/null)
 bshow=$(timeout 2 bluetoothctl show 2>/dev/null)
-bdevs=$(timeout 2 bluetoothctl devices Connected 2>/dev/null)
 
 s=; e=; b=; d=
 sf=0; ef=0
@@ -49,17 +48,20 @@ done <<EOT
 $bshow
 EOT
 
-# First "Device <mac> <name>" that has a name.
-while IFS= read -r line; do
-    case $line in
-        "Device "*)
-            rest=${line#"Device "}
-            case $rest in
-                *" "*) d=${rest#* }; break ;;
-            esac ;;
-    esac
-done <<EOT
+# Only query connected devices when the Bluetooth adapter is powered on.
+if [ "$b" = "yes" ]; then
+    bdevs=$(timeout 2 bluetoothctl devices Connected 2>/dev/null)
+    while IFS= read -r line; do
+        case $line in
+            "Device "*)
+                rest=${line#"Device "}
+                case $rest in
+                    *" "*) d=${rest#* }; break ;;
+                esac ;;
+        esac
+    done <<EOT
 $bdevs
 EOT
+fi
 
 printf 'wifi=%s\nssid=%s\neth=%s\nbt=%s\nbtdev=%s\n' "$w" "$s" "$e" "$b" "$d"

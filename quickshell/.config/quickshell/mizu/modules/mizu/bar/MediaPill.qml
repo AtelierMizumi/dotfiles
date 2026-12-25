@@ -35,6 +35,7 @@ Pill {
 
     property bool active: false
     property bool playing: false
+    property bool phoneOpen: false
     property string title: ""
     property string artist: ""
     property string artUrl: ""
@@ -129,7 +130,9 @@ Pill {
     // fires while there's nothing to click.
     pressed: mediaArea.pressed || root.keyPulse
 
-    implicitWidth: artWidth + dividerWidth + textMargin * 2
+    readonly property real dotsSpace: (!root.vertical && root.active && root.playing) ? (barDots.implicitWidth + 12) : 0
+
+    implicitWidth: artWidth + dividerWidth + textMargin * 2 + root.dotsSpace
         + Math.max(titleText.implicitWidth, artistText.visible ? artistText.implicitWidth : 0)
     width: root.vertical ? (root.capsule ? mt.capVChip : mt.barVPillWidth - 4) : Math.max(minWidth, Math.min(maxWidth, implicitWidth))
     // Standing bar: as tall as it is wide (plus the shadow), so the art
@@ -179,7 +182,7 @@ Pill {
                         color: root.ink
                         anchors.centerIn: parent
                         size: 22
-                        name: root.mediaIcon
+                        name: root.fluid ? "music_note" : root.mediaIcon
                     }
 
                     Image {
@@ -199,7 +202,7 @@ Pill {
 
                         onStatusChanged: {
                             if (status === Image.Error)
-                                console.warn("MediaPill: couldn't load cover art from " + source)
+                                console.warn(("MediaPill: couldn't load cover art from " + source).replace(/[\r\n]+/g, " "))
                         }
                     }
                 }
@@ -271,7 +274,7 @@ Pill {
             anchors.left: divider.right
             anchors.leftMargin: root.textMargin
             anchors.right: parent.right
-            anchors.rightMargin: root.textMargin
+            anchors.rightMargin: root.textMargin + root.dotsSpace
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             clip: true
@@ -288,7 +291,7 @@ Pill {
                 Text {
                     id: titleText
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
+                    horizontalAlignment: root.capsule ? Text.AlignLeft : Text.AlignHCenter
                     elide: Text.ElideRight
                     text: root.active ? root.title : "Nothing Playing"
                     color: root.ink
@@ -311,6 +314,26 @@ Pill {
                     font.weight: Font.Medium
                 }
             }
+        }
+
+        // Lightweight dot-matrix spectrum strip (only runs while visible & playing).
+        BarDots {
+            id: barDots
+            visible: !root.vertical && root.active && root.playing
+            anchors {
+                right: parent.right
+                rightMargin: 8
+                verticalCenter: parent.verticalCenter
+            }
+            active: root.playing
+            calm: root.phoneOpen ? 0.25 : 1.0
+            columns: 12
+            rows: 5
+            dotSize: 2.0
+            dotGapX: 1.4
+            dotGapY: 1.0
+            onColor: root.ink
+            offColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.22)
         }
 
         // "Scroll for volume", when this player has a volume.

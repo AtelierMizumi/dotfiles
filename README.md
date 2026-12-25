@@ -1,127 +1,50 @@
-<div align="center">
+# Mizu dotfiles
 
-# 🌊 Mizumi Dotfiles
+My Arch Linux desktop: the [niri](https://github.com/YaLTeR/niri) scrolling compositor, a glass shell written in [Quickshell](https://quickshell.outfoxxed.me), and a 3D phone that holds the controls. It is installed next to KDE Plasma, which stays as it was.
 
-**A modern, scrollable-tiling Wayland rice for Arch Linux driven by [niri](https://github.com/YaLTeR/niri)**  
-Featuring a dual-shell architecture (**Mizu** via Quickshell & **Noctalia** fallback) living **side-by-side with KDE Plasma** with absolute zero configuration leakage.
+![Mizu v3: clock, weather and calendar on the wallpaper, with the 3D phone holding the controls](docs/screenshots/v3-control.jpg)
 
-[![OS](https://img.shields.io/badge/OS-Arch_Linux-1793D1?logo=arch-linux&logoColor=white)](https://archlinux.org)
-[![Compositor](https://img.shields.io/badge/compositor-niri-8AADFF)](https://github.com/YaLTeR/niri)
-[![Shell](https://img.shields.io/badge/shell-Quickshell-7aa7ff)](https://quickshell.outfoxxed.me)
-[![Fallback](https://img.shields.io/badge/fallback-Noctalia-9aa5b8)](https://github.com/noctalia-dev/noctalia)
-[![WM coexistence](https://img.shields.io/badge/coexists-KDE_Plasma-1d99f3?logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
-[![Input](https://img.shields.io/badge/input-Fcitx5-4CAF50)](https://github.com/fcitx/fcitx5)
-[![Docs](https://img.shields.io/badge/Specification-SPECIFICATION.md-4ef2d2)](SPECIFICATION.md)
+[Install](#install) · [Shortcuts](#shortcuts) · [Specification](SPECIFICATION.md) · [Tiếng Việt](README.vi.md)
 
-[**📖 Full Specification & Architecture**](SPECIFICATION.md) · [**🇻🇳 Hướng Dẫn Sử Dụng (Usage)**](docs/USAGE.md) · [**⚡ Performance Telemetry**](docs/PERFORMANCE.md)
+![Mizu v3 without the phone: clock and weather over the wallpaper](docs/screenshots/v3-desktop.jpg)
 
-</div>
+## What's in it
 
----
+- **One glass look.** Bar, widgets, panels and the phone share the same surface, and take their colours from the wallpaper.
+- **A phone for a control centre.** A OnePlus 13 modelled in Blender holds the app drawer, Wi-Fi, sound, brightness and media. Drag with the right button to turn it.
+- **Your real phone, too.** Connect an Android phone with USB debugging and scrcpy shows it inside the drawn one. So far this is tested on an emulator only.
+- **Widgets for the day.** Clock, weather, calendar with read-only Google Calendar sync, notes and synced lyrics.
+- **A Live2D wallpaper,** if you want one, through [mizu-l2d](https://github.com/AtelierMizumi/mizu-l2d).
+- **Three keyboards in one key.** English, Vietnamese and Japanese through Fcitx5.
+- **A second shell in reserve.** If Mizu misbehaves, `scripts/switch-shell.sh noctalia` changes to [Noctalia](https://github.com/noctalia-dev/noctalia).
 
-> [!NOTE]
-> The desktop I use now is **Mizu v3**, with a new glass look and a 3D phone. It lives on [`feat/design-v3`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3) and has not been merged yet. This page describes the earlier version.
+## Which branch?
 
-## 🍱 Two Rices, One Codebase
-
-| Variant | Branch | Description |
-|---|---|---|
-| **Mizu Lite** | [`main`](https://github.com/AtelierMizumi/dotfiles) | Clean, minimal rice — static image wallpaper with dynamic Material You palette. |
-| **Mizu Full** | [`feat/mizu-l2d`](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d) | Everything in Lite + interactive [mizu-l2d](https://github.com/AtelierMizumi/mizu-l2d) wallpaper daemon, model browser, and live character theming. |
-
----
-
-## 📸 Visual Showcase
-
-<div align="center">
-
-### Desktop & Dynamic Theming
-*Every colour is automatically extracted from the wallpaper or active Live2D character.*
-
-![Desktop](docs/screenshots/desktop.jpg)
-
-### 🎬 Live2D Motion & Interaction Preview (Richelieu — 60 FPS)
-
-https://github.com/user-attachments/assets/b070eecb-941b-4eb0-bc86-1fac5ce8fecc
-
-</div>
-
-<div align="center">
-
-| | |
-|:---:|:---:|
-| ![Live2D Wallpaper](docs/screenshots/live2d-wallpaper.jpg) | ![Live2D Theme Palette](docs/screenshots/live2d-theme.jpg) |
-| **Interactive Live2D Background**<br/>Cubism Core on `wlr-layer-shell` with pointer follow | **Dynamic Palette Extraction**<br/>Tokens and niri focus rings generated from model textures |
-| ![Phone Launcher](docs/screenshots/launcher.jpg) | ![Quick Panel](docs/screenshots/quick-panel.jpg) |
-| **3D Perspective Phone Launcher**<br/>Smooth physics-based app grid rising from screen edge | **Quick Settings Panel**<br/>Wi-Fi, Bluetooth, Audio, Per-Monitor Brightness & Live2D tile |
-| ![Desktop Widgets](docs/screenshots/widgets.jpg) | ![Settings Panel](docs/screenshots/settings.jpg) |
-| **Desktop Widgets**<br/>Da Nang weather, calendar, clock, and player card | **Settings & Model Picker**<br/>Folder chips, paginated thumbnails, and placement controls |
-
-</div>
-
----
-
-## ✨ Highlights
-
-- 🧩 **Dual-Shell System:** Fluid [Quickshell](https://quickshell.outfoxxed.me/) desktop environment with [Noctalia](https://github.com/noctalia-dev/noctalia) as instant fallback. Hot-switchable via `scripts/switch-shell.sh`.
-- 🛡️ **KDE Plasma Zero-Leakage:** Strictly isolated environment variables, portals (`niri-portals.conf`), and MIME defaults (`niri-mimeapps.list`). Guaranteed byte-identical Plasma configs verified by `scripts/check-plasma-intact.sh`.
-- 🎨 **Adaptive Material-3 Theming:** `mizu_palette.py` & `l2d_palette.py` extract palette tokens and inject them into `~/.cache/mizu/tokens.json` and `~/.config/niri/colors.kdl` live.
-- 🖥️ **Integer Scaling & Hybrid Graphics:** 1.0 integer scaling on 144Hz & 120Hz displays. Compositor runs on low-power Intel iGPU (`renderD129`); compute/gaming offloads to NVIDIA dGPU via `prime-run`.
-- ⌨️ **Multilingual Typing:** Fcitx5 cyclic toggle between English (US) ➔ Vietnamese (Lotus) ➔ Japanese (Anthy).
-
----
-
-## ⌨️ Essential Keybindings
-
-| Key | Action |
+| Branch | What it is |
 |---|---|
-| <kbd>Mod</kbd> + <kbd>Return</kbd> / <kbd>Mod</kbd> + <kbd>T</kbd> | Launch Terminal (**Ghostty**) |
-| <kbd>Mod</kbd> + <kbd>B</kbd> | Launch Web Browser (**Zen Browser**) |
-| <kbd>Mod</kbd> + <kbd>E</kbd> | Launch File Manager (**Nautilus**) |
-| <kbd>Mod</kbd> + <kbd>D</kbd> | Toggle App Launcher |
-| <kbd>Mod</kbd> + <kbd>S</kbd> | Toggle Quick Settings Center |
-| <kbd>Mod</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Toggle Desktop Settings & Wallpaper Picker |
-| <kbd>Mod</kbd> + <kbd>BackSpace</kbd> | Cycle Input Method (US ➔ VN ➔ JP) |
-| <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Interactive Area Screenshot |
-| <kbd>Mod</kbd> + <kbd>H</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | Navigate Column Focus (Left / Down / Up / Right) |
-| <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | Move Column Position |
+| [`main`](https://github.com/AtelierMizumi/dotfiles/tree/main) | The earlier Mizu, with a picture as wallpaper |
+| [`feat/mizu-l2d`](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d) | The earlier Mizu with the Live2D wallpaper |
+| [`feat/design-v3`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3) | **Mizu v3**, the one described and pictured here. Still changing daily |
 
-*(Full keybinding reference is available in [docs/USAGE.md](docs/USAGE.md).)*
+## Install
 
----
+> [!WARNING]
+> These are personal dotfiles, tuned for one laptop (Intel and NVIDIA graphics, Arch Linux, Plasma already installed). Read them before you run them.
 
-## 🚀 Quickstart & Controls
+To look around first, run the shell in a nested niri with its own private home directory:
 
-### Live Shell Switcher
 ```sh
-# Switch between Quickshell (mizu) and Noctalia
-scripts/switch-shell.sh mizu        # Activate Mizu shell
-scripts/switch-shell.sh noctalia    # Activate Noctalia fallback
-scripts/switch-shell.sh toggle      # Toggle between them
-scripts/switch-shell.sh status      # Inspect active shell state
+git clone -b feat/design-v3 https://github.com/AtelierMizumi/dotfiles
+cd dotfiles
+scripts/dev/nested-shell.sh start quickshell/.config/quickshell/mizu
+scripts/dev/nested-shell.sh shot preview    # saves a screenshot and prints its path
+scripts/dev/nested-shell.sh stop
 ```
 
-### Verification & Testing
-```sh
-# Verify absolute KDE Plasma isolation integrity
-bash scripts/check-plasma-intact.sh compare
-
-# Execute full automated test suite
-bash tests/run-all.sh
-```
-
----
-
-## 📚 Technical Specifications
-
-For full architectural blueprints, component contracts, portal routing details, and design specifications, see:
-
-👉 **[Complete System Specification (`SPECIFICATION.md`)](SPECIFICATION.md)**
-
----
+To install for real, follow the runbook below. Every phase ends on a check that must pass, and `scripts/check-plasma-intact.sh` confirms that Plasma's files did not change.
 
 <details>
-<summary><b>🛠️ Install Runbook & TTY Deployment Guide (Click to expand)</b></summary>
+<summary><b>Install runbook, step by step from a TTY</b></summary>
 
 ### Why `niri-portals.conf` exists
 The user-level `~/.config/xdg-desktop-portal/portals.conf` normally routes interfaces to Plasma portals. A desktop-specific `niri-portals.conf` in the same directory takes precedence under `XDG_CURRENT_DESKTOP=niri`, ensuring niri receives `xdg-desktop-portal-gnome` which **ScreenCast** (Discord screen sharing) requires, while Plasma continues using `kde-portals.conf`.
@@ -156,6 +79,7 @@ so a Plasma login in between makes `compare` report false positives you cannot t
 3. **Packages.**
    If sync database is stale, run `sudo pacman -Syu` (never `pacman -Sy` alone). Then:
    `sudo pacman -S stow noctalia xwayland-satellite xdg-desktop-portal-gnome`, followed by `scripts/check-plasma-intact.sh packages`.
+   Optional, user-level (no sudo): anime terminal client `uv tool install "fastanime[standard]"` (needs `mpv`, already in the repo set). Then the user logs in to AniList with `fastanime anilist auth`; never enter that password through an agent.
 4. **Stow both packages, then gate.**
    ```sh
    mv ~/.config/niri/config.kdl ~/.config/niri/config.kdl.bak.$(date +%F)
@@ -179,3 +103,41 @@ mv ~/.config/niri/config.kdl.bak.<date> ~/.config/niri/config.kdl
 1. Use discrete GPU through `prime-run` (e.g. `prime-run mangohud %command%`).
 2. Log with MangoHud (`Shift_L+F2`).
 </details>
+
+## Shortcuts
+
+| Key | Action |
+|---|---|
+| <kbd>Mod</kbd> + <kbd>Return</kbd> / <kbd>Mod</kbd> + <kbd>T</kbd> | Launch Terminal (**Ghostty**) |
+| <kbd>Mod</kbd> + <kbd>B</kbd> | Launch Web Browser (**Zen Browser**) |
+| <kbd>Mod</kbd> + <kbd>E</kbd> | Launch File Manager (**Nautilus**) |
+| <kbd>Mod</kbd> + <kbd>D</kbd> | Toggle App Launcher |
+| <kbd>Mod</kbd> + <kbd>S</kbd> | Toggle Quick Settings Center |
+| <kbd>Mod</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Toggle Desktop Settings & Wallpaper Picker |
+| <kbd>Mod</kbd> + <kbd>BackSpace</kbd> | Cycle Input Method (US ➔ VN ➔ JP) |
+| <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Interactive Area Screenshot |
+| <kbd>Mod</kbd> + <kbd>H</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | Navigate Column Focus (Left / Down / Up / Right) |
+| <kbd>Mod</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | Move Column Position |
+
+`Mod` is the Super key. The full list is in [docs/USAGE.md](docs/USAGE.md) (Vietnamese).
+
+## Everyday commands
+
+```sh
+scripts/switch-shell.sh status      # which shell is running
+scripts/switch-shell.sh toggle      # change between Mizu and Noctalia
+bash tests/run-all.sh               # run the test suite
+```
+
+`scripts/session/install-session.sh` adds this branch to the login screen as its own session, **Niri (OnePlus 13)**. Preview it with `--dry-run`, undo it with `--uninstall`.
+
+## Find your way around
+
+| Path | What |
+|---|---|
+| [`quickshell/`](quickshell) | The Mizu shell |
+| [`niri/`](niri) | Compositor config and session scripts |
+| [`noctalia/`](noctalia) | The fallback shell's config |
+| [`pipewire/`](pipewire) | Headphone EQ and microphone setup |
+| [`scripts/`](scripts), [`tests/`](tests) | Installers, checks and tests |
+| [`docs/`](docs) | Usage, performance notes and decisions |

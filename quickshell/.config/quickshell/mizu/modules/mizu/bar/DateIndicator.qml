@@ -68,7 +68,7 @@ Item {
         MaterialIcon {
             id: dateIcon
             visible: !root.vertical
-            name: "calendar_month"
+            name: pill.fluid ? "calendar_today" : "calendar_month"
             size: 22
             color: mt.chipInk
             x: 10

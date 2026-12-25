@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Starts and supervises this checkout's Mizu inside the "Niri (OnePlus 13)" session, with your own Mizu settings.
+# Only for these processes the installed Mizu's folder shows this checkout's, so the key binds (qs -c mizu ipc ...) work
+# as always. Anything missing: the usual shell starts instead.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)
+usual="${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/shell-start"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/mizu"
+log_file="$state_dir/oneplus-start.log"
+if mkdir -p "$state_dir" 2>/dev/null; then
+  printf '[%s] oneplus-start: launching from %s\n' "$(date -Is 2>/dev/null || date)" "$here" >>"$log_file" 2>/dev/null || true
+fi
+
+# niri has read it; left there, the next plain Niri session would get it too.
+systemctl --user unset-environment NIRI_CONFIG 2>/dev/null || true
+
+shell="$here/quickshell/.config/quickshell/mizu"
+installed=$(readlink -e "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/mizu") || installed=""
+if [[ -n "$installed" && -f "$shell/shell.qml" ]] && bwrap --dev-bind / / true 2>/dev/null; then
+  exec bwrap --dev-bind / / --die-with-parent --bind "$shell" "$installed" "$here/niri/.config/niri/scripts/shell-start"
+fi
+echo "oneplus-start: cannot show $shell, starting the usual shell" >&2
+if [[ -d "$state_dir" ]]; then
+  printf '[%s] oneplus-start: fallback to %s (shell=%s installed=%s)\n' "$(date -Is 2>/dev/null || date)" "$usual" "$shell" "$installed" >>"$log_file" 2>/dev/null || true
+fi
+exec "$usual"

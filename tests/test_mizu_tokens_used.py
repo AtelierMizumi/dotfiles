@@ -41,15 +41,6 @@ class TextOverPicturesTest(unittest.TestCase):
     wallpaper screen it turned the app names black on a dark picture.
     """
 
-    OVER_PICTURE = re.compile(r"lcdOn|wallOn|bannerDark|lcdLayer\.dark")
-
-    def test_ink_over_a_picture_is_not_the_accent_ink(self):
-        offenders = []
-        for rel in ("modules/mizu/launcher/LauncherFace.qml", "modules/mizu/quickPanel/QuickPanelFace.qml"):
-            for number, line in enumerate((SHELL / rel).read_text().splitlines(), 1):
-                if "textWhite" in line and self.OVER_PICTURE.search(line):
-                    offenders.append(f"{rel}:{number}: {line.strip()}")
-        self.assertEqual(offenders, [], "over-picture text must use mt.onPicture")
 
     def test_on_picture_is_a_light_ink_in_the_theme(self):
         theme = (SHELL / "modules/common/ThemeSet.qml").read_text()

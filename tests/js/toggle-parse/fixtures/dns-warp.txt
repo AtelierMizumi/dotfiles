@@ -1,0 +1,11 @@
+[1m[96m⚡ DNS Switcher Status[0m
+  [1mActive Profile:[0m [92mCloudflare WARP (Auto Overwrite)[0m (warp)
+  [1mEncryption:[0m     [92mYes (DoT Active: opportunistic)[0m
+  [1mLocal Latency:[0m  [92m12.3 ms[0m
+  [1mInterface(s):[0m   [96mwlan0[0m
+  [1mActive Servers:[0m
+    • 192.0.2.1
+    • 192.0.2.1
+    • 192.0.2.1
+    • 192.0.2.1
+  [1mSystem Config:[0m  [92mActive (Managed)[0m

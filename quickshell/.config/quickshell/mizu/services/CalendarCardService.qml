@@ -30,12 +30,17 @@ import qs.modules.common
 Singleton {
     id: root
 
-    // The events, in the order EventMath.sorted gives (date, all-day first, time).
+    // The merged events (local + Google Calendar), in the order EventMath.sorted gives.
     property var events: []
+    // Kept separate so Google Calendar refreshes never write into calendarcard.json.
+    property var localEvents: []
+    property var gcalEvents: []
+    property string gcalUpdatedAt: ""
+    property bool syncing: false
     // { "2026-10-23": [event, ...] }
     property var byDay: ({})
-    readonly property int count: root.events.length
-    readonly property bool full: root.events.length >= EM.MAX_EVENTS
+    readonly property int count: root.localEvents.length
+    readonly property bool full: root.localEvents.length >= EM.MAX_EVENTS
 
     // False until the saved state has been read. Nothing is written before
     // then, or a fresh start would overwrite what's on disk with an empty list.
@@ -60,14 +65,19 @@ Singleton {
     property string screenName: ""
 
     // ===== events =====
-    function setEvents(list) {
-        const s = EM.sorted(list)
+    function rebuildEvents() {
+        const s = EM.mergeSources(root.localEvents, root.gcalEvents)
         root.events = s
         root.byDay = EM.byDay(s)
     }
 
+    function setEvents(list) {
+        root.localEvents = EM.sorted(list)
+        root.rebuildEvents()
+    }
+
     function find(id) {
-        for (const e of root.events) {
+        for (const e of root.localEvents) {
             if (e.id === id)
                 return e
         }
@@ -83,8 +93,8 @@ Singleton {
         const c = EM.clean(fields)
         if (!c)
             return ""
-        c.id = EM.newId(root.events)
-        root.setEvents(root.events.concat([c]))
+        c.id = EM.newId(root.localEvents)
+        root.setEvents(root.localEvents.concat([c]))
         root.persist()
         return c.id
     }
@@ -99,7 +109,7 @@ Singleton {
         const next = EM.changed(old, fields)
         if (!next)
             return false
-        root.setEvents(root.events.map(e => e.id === id ? next : e))
+        root.setEvents(root.localEvents.map(e => e.id === id ? next : e))
         root.persist()
         return true
     }
@@ -111,7 +121,7 @@ Singleton {
     function remove(id) {
         if (!root.find(id))
             return false
-        root.setEvents(root.events.filter(e => e.id !== id))
+        root.setEvents(root.localEvents.filter(e => e.id !== id))
         root.persist()
         return true
     }
@@ -152,6 +162,7 @@ Singleton {
 
     // ===== persistence =====
     readonly property string script: Directories.script("state/calendarcard-state.sh")
+    readonly property string gcalScript: Directories.script("state/gcal-state.sh")
 
     function snapshot() {
         return JSON.stringify({
@@ -161,7 +172,7 @@ Singleton {
             screen: root.screenName,
             shown: root.shown,
             size: root.size,
-            events: root.events
+            events: root.localEvents
         })
     }
 
@@ -185,6 +196,26 @@ Singleton {
         root.loaded = true
     }
 
+    function restoreGcal(text) {
+        if (!text || text.trim() === "")
+            return
+        try {
+            const payload = JSON.parse(text)
+            root.gcalUpdatedAt = typeof payload.updatedAt === "string" ? payload.updatedAt : ""
+            root.gcalEvents = EM.parseAll(payload.events).map(ev => Object.assign({}, ev, { source: "gcal" }))
+            root.rebuildEvents()
+        } catch (e) {
+            // Leave existing gcalEvents untouched if the cache cannot be parsed.
+        }
+    }
+
+    function syncGcal() {
+        if (gcalSyncer.running)
+            return
+        root.syncing = true
+        gcalSyncer.exec(["sh", root.gcalScript, "sync"])
+    }
+
     // Runs once, at startup.
     Process {
         running: true
@@ -192,6 +223,34 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: root.restore(text)
         }
+    }
+
+    // Loads cached Google Calendar events on startup and reloads every 5 min.
+    Process {
+        id: gcalLoader
+        running: true
+        command: ["sh", root.gcalScript, "load"]
+        stdout: StdioCollector {
+            onStreamFinished: root.restoreGcal(text)
+        }
+    }
+
+    Timer {
+        interval: 300000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!gcalLoader.running)
+                gcalLoader.exec(["sh", root.gcalScript, "load"])
+        }
+    }
+
+    Process {
+        id: gcalSyncer
+        stdout: StdioCollector {
+            onStreamFinished: root.restoreGcal(text)
+        }
+        onExited: root.syncing = false
     }
 
     function persist() {

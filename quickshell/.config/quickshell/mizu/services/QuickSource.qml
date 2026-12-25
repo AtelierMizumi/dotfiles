@@ -3,7 +3,9 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import QtQuick
 import qs.services
+import "NetworkHistory.js" as NetworkHistory
 import "../modules/common/functions/QuickTiles.js" as QT
+import "AppLaunch.js" as Launch
 import qs.modules.common
 
 // The system side of the Quick Panel — what MediaSource.qml is to the
@@ -89,9 +91,14 @@ Scope {
     // one monitor; the OSD's keyboard steps (global, ratio-preserving)
     // go through OSDSource.
     readonly property var brightnessMonitors: BrightnessService.monitors
+    readonly property real brightness: BrightnessService.brightness
 
     function setMonitorBrightness(name, percent) {
         BrightnessService.setMonitor(name, percent)
+    }
+
+    function setGlobalBrightness(percent) {
+        BrightnessService.setGlobal(percent)
     }
 
     readonly property bool keepAwakeOn: inhibitor.running
@@ -134,12 +141,6 @@ Scope {
         if (active) {
             refresh()
         } else {
-            // Forget the last sample so reopening the panel doesn't spread
-            // one giant delta over however long it was closed.
-            netLastRx = -1
-            netLastTx = -1
-            downloadBps = 0
-            uploadBps = 0
             // Closing the panel ends edit mode, so it never reopens half-edited.
             editing = false
         }
@@ -239,6 +240,17 @@ Scope {
     }
 
     // ===== internet speed =====
+    property bool networkWanted: false
+    readonly property bool networkPolling: active || networkWanted
+    onNetworkPollingChanged: if (!networkPolling) {
+        netLastRx = -1
+        netLastTx = -1
+        downloadBps = 0
+        uploadBps = 0
+        networkHistory = []
+    }
+
+    property var networkHistory: []
     property real downloadBps: 0
     property real uploadBps: 0
     property real netLastRx: -1
@@ -248,7 +260,7 @@ Scope {
     Timer {
         interval: 1000
         repeat: true
-        running: root.active
+        running: root.networkPolling
         triggeredOnStart: true
         onTriggered: {
             netDev.reload()
@@ -283,6 +295,7 @@ Scope {
             // max(0, ...): an interface disappearing drops the sum
             downloadBps = Math.max(0, rx - netLastRx) / dt
             uploadBps = Math.max(0, tx - netLastTx) / dt
+            networkHistory = NetworkHistory.append(networkHistory, downloadBps, uploadBps, 60)
         }
         netLastRx = rx
         netLastTx = tx
@@ -871,12 +884,18 @@ Scope {
 
     // The popups' "Advanced" button: the full Wi-Fi / Bluetooth settings app
     // (nm-connection-editor / blueman, or the first of a few alternatives, see the script).
+    // Settings apps start through niri too, so they get their own scope (see AppLaunch.js).
+    function openSettingsApp(kind) {
+        const argv = ["sh", Directories.script("system/open-settings-app.sh"), kind]
+        Quickshell.execDetached(Launch.niriSpawnArgv(argv, Quickshell.env("NIRI_SOCKET")) ?? argv)
+    }
+
     function openNetworkSettings() {
-        Quickshell.execDetached(["sh", Directories.script("system/open-settings-app.sh"), "wifi"])
+        openSettingsApp("wifi")
     }
 
     function openBluetoothSettings() {
-        Quickshell.execDetached(["sh", Directories.script("system/open-settings-app.sh"), "bluetooth"])
+        openSettingsApp("bluetooth")
     }
 
     function scanBluetooth(manual) {

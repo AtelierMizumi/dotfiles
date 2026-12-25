@@ -50,7 +50,7 @@ case "$THEME_CHOICE" in
     if [[ ! -d "$TARGET_DIR" ]]; then
       echo "==> Installing sddm-astronaut-theme from AUR / git..."
       if [[ -d "/tmp/sddm-astronaut-theme" ]]; then
-        cp -r /tmp/sddm-astronaut-theme "$TARGET_DIR"
+        cp -R /tmp/sddm-astronaut-theme "$TARGET_DIR"
       else
         git clone --depth=1 https://github.com/Keyitdev/sddm-astronaut-theme.git "$TARGET_DIR"
       fi
@@ -87,7 +87,7 @@ case "$THEME_CHOICE" in
         unzip -q -o "$TMP_ZIP" -d /usr/share/sddm/themes/
         rm -f "$TMP_ZIP"
       elif [[ -d "/tmp/sddm-catppuccin" ]]; then
-        cp -r /tmp/sddm-catppuccin/src "$TARGET_DIR"
+        cp -R /tmp/sddm-catppuccin/src "$TARGET_DIR"
       fi
     fi
 

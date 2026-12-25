@@ -85,6 +85,10 @@ class NoctaliaConfigTest(unittest.TestCase):
     def test_default_wallpaper_is_coldripple(self):
         path = self.config["wallpaper"]["default"]["path"]
         self.assertEqual(path, "/usr/share/wallpapers/ColdRipple/contents/images/2560x1440.jpg")
+
+    @unittest.skipUnless(Path("/usr/share/wallpapers").is_dir(), "Plasma's wallpapers are not installed")
+    def test_default_wallpaper_exists_on_this_machine(self):
+        path = self.config["wallpaper"]["default"]["path"]
         self.assertTrue(Path(path).is_file(), f"{path} does not exist on this machine")
 
     def test_no_per_monitor_bar_tables(self):

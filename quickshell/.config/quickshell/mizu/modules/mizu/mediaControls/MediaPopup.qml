@@ -480,7 +480,7 @@ PopupFrame {
                     width: Math.min(implicitWidth, 100)
                     elide: Text.ElideRight
                     text: root.appName.toUpperCase()
-                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
+                    color: mt.inkOnSoft([root.tone, root.tone2], 0.82)
                     font.family: mt.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.ExtraBold
@@ -542,7 +542,7 @@ PopupFrame {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     lineHeight: 0.95
-                    color: mt.colBorder
+                    color: mt.inkOn([root.tone, root.tone2])
                     font.family: mt.fontFamily
                     font.pixelSize: 18
                     font.weight: Font.ExtraBold
@@ -554,7 +554,7 @@ PopupFrame {
                     visible: root.line2 !== ""
                     text: root.line2
                     elide: Text.ElideRight
-                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.8)
+                    color: mt.inkOnSoft([root.tone, root.tone2], 0.8)
                     font.family: mt.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.DemiBold

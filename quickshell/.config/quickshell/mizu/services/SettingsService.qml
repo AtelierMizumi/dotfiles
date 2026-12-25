@@ -54,28 +54,29 @@ Singleton {
         "bar.status": true,
         // ===== General =====
         "system.language": "vi",        // vi | en
+        "motion.bounce": "medium",      // how controls spring back: calm | medium | strong (MotionMath.js)
+        "motion.reduced": false,        // panels appear in place instead of growing; fades stay
         "wallpaper.gazeFollow": true,
         "time.use24h": true,
         // The bar's and the desktop clock's date text, a Qt date format ("M月d日 ddd" gives 10月25日 土 with a Japanese
         // locale on the shell process). Empty = the locale's short date.
         "time.dateFormat": "",
         "weather.fahrenheit": false,
-        // How a new notification announces itself: phone (the Quick Panel's phone rises and buzzes; the default) | popups (a stack of cards in the corner).
-        "notify.style": "phone",
+        // How notifications announce themselves: "bar" (one-line pill inside the bar) | "popup" (corner cards).
+        "notify.style": "bar",
         // The Quick Panel's Notifications tile: false is do-not-disturb (nothing announces itself).
         "notify.on": true,
         // Hold announcements back (no popup / rising phone / buzz) while the focused monitor shows a fullscreen window. Same as do-not-disturb otherwise: they still land in the list, critical ones still break through.
         "notify.quietFullscreen": false,
-        "notify.buzz": true,
         // Low-battery notifications at 20 / 15 / 10 / 5 % while running on battery (services/BatteryAlertService.qml). A desktop with no battery never sees them.
         "battery.alerts": true,
         "panel.hotEdge": true,
         "panel.hotDwell": 140,
-        "panel.peek": 76,
-        // The Quick Panel phone drawn flat (2D: no tilt, no side wall, buttons cast their shadow straight down like the bar's pills) instead of the 2.5D pose.
-        "quick.flat": false,
-        // The soft shadow under every phone (Quick Panel, Apps, Wallpapers, Settings). Off = no shadow at all.
-        "quick.phoneShadow": true,
+        // Seconds after closing the Quick Panel or LauncherPhone before its window and face tree unload (0 = keep resident).
+        "panel.idleUnloadSec": 300,
+        // Which phone it is (an id from OnePhones.qml) and which of its colours, "" = its first.
+        "phone.model": "oneplus-13",
+        "phone.finish": "",
         // A plain letter typed while the phone is up on Quick starts a search on the Apps screen.
         "panel.typeToSearch": true,
         // Which window opens when you pick the avatar or banner: auto (kdialog, else zenity, else yad) | kdialog | zenity (the desktop portal's dialog) | yad.
@@ -90,7 +91,7 @@ Singleton {
         "phone.wallpaper": "",
         "pictures.framing": "",         // JSON: which part of the banner / avatar / phone picture shows (PanelImages, Framing.js)
         "lock.blur": false,
-        // The Settings page you left off on (a page id from SettingsFace.qml), "" = the menu.
+        // The Settings page you left off on (a page id of settings/Catalog.js), "" = the first.
         "settings.page": "",
         // Calendar lockscreen: where each frame's picture comes from: auto (the interesting parts of the wallpaper) | fixed (always the same spots).
         "lock.crop": "auto",
@@ -117,12 +118,18 @@ Singleton {
         "bar.workspaceCount": 5,        // how many workspace badges the bar shows, 1-10
         "bar.scrollHints": true,        // a small marker on modules that react to the scroll wheel
         "tray.scroll": true,            // the wheel over a tray icon is sent to the app
+        // ===== Widgets =====
+        "widgets.photoFolder": "",      // the picture frame's folder ("" = the wallpapers')
         // ===== Weather =====
         // VKU Campus, Hoa Hai, Ngu Hanh Son, Da Nang (OSM way/1169542373: 15.97262°N, 108.24891°E)
         "weather.location": "15.9726, 108.2489 (VKU, Da Nang)", // lat,lon (label) or city name. If empty, falls back to GeoIP.
         "weather.view": "days",         // the popup's second row: days | hourly
         // Stars stuck on days in the calendar popup: "2026-10-09:2,..." (date : attribute colour 1-5).
         "calendar.marks": "",
+        // ===== Control Centre & Display =====
+        "control.tiles": [],            // the Control Centre's tiles in the user's order; [] = the default ones
+        "control.pinned": [],           // ids of extra quick toggles pinned to the Control Centre
+        "display.syncBrightness": false, // when true, moving one monitor slider moves all monitors proportionally
         // ===== Colors =====
         // The palette tool follows the wallpaper. auto = light for a bright wallpaper, else dark.
         "theme.mode": "auto",
@@ -137,6 +144,8 @@ Singleton {
         "wallpaper.liveTips": false,    // Show interaction hints on Live2D model
         "wallpaper.placementLocked": true, // Lock placement to enable touch drag
         "wallpaper.liveTheme": true,    // Theme colors follow the Live2D model + background
+        "wallpaper.liveFps": 60,        // 60 | 30
+        "wallpaper.livePauseMode": "fullscreen", // fullscreen | never
         "wallpaper.liveLayout": "independent" // independent = one model per screen | mirror = copy of the first screen
     })
 
@@ -178,23 +187,55 @@ Singleton {
     // Number of keys that differ from the defaults (shown on About).
     readonly property int changedCount: Object.keys(root.values).length
 
+    // True when a known key currently differs from its default value.
+    function isModified(key) {
+        if (!(key in root.defaults))
+            return false
+        const v = root.values
+        if (!(key in v))
+            return false
+        const cur = v[key]
+        const def = root.defaults[key]
+        if (Array.isArray(cur) && Array.isArray(def))
+            return JSON.stringify(cur) !== JSON.stringify(def)
+        return cur !== def
+    }
+
+    function valuesEqual(a, b) {
+        if (Array.isArray(a) && Array.isArray(b))
+            return JSON.stringify(a) === JSON.stringify(b)
+        return a === b
+    }
+
     function set(key, value) {
         if (!(key in root.defaults))
             return
         root.touched = true
-        // Nothing to do when the option already has this value. Sliders (SettingSlider.qml)
+        // Nothing to do when the option already has this value. Sliders (GlassSlider.qml)
         // call this on every mouse-move event, and most of those land on the value the
         // slider already snapped to; each call used to replace `values`, which re-runs
         // every binding that reads an option (about 190 of them across the shell), and to
         // start a save of the settings file. Only once the saved file has been read, so a
         // change made before that still gets written.
-        if (root.loaded && root.get(key) === value)
+        if (root.loaded && root.valuesEqual(root.get(key), value))
             return
         const next = Object.assign({}, root.values)
-        if (value === root.defaults[key])
+        if (root.valuesEqual(value, root.defaults[key]))
             delete next[key]
         else
             next[key] = value
+        root.values = next
+        saver.save(JSON.stringify(next))
+    }
+
+    function resetKey(key) {
+        if (!(key in root.defaults))
+            return
+        root.touched = true
+        if (!(key in root.values))
+            return
+        const next = Object.assign({}, root.values)
+        delete next[key]
         root.values = next
         saver.save(JSON.stringify(next))
     }
@@ -218,7 +259,9 @@ Singleton {
             const next = {}
             for (const k in j) {
                 // Only keys we know, of the type we expect.
-                if (k in root.defaults && typeof j[k] === typeof root.defaults[k] && j[k] !== root.defaults[k])
+                if (k in root.defaults && Array.isArray(j[k]) === Array.isArray(root.defaults[k])
+                        && typeof j[k] === typeof root.defaults[k]
+                        && !root.valuesEqual(j[k], root.defaults[k]))
                     next[k] = j[k]
             }
             root.values = next

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Niri (OnePlus 13)
+Comment=Niri with the OnePlus 13 phone of the feat/oneplus-phone branch
+Exec=/home/thuanc177/Projects/Tools/dotfiles/.claude/worktrees/quickpanel-split/scripts/session/niri-oneplus-session
+Type=Application
+DesktopNames=niri

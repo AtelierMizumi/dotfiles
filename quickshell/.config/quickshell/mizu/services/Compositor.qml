@@ -16,6 +16,7 @@ Singleton {
 
     readonly property bool running: NiriWorkspaces.running
     readonly property var workspaces: NiriWorkspaces.workspaces
+    readonly property string keyboardLayoutCode: NiriWorkspaces.keyboardLayoutCode
 
     // The monitor the user is looking at: the output of niri's focused workspace ("" until niri has said).
     readonly property string focusedOutput: NM.focusedOutput(root.workspaces) ?? ""

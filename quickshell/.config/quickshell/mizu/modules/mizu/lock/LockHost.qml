@@ -27,7 +27,11 @@ Item {
     // destroyed. Default true: the real lock surface (Lockscreen.qml) always wants it.
     property bool live: true
 
-    readonly property bool calendar: SettingsService.get("lock.style") === "calendar"
+    readonly property string style: {
+        const s = SettingsService.get("lock.style")
+        return (s === "calendar" || s === "gacha") ? s : "glass"
+    }
+    readonly property bool calendar: root.style === "calendar"
 
     // The Calendar look's picture map (a tiny ImageMagick read, LockCropService) used to be
     // asked for the moment the look was built, which was at shell start, long before any
@@ -51,7 +55,17 @@ Item {
         id: face
         anchors.fill: parent
         active: root.live
-        sourceComponent: root.calendar ? calendarLook : gachaLook
+        sourceComponent: root.style === "calendar" ? calendarLook : (root.style === "gacha" ? gachaLook : glassLook)
+    }
+
+    Component {
+        id: glassLook
+
+        LockGlass {
+            context: root.context
+            uiScale: root.uiScale
+            screenName: root.screenName
+        }
     }
 
     Component {

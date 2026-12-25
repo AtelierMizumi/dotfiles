@@ -14,6 +14,23 @@ import qs.modules.mizu.mediaControls
 // + tray data and turns its signals into actions.
 PanelWindow {
     id: win
+    WlrLayershell.namespace: "mizu-bar"
+    BackgroundEffect.blurRegion: (win.barStyle === 4 && !win.vertical && !win.editing) ? fluidBlurRegion : null
+
+    Region {
+        id: fluidBlurRegion
+        regions: [
+            Region { item: statusBar.leftIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.leftIsland.blurMid },
+            Region { item: statusBar.leftIsland.blurRight; shape: RegionShape.Ellipse },
+            Region { item: statusBar.centerIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.centerIsland.blurMid },
+            Region { item: statusBar.centerIsland.blurRight; shape: RegionShape.Ellipse },
+            Region { item: statusBar.rightIsland.blurLeft; shape: RegionShape.Ellipse },
+            Region { item: statusBar.rightIsland.blurMid },
+            Region { item: statusBar.rightIsland.blurRight; shape: RegionShape.Ellipse }
+        ]
+    }
 
     // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
     readonly property var mt: Theme.of(screen)
@@ -28,14 +45,11 @@ PanelWindow {
 
     // The shell-wide tray (see shell.qml): what apps have put in the
     // system tray, and which ones are pinned.
+    required property var networkSource
     required property var traySource
 
-    // The shell-wide Quick Panel (see shell.qml); the notification bell opens it.
-    required property var quickPanel
-
-    // The shell-wide picker (see shell.qml). The bar has no button for it any more (the utility keys are gone);
-    // kept so shell.qml's instantiation does not change.
-    property var picker: null
+    // The phone (see shell.qml); the notification bell opens it.
+    required property var phone
 
     // Which edge this bar is on (services/BarPositionService.qml chooses
     // it; it arrives here through modelData and is fixed for the life of
@@ -63,7 +77,8 @@ PanelWindow {
     readonly property real thickness: BarPositionService.thicknessFor(win.barPosition)
     // (The Capsule style is a slimmer bar: it reserves Theme.capStrip, or Theme.capStripV on
     // a standing bar, whatever the edge's usual thickness is.)
-    readonly property real stripSize: Math.round((win.barStyle === 3 ? (win.vertical ? mt.capStripV : mt.capStrip)
+    readonly property bool slimBar: win.barStyle === 3 || win.barStyle === 4
+    readonly property real stripSize: Math.round((win.slimBar ? (win.vertical ? mt.capStripV : mt.capStrip)
     : win.thickness) * win.uiScale)
 
     // ===== Edit Desktop =====
@@ -121,7 +136,7 @@ PanelWindow {
     readonly property real transparentTrim: win.barStyle === 2
     ? Math.min(win.gapsOut + Math.round(win.transparentExtraGap * win.uiScale),
                Math.round(win.stripSize * 0.6))
-    : (win.barStyle === 3
+    : (win.slimBar
     ? Math.min(win.gapsOut, Math.round(win.stripSize * 0.6))
     : 0)
     // An auto-hiding bar reserves nothing: the windows use the whole screen and the bar
@@ -151,9 +166,9 @@ PanelWindow {
     Item {
         id: hotCut
         readonly property bool on: win.barPosition === "bottom" && !win.passive
-        && !!win.quickPanel && !!win.quickPanel.hotEdge
-        width: on ? Math.min(win.width, win.quickPanel.hotWidth) : 0
-        height: on ? win.quickPanel.hotHeight : 0
+        && !!win.phone && !!win.phone.hotEdge
+        width: on ? Math.min(win.width, win.phone.hotWidth) : 0
+        height: on ? win.phone.hotHeight : 0
         x: (win.width - width) / 2
         y: win.height - height
     }
@@ -239,7 +254,7 @@ PanelWindow {
 
     // ===== where popups go =====
     // (Capsule: its strip already holds an 8 px gap beside the bar, so no extra.)
-    readonly property real popupGap: win.barStyle === 3 ? 0 : 4
+    readonly property real popupGap: win.slimBar ? 0 : 4
     function popupX(cx, cy, w, h) {
         if (win.vertical)
             return win.barPosition === "left" ? win.stripSize + win.popupGap : win.width - win.stripSize - win.popupGap
@@ -497,6 +512,9 @@ PanelWindow {
             memPercent: resourceSource.memPercent
             memUsedLabel: resourceSource.memUsedLabel
             memTotalLabel: resourceSource.memTotalLabel
+            networkHistory: win.networkSource.networkHistory
+            downloadBps: win.networkSource.downloadBps
+            uploadBps: win.networkSource.uploadBps
         }
     }
 
@@ -585,7 +603,7 @@ PanelWindow {
     // (Held on a plain Item so the Behavior has an Item to animate on.)
     Item {
         id: geometry
-        property real sideInset: (win.barStyle === 0 || win.barStyle === 3) ? mt.barFloatInset : 0
+        property real sideInset: (win.barStyle === 0 || win.slimBar) ? mt.barFloatInset : 0
         Behavior on sideInset {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }
@@ -663,7 +681,7 @@ PanelWindow {
                 // The bar hugs the screen edge it's on (1px off it, except
                 // Straight which is flush), and runs along the edge inset by
                 // sideInset (only Float has an inset).
-                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.barStyle === 3 ? mt.capEdgeGap : 1)
+                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.slimBar ? mt.capEdgeGap : 1)
                 // How far it is pushed off its edge while a preset swaps it
                 // (geometry.slide, 0..1): its own thickness, the gap and room
                 // for the shadow.
@@ -675,8 +693,8 @@ PanelWindow {
                 y: win.vertical
                 ? geometry.sideInset
                 : (win.barPosition === "bottom" ? parent.height - height - edgeGap + slideBy : edgeGap - slideBy)
-                width: win.vertical ? (win.barStyle === 3 ? mt.capVBarFace : mt.barVBody) : parent.width - 2 * geometry.sideInset
-                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.barStyle === 3 ? mt.capBarHeight : 61)
+                width: win.vertical ? (win.slimBar ? mt.capVBarFace : mt.barVBody) : parent.width - 2 * geometry.sideInset
+                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.slimBar ? mt.capBarHeight : 61)
                 barStyle: win.barStyle
 
                 activeWorkspace: win.activeWorkspace
@@ -693,6 +711,9 @@ PanelWindow {
 
                 mediaActive: mediaSource.present
                 mediaPlaying: mediaSource.playing
+                phoneOpen: win.phone ? win.phone.open : false
+                onMediaPlayingChanged: SpectrumService.setPlaying(mediaSource.playing)
+                Component.onCompleted: SpectrumService.setPlaying(mediaSource.playing)
                 mediaTitle: mediaSource.title
                 mediaArtist: mediaSource.artist
                 mediaArtUrl: mediaSource.artUrl
@@ -704,10 +725,13 @@ PanelWindow {
                 onMediaNextRequested: mediaSource.next()
                 onMediaPreviousRequested: mediaSource.previous()
 
-                onNotificationsToggleRequested: win.quickPanel.toggleOn(win.screen)
+                onNotificationsToggleRequested: win.phone.toggleOn(win.screen)
+                onNoticeOpened: win.phone.openOn(win.screen, "notes")
 
                 cpuPercent: resourceSource.cpuPercent
                 memPercent: resourceSource.memPercent
+                downloadBps: win.networkSource.downloadBps
+                uploadBps: win.networkSource.uploadBps
                 onResourcesClicked: win.toggleResourcePopup()
 
                 // "--" until the first fetch lands (or if curl/the network
@@ -734,13 +758,13 @@ PanelWindow {
                 statusSpeakerIcon: StatusIconsService.speakerIcon
                 statusSpeakerState: StatusIconsService.speakerState
                 statusDetail: StatusIconsService.detail
-                onStatusClicked: win.quickPanel.toggleOn(win.screen)
+                onStatusClicked: win.phone.toggleOn(win.screen)
 
                 keyboardLayoutCode: keyboardLayout.code
                 onKeyboardLayoutClicked: keyboardLayout.next()
 
-                notificationCount: win.quickPanel?.notificationSource?.count ?? 0
-                notificationsMuted: !(win.quickPanel?.source?.notificationsOn ?? true)
+                notificationCount: win.phone?.notificationSource?.count ?? 0
+                notificationsMuted: (win.phone?.notificationSource?.held ?? false) || !(win.phone?.source?.notificationsOn ?? true)
 
                 // Who has the microphone, what is playing, or the screen (PrivacyService).
                 privacyMic: PrivacyService.micLive
@@ -778,6 +802,36 @@ PanelWindow {
                 // niri focuses a workspace by output + index, so a click on a non-focused monitor's bar
                 // lands on its own monitor.
                 onWorkspaceRequested: workspace => Compositor.focusWorkspace(win.screen.name, workspace)
+            }
+        }
+    }
+
+    // Deliver newly arrived notifications into the one-line bar pill when notify.style === "bar".
+    property string lastNoticeKey: ""
+    Connections {
+        target: win.phone?.notificationSource ?? null
+        function onEntriesChanged() {
+            const ns = win.phone.notificationSource
+            if (!ns || !ns.entries || ns.entries.length === 0)
+                return
+            const head = ns.entries[0]
+            const key = String(head.key || "")
+            if (key === "" || key === win.lastNoticeKey)
+                return
+            const firstSeen = win.lastNoticeKey === ""
+            win.lastNoticeKey = key
+            if (!ns.loaded || firstSeen)
+                return
+            if ((SettingsService.get("notify.style") || "bar") !== "bar")
+                return
+            if (statusBar && statusBar.barNotice) {
+                statusBar.barNotice.present({
+                    app: head.app || "",
+                    summary: head.title || "",
+                    body: head.body || "",
+                    icon: head.icon || "",
+                    critical: head.urgency === 2
+                })
             }
         }
     }

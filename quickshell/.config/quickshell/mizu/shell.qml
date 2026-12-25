@@ -6,13 +6,13 @@ import qs.services
 import qs.modules.common
 import qs.modules.mizu.background
 import qs.modules.mizu.bar
+import qs.modules.mizu.bar.glass
 import qs.modules.mizu.desktopWidgets
-import qs.modules.mizu.launcher
 import qs.modules.mizu.lock
 import qs.modules.mizu.notificationPopup
 import qs.modules.mizu.onScreenDisplay
+import qs.modules.mizu.oneplus
 import qs.modules.mizu.polkit
-import qs.modules.mizu.quickPanel
 
 ShellRoot {
     id: shellRoot
@@ -99,15 +99,15 @@ ShellRoot {
     // Quick Panel & Launcher state
     QuickSource {
         id: quickState
-        active: panel.up || panel.settingsShown
+        active: phone.open
+        networkWanted: SettingsService.flag("bar.visible") && SettingsService.flag("bar.resources")
     }
 
     NotificationSource {
         id: notificationState
         doNotDisturb: !quickState.notificationsOn
         quietWhenFullscreen: SettingsService.flag("notify.quietFullscreen")
-        alertStyle: SettingsService.get("notify.style")
-        popupsSuppressed: panel.up
+        popupsSuppressed: phone.open || (SettingsService.get("notify.style") || "bar") === "bar"
     }
 
     NotificationPopup {
@@ -118,46 +118,12 @@ ShellRoot {
         id: appState
     }
 
-    LauncherPhone {
-        id: launcherPhone
-        source: appState
-        quickPanel: panel
-    }
-
-    QuickPanel {
-        id: panel
+    readonly property var thePhone: phone      // `phone: phone` would name the new object's own property
+    OnePlusPhone {
+        id: phone
         source: quickState
         notificationSource: notificationState
-        barWindows: bars.instances
-        picker: wallpaperEntry
         appSource: appState
-        launcher: launcherPhone
-    }
-
-    QtObject {
-        id: wallpaperEntry
-
-        function openOn(screen, which) {
-            panel.openWallpapers(screen, which)
-        }
-
-        function toggleOn(screen, which) {
-            panel.toggleWallpapersOn(screen, which)
-        }
-    }
-
-    Connections {
-        target: panel
-
-        function onOpenChanged() {
-            if (panel.open)
-                launcherPhone.close()
-        }
-
-        function onSettingsOpenChanged() {
-            if (panel.settingsOpen)
-                launcherPhone.close()
-        }
     }
 
     // The Bar: one per screen on the configured position
@@ -165,7 +131,7 @@ ShellRoot {
         id: bars
         model: {
             const list = []
-            if (BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible")) {
+            if (BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible") && !shellRoot.glassBar) {
                 for (const s of Quickshell.screens)
                     list.push({ screen: s, position: BarPositionService.position })
             }
@@ -173,8 +139,21 @@ ShellRoot {
         }
         Bar {
             traySource: trayState
-            quickPanel: panel
-            picker: wallpaperEntry
+            networkSource: quickState
+            phone: shellRoot.thePhone
+        }
+    }
+
+    // The glass bar (style "glass"): a window of its own, on a lying edge.
+    readonly property bool glassBar: BarStyleService.glass && !BarPositionService.vertical
+    Variants {
+        id: glassBars
+        model: BarPositionService.loaded && GameModeService.loaded && SettingsService.flag("bar.visible") && shellRoot.glassBar
+            ? Quickshell.screens.map(s => ({ screen: s, position: BarPositionService.position })) : []
+        GlassBar {
+            traySource: trayState
+            networkSource: quickState
+            phone: shellRoot.thePhone
         }
     }
 
@@ -198,7 +177,7 @@ ShellRoot {
         }
 
         function peek(): void {
-            for (const b of bars.instances)
+            for (const b of [...bars.instances, ...glassBars.instances])
                 b.peek()
         }
 
@@ -210,8 +189,8 @@ ShellRoot {
 
     // Unified Mizu IPC handler
     MizuIpc {
-        launcher: launcherPhone
-        quickPanel: panel
+        phone: shellRoot.thePhone
+        source: quickState
     }
 
     // Desktop Widgets: staggered lifecycle and lock sleep support
@@ -277,6 +256,11 @@ ShellRoot {
         active: shellRoot.woke(4) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && ((TodoService.loaded && TodoService.shown && !todoGate.gone) || EditMode.active || shellRoot.todoResetRequested)
         TodoWidget {}
     }
+
+    // The decorative ones: off until chosen
+    LazyLoader { active: shellRoot.woke(5) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.disc.shown; DiscWidget {} }
+    LazyLoader { active: shellRoot.woke(6) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.sky.shown; SkyWidget {} }
+    LazyLoader { active: shellRoot.woke(7) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && DecorService.photo.shown; PhotoWidget {} }
 
     // Clock Widget
     FocusGate {
@@ -469,6 +453,7 @@ ShellRoot {
         function hide(): void { CalendarCardService.setShown(false) }
         function size(mode: string): void { CalendarCardService.setSize(mode) }
         function toggleSize(): void { CalendarCardService.toggleSize() }
+        function sync(): void { CalendarCardService.syncGcal() }
         function add(title: string, date: string, time: string, kind: string): void {
             CalendarCardService.add({ title: title, date: date, time: time, kind: kind })
         }

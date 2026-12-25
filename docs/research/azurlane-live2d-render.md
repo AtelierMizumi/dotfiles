@@ -218,7 +218,7 @@ keybinds can drive it.
 - **Azur Lane assets are Manjuu/Yongshi / Yostar / Bilibili IP.** Personal, local use only —
   do not publish the extracted models or screenshots of them in the public dotfiles README.
   Keep the assets outside the repo (e.g. `~/.local/share/mizu/l2d/`) and keep the repo to
-  code + config. This mirrors the "take principles, not assets" rule from the Persona research.
+  code + config. Follow the "take principles, not assets" rule.
 
 ## 9. Plan
 

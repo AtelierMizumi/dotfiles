@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "../modules/common/functions/Extras.js" as X
+import "AppLaunch.js" as Launch
 import qs.services
 import qs.modules.common
 
@@ -111,8 +112,10 @@ Scope {
         Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | wl-copy", "sh", text])
     }
 
+    // xdg-open can start a browser: through niri, so the browser gets its own scope (see AppLaunch.js).
     function openUrl(url) {
-        Quickshell.execDetached(["xdg-open", url])
+        const argv = ["xdg-open", url]
+        Quickshell.execDetached(Launch.niriSpawnArgv(argv, Quickshell.env("NIRI_SOCKET")) ?? argv)
     }
 
     function typeText(text) {

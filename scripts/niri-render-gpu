@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# niri-render-gpu {status|nvidia|intel|default} — choose niri render GPU.
+set -uo pipefail
+CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
+G="$CONFIG_HOME/niri/gpu.kdl"
+DRM_SYSFS=${NIRI_SYSFS:-/sys/class/drm}
+vendor_of(){ cat "$1/device/vendor" 2>/dev/null; }
+node_for(){ local want="$1" r; for r in "$DRM_SYSFS"/renderD*; do [[ -e "$r/device/vendor" ]] || continue; [[ "$(vendor_of "$r")" == "$want" ]] && { printf '/dev/dri/%s\n' "${r##*/}"; return 0; }; done; return 0; }
+NV=$(node_for 0x10de); IN=$(node_for 0x8086)
+status(){
+  echo "== GPU:"; for r in "$DRM_SYSFS"/renderD*; do [[ -e "$r/device/vendor" ]] || continue; v=$(vendor_of "$r"); n=unknown; [[ $v == 0x10de ]] && n=NVIDIA; [[ $v == 0x8086 ]] && n=Intel; echo "   /dev/dri/${r##*/} = $n"; done
+  echo "== Configuration ($G):"; grep -E 'render-drm-device' "$G" 2>/dev/null || echo '   (no override — niri chooses)'
+}
+write(){
+  local mode=$1 device=${2:-} dir tmp backup had_old=0
+  dir=$(dirname "$G"); mkdir -p "$dir" || { echo "cannot create $dir" >&2; return 1; }
+  tmp=$(mktemp "$dir/.gpu.kdl.XXXXXX") || return 1
+  if [[ $mode == default ]]; then printf '// niri-render-gpu: no render GPU override.\n' > "$tmp"; else printf '// Managed by niri-render-gpu (%s). Re-login to apply.\ndebug {\n    render-drm-device "%s"\n}\n' "$mode" "$device" > "$tmp"; fi
+  backup=$(mktemp "$dir/.gpu.kdl.backup.XXXXXX") || { rm -f "$tmp"; return 1; }
+  if [[ -e $G ]]; then cp -p "$G" "$backup" || { rm -f "$tmp" "$backup"; return 1; }; had_old=1; fi
+  mv -f "$tmp" "$G" || { rm -f "$tmp" "$backup"; return 1; }
+  if ! niri validate; then
+    if (( had_old )); then mv -f "$backup" "$G"; else rm -f "$G" "$backup"; fi
+    echo 'niri validation failed; previous configuration restored' >&2; return 1
+  fi
+  rm -f "$backup"
+}
+case "${1:-status}" in
+ nvidia) [[ -n $NV ]] || { echo 'NVIDIA not found' >&2; exit 1; }; write nvidia "$NV" || exit 1;;
+ intel) [[ -n $IN ]] || { echo 'Intel not found' >&2; exit 1; }; write intel "$IN" || exit 1;;
+ default) write default || exit 1;;
+ status) status; exit 0;;
+ *) echo 'Usage: niri-render-gpu {status|nvidia|intel|default}' >&2; exit 2;;
+esac
+status; echo 'Log out and back in to apply.'

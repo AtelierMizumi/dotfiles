@@ -26,15 +26,41 @@ class GeneratorError(Exception):
     """The color generator failed or answered with something unusable."""
 
 
+def _read_grid_pil(path: str | os.PathLike) -> analysis.Grid:
+    """Same fill-and-crop as the magick path, with Pillow (used when ImageMagick is not installed)."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError as exc:
+        raise ImageError("neither magick nor Pillow is available (pacman -S imagemagick python-pillow)") from exc
+    try:
+        with Image.open(path) as img:
+            img.seek(0)
+            if "A" in img.getbands() or "transparency" in img.info:
+                img = img.convert("RGBA")
+                flat = Image.new("RGB", img.size, "white")
+                flat.paste(img, mask=img.getchannel("A"))
+                img = flat
+            else:
+                img = img.convert("RGB")
+            img = ImageOps.fit(img, (GRID_WIDTH, GRID_HEIGHT), Image.LANCZOS, centering=(0.5, 0.5))
+            data = img.tobytes()
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ImageError(f"Pillow could not read {path}: {exc}") from exc
+    pixels = [(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255) for i in range(0, len(data), 3)]
+    return analysis.Grid(GRID_WIDTH, GRID_HEIGHT, pixels)
+
+
 def read_grid(path: str | os.PathLike) -> analysis.Grid:
-    """Decode the wallpaper with ImageMagick, fill-and-crop it to 96x54 the way a fill-mode wallpaper is shown."""
+    """Decode the wallpaper with ImageMagick (Pillow when `magick` is missing), fill-and-crop it to 96x54 the way a fill-mode wallpaper is shown."""
     command = [
-        "magick", f"{path}[0]", "-alpha", "remove", "-alpha", "off",
+        "magick", f"{path}[0]", "-background", "white", "-alpha", "remove", "-alpha", "off",
         "-resize", f"{GRID_WIDTH}x{GRID_HEIGHT}^", "-gravity", "center", "-extent", f"{GRID_WIDTH}x{GRID_HEIGHT}",
         "-depth", "8", "rgb:-",
     ]
     try:
         result = subprocess.run(command, capture_output=True, check=False, timeout=_TIMEOUT_SECONDS)
+    except FileNotFoundError:
+        return _read_grid_pil(path)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ImageError(f"magick could not run: {exc}") from exc
     data = result.stdout

@@ -38,12 +38,16 @@ Text {
     property real fill: mt.iconFill        // 0 outline .. 1 filled
     property real weight: mt.iconWeight    // 100 .. 700
 
+    // In the Fluid bar, use crisp filled Material Symbols Rounded glyphs (no busy Solar outline SVGs at 15px).
+    readonly property bool fluid: mt.fluidFor(root)
+    readonly property real effectiveFill: root.fluid ? 1 : root.fill
+
     // In the Capsule bar the chips are 21 px tall, so its icons are drawn at most
     // 16 px (the layouts follow the width, so nothing needs to know).
-    readonly property real drawSize: mt.capsuleFor(root) ? Math.min(size, 16) : size
+    readonly property real drawSize: root.fluid ? Math.min(size, 15) : (mt.capsuleFor(root) ? Math.min(size, 16) : size)
 
-    readonly property bool filled: root.fill >= 0.5
-    readonly property var solarFiles: IconMap.candidates(root.name, root.filled, mt.iconStyle)
+    readonly property bool filled: root.effectiveFill >= 0.5
+    readonly property var solarFiles: root.fluid ? [] : IconMap.candidates(root.name, root.filled, mt.iconStyle)
 
     // Which of solarFiles is being tried; one past the last = none exists.
     property int attempt: 0
@@ -62,7 +66,7 @@ Text {
     font.pixelSize: drawSize
     font.hintingPreference: Font.PreferFullHinting
     font.variableAxes: ({
-        "FILL": root.fill,
+        "FILL": root.effectiveFill,
         "wght": root.weight,
         // The font's own optical-size axis only runs 20..48
         "opsz": Math.max(20, Math.min(48, root.drawSize)),

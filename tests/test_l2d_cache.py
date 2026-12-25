@@ -14,7 +14,9 @@ import time
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path("/home/thuanc177/Projects/Tools/mizu-l2d/scripts")
+# The mizu-l2d checkout these tests read; point MIZU_L2D_REPO at it when it lives elsewhere (CI does).
+L2D_REPO = Path(os.environ.get("MIZU_L2D_REPO") or Path.home() / "Projects/Tools/mizu-l2d")
+SCRIPTS = L2D_REPO / "scripts"
 CACHE_TOOL = SCRIPTS / "mizu-l2d-cache.py"
 
 

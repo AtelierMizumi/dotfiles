@@ -21,19 +21,28 @@ import qs.modules.common
 //                and every other module is a flat chip. Flat bars only: on
 //                a bar standing on the left or right edge it draws as Float
 //
+//   fluid        three floating frosted dark glass islands (workspaces, live center island, system cluster)
+//                with smooth spring width morphs and a low-profile dot-matrix audio wave
+//
+//   glass        three islands of fixed width that grow into their own panels (modules/mizu/bar/glass). A window of its
+//                own, on the top or bottom edge; a standing bar keeps drawing as Float
+//
 // The Settings Panel (Bar -> Style) calls setStyle(). From a keybind:
 //   qs ipc call barstyle cycle
-//   qs ipc call barstyle set capsule
+//   qs ipc call barstyle set fluid
 //   qs ipc call barstyle get
 Singleton {
     id: root
 
-    readonly property var names: ["float", "straight", "transparent", "capsule"]
+    readonly property var names: ["float", "straight", "transparent", "capsule", "fluid", "glass"]
 
-    property string style: "transparent"
+    property string style: "glass"
 
-    // 0 = float, 1 = straight, 2 = transparent (the default), 3 = capsule — what the bar binds to.
+    // 0 = float, 1 = straight, 2 = transparent, 3 = capsule, 4 = fluid, 5 = glass (the default) — what the bar binds to.
     readonly property int index: Math.max(0, root.names.indexOf(root.style))
+
+    // The glass bar takes over from Bar.qml; it cannot stand up.
+    readonly property bool glass: root.style === "glass"
 
     // Set once the user (or IPC) has picked something this session, so
     // the startup load below can't land late and undo it.

@@ -24,6 +24,9 @@ import qs.modules.common.widgets
 PopupFrame {
     id: root
 
+    property var networkHistory: []
+    property real downloadBps: 0
+    property real uploadBps: 0
     property real cpuPercent: 0
     property real memPercent: 0
     property string memUsedLabel: "--"
@@ -75,9 +78,9 @@ PopupFrame {
         return tier <= 1 ? mt.accentCyan : root.tierFill[tier]
     }
 
-    // The ink on a plate: dark, except on the red MAXED plate.
+    // The ink on a plate: whatever reads on this tier's colours.
     function plateInkFor(tier) {
-        return tier === 4 ? mt.textWhite : mt.colBorder
+        return mt.inkOn([root.plateTop(tier), root.plateBottom(tier)])
     }
 
     // ===== the open choreography =====
@@ -170,6 +173,13 @@ PopupFrame {
             shake: root.memHot ? root.shakeX : 0
         }
 
+        NetworkGraph {
+            width: root.innerW
+            samples: root.networkHistory
+            downloadBps: root.downloadBps
+            uploadBps: root.uploadBps
+        }
+
         // ===== the memory in use, on two keycaps =====
         Item {
             id: readout
@@ -196,7 +206,7 @@ PopupFrame {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -2
                         text: root.memUsedLabel
-                        color: mt.colBorder
+                        color: mt.litInk
                         font.family: mt.fontFamily
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold

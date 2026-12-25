@@ -64,7 +64,7 @@ Scope {
     // The bar is drawn in the Capsule style (Bar.qml barStyle 3; a standing bar
     // draws Float instead, so it reports 0 there). The card then wears the bar's
     // colours: rim outline, rim-lit shadow, body fill (Pill.capRim).
-    readonly property bool capsuleStyle: !!host.parentWindow && host.parentWindow.barStyle === 3
+    readonly property bool capsuleStyle: !!host.parentWindow && (host.parentWindow.barStyle === 3 || host.parentWindow.barStyle === 4)
 
     // The room inside the card's outline.
     property real contentWidth: 320

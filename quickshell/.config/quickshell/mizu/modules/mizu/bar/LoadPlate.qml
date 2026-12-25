@@ -17,8 +17,8 @@ NumberPlate {
     property string label: ""
     property string glyph: ""
     property real pct: 0
-    // The ink for the icon and the name: dark, white on the red plate.
-    property color ink: mt.colBorder
+    // The ink for the icon and the name: whatever reads on the plate's colours.
+    property color ink: mt.inkOn([plate.colorTop, plate.colorBottom])
 
     height: 100
 

@@ -59,6 +59,26 @@ EOF
 echo "wpctl: args: \$*" >>"$LOG"
 EOF
   chmod +x "$TMP/bin/wpctl"
+
+  # Stands in for niri-display-mode, which the noctalia shell falls back to (it has no display phone).
+  cat >"$TMP/bin/display-mode" <<EOF
+#!/usr/bin/env bash
+echo "display-mode: args: \$*" >>"$LOG"
+EOF
+  chmod +x "$TMP/bin/display-mode"
+
+  cat >"$TMP/bin/systemctl" <<EOF
+#!/usr/bin/env bash
+echo "systemctl: args: \$*" >>"$LOG"
+if [[ "\$*" == *"is-active"* && "\${STUB_MAKO_ACTIVE:-0}" == "1" ]]; then
+  exit 0
+fi
+if [[ "\$*" == *"is-active"* ]]; then
+  exit 3
+fi
+exit 0
+EOF
+  chmod +x "$TMP/bin/systemctl"
 }
 
 t_scripts_exist_and_are_executable() {
@@ -116,13 +136,15 @@ t_shell_ipc_dispatches_noctalia() {
     "media-next|noctalia:.*args: msg media next"
     "media-prev|noctalia:.*args: msg media previous"
     "wallpaper-next|noctalia:.*args: msg wallpaper-random"
+    "display|display-mode: args: menu"
   )
 
   for item in "${actions[@]}"; do
     local action="${item%%|*}"
     local pattern="${item#*|}"
     : >"$LOG"
-    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" bash "$SHELL_IPC" "$action"
+    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" NIRI_DISPLAY_MODE="$TMP/bin/display-mode" \
+      bash "$SHELL_IPC" "$action"
     grep -qE "$pattern" "$LOG" || fail "$action did not match: $pattern (got: $(cat "$LOG"))"
   done
 }
@@ -137,6 +159,7 @@ t_shell_ipc_dispatches_mizu() {
     "quick|qs:.*args: -c mizu ipc call mizu quick"
     "settings|qs:.*args: -c mizu ipc call mizu settings"
     "clipboard|qs:.*args: -c mizu ipc call mizu clipboard"
+    "display|qs:.*args: -c mizu ipc call mizu display"
     "dnd|qs:.*args: -c mizu ipc call mizu dnd"
     "lock|qs:.*args: -c mizu ipc call mizu lock"
     "volume-up|qs:.*args: -c mizu ipc call mizu volumeUp"
@@ -226,10 +249,36 @@ t_shell_start_gives_up_on_a_crash_loop() {
   [[ $(grep -c 'qs run' "$LOG") -eq 5 ]] || fail "expected 5 tries before giving up, got $(grep -c 'qs run' "$LOG")"
 }
 
+t_shell_start_stops_active_mako_for_mizu() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo mizu >"$TMP/config/niri/shell"
+  fake_qs_with_exit_codes 0
+
+  STUB_MAKO_ACTIVE=1 run_shell_start || fail "shell-start failed when mako was active"
+
+  grep -q 'systemctl: args: --user stop mako.service' "$LOG" \
+    || fail "expected shell-start to stop active mako.service before starting mizu, log: $(cat "$LOG")"
+}
+
+t_shell_start_leaves_mako_alone_for_noctalia() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo noctalia >"$TMP/config/niri/shell"
+
+  STUB_MAKO_ACTIVE=1 run_shell_start || fail "shell-start failed for noctalia"
+
+  if grep -q 'systemctl: args: --user stop mako.service' "$LOG"; then
+    fail "shell-start must not stop mako.service when starting noctalia"
+  fi
+}
+
 run_test t_scripts_exist_and_are_executable
 run_test t_shell_start_restarts_mizu_after_a_crash
 run_test t_shell_start_does_not_restart_after_a_clean_exit
 run_test t_shell_start_gives_up_on_a_crash_loop
+run_test t_shell_start_stops_active_mako_for_mizu
+run_test t_shell_start_leaves_mako_alone_for_noctalia
 run_test t_shell_start_defaults_to_noctalia
 run_test t_shell_start_runs_mizu_when_configured
 run_test t_shell_ipc_dispatches_noctalia

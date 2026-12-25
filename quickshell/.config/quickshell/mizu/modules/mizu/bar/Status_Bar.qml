@@ -116,6 +116,7 @@ Item {
     // Media pill inputs, fed by Bar.qml (via MediaSource.qml).
     property bool mediaActive: false
     property bool mediaPlaying: false
+    property bool phoneOpen: false
     property string mediaTitle: ""
     property string mediaArtist: ""
     property string mediaArtUrl: ""
@@ -220,7 +221,7 @@ Item {
     // gap minus that; the badges get that much extra margin back (see below),
     // and every zone uses the same 7.
     // (Capsule: a plain 6 between neighbours, the same as between its dots.)
-    readonly property real zoneGap: status_Bar.capsule ? mt.capGap : 10 - badges.neighborShift
+    readonly property real zoneGap: status_Bar.fluid ? 10 : (status_Bar.capsule ? mt.capGap : 10 - badges.neighborShift)
 
     // The bar's look (BarStyleService.qml, fed by Bar.qml):
     //   0 Float        rounded, outlined, inset from the screen edges
@@ -235,14 +236,18 @@ Item {
     //                  (Theme.capVChip wide, see Pill.capsuleV).
     property int barStyle: 0
 
-    // The Capsule style is up. `capsuleBar` is the name those widgets look for
-    // up the tree (Theme.capsuleFor).
-    readonly property bool capsule: status_Bar.barStyle === 3
+    // The Capsule style is up (or Fluid, which reuses flat inner chips inside 3 floating islands).
+    // `capsuleBar` is the name those widgets look for up the tree (Theme.capsuleFor).
+    readonly property bool fluid: status_Bar.barStyle === 4 && !status_Bar.vertical
+    readonly property bool capsule: status_Bar.barStyle === 3 || status_Bar.fluid
     readonly property bool capsuleBar: status_Bar.capsule
+    readonly property bool fluidBar: status_Bar.fluid
     // ...standing on the left / right edge (Pill.capsuleV asks for this).
     readonly property bool capsuleVertical: status_Bar.capsule && status_Bar.vertical
 
     // CPU/RAM, fed by ResourceSource.qml via Bar.qml.
+    property real downloadBps: 0
+    property real uploadBps: 0
     property real cpuPercent: 0
     property real memPercent: 0
 
@@ -408,6 +413,11 @@ Item {
     signal weatherClicked()
     // Notification bell clicked: opens the Quick Panel.
     signal notificationsToggleRequested()
+    signal noticeOpened()
+    property alias barNotice: barNoticeItem
+    property alias leftIsland: fluidLeftIsland
+    property alias centerIsland: fluidCenterIsland
+    property alias rightIsland: fluidRightIsland
     // The pale ring between the outline and the fill (Theme.surfaceRing / outerRingWidth).
     readonly property color bgRingColor: mt.surfaceRing
     readonly property real bgRingWidth: mt.outerRingWidth
@@ -461,7 +471,7 @@ Item {
     BarSlab {
         id: capsuleLayer
         anchors.fill: parent
-        opacity: status_Bar.capsule ? 1 : 0
+        opacity: (status_Bar.capsule && !status_Bar.fluid) ? 1 : 0
         visible: opacity > 0
 
         radius: Math.min(width, height - mt.capShadowDy) / 2
@@ -476,6 +486,94 @@ Item {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }
     }
+
+    // Fluid style (barStyle 4): 3 floating translucent acrylic glass islands behind left, center, and right zones.
+    // Real compositor backdrop blur is applied per-island via Bar.qml's BackgroundEffect.blurRegion + Niri layer-rule.
+    component FluidIsland: Rectangle {
+        property Item target: null
+        readonly property real padX: 12
+        readonly property real faceH: Math.max(32, status_Bar.height - mt.capShadowDy)
+
+        readonly property alias blurLeft: blurLeftItem
+        readonly property alias blurMid: blurMidItem
+        readonly property alias blurRight: blurRightItem
+
+        Item {
+            id: blurLeftItem
+            x: 0; y: 0
+            width: parent.visible ? parent.height : 0
+            height: parent.visible ? parent.height : 0
+        }
+        Item {
+            id: blurMidItem
+            x: parent.height / 2; y: 0
+            width: parent.visible ? Math.max(0, parent.width - parent.height) : 0
+            height: parent.visible ? parent.height : 0
+        }
+        Item {
+            id: blurRightItem
+            x: Math.max(0, parent.width - parent.height); y: 0
+            width: parent.visible ? parent.height : 0
+            height: parent.visible ? parent.height : 0
+        }
+
+        visible: status_Bar.fluid && target !== null && target.width > 4
+        x: target ? content.x + target.x - padX : 0
+        y: (status_Bar.height - mt.capShadowDy - faceH) / 2
+        width: target ? target.width + padX * 2 : 0
+        height: faceH
+        radius: faceH / 2
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: mt.dark ? Qt.rgba(0.11, 0.14, 0.20, 0.36) : Qt.rgba(1, 1, 1, 0.56)
+            }
+            GradientStop {
+                position: 1.0
+                color: mt.dark ? Qt.rgba(0.06, 0.08, 0.13, 0.46) : Qt.rgba(0.93, 0.96, 1.0, 0.44)
+            }
+        }
+        border.width: 1
+        border.color: mt.dark ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.78)
+        antialiasing: true
+
+        Behavior on width {
+            NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.45 }
+        }
+        Behavior on x {
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+
+        // Top specular catch-light hairline.
+        Rectangle {
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: parent.radius * 0.7
+                rightMargin: parent.radius * 0.7
+            }
+            height: 1
+            color: mt.dark ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(1, 1, 1, 0.94)
+        }
+
+        // Subtle bottom inner hairline for glass thickness.
+        Rectangle {
+            anchors {
+                bottom: parent.bottom
+                left: parent.left
+                right: parent.right
+                leftMargin: parent.radius * 0.7
+                rightMargin: parent.radius * 0.7
+            }
+            height: 1
+            color: mt.dark ? Qt.rgba(0, 0, 0, 0.22) : Qt.rgba(0.08, 0.12, 0.22, 0.08)
+        }
+    }
+
+    FluidIsland { id: fluidLeftIsland; target: leftGroup }
+    FluidIsland { id: fluidCenterIsland; target: centerGroup }
+    FluidIsland { id: fluidRightIsland; target: rightGroup }
 
     Item {
         id: content
@@ -706,12 +804,13 @@ Item {
                 vertical: status_Bar.vertical
                 active: status_Bar.mediaActive
                 playing: status_Bar.mediaPlaying
+                phoneOpen: status_Bar.phoneOpen
                 title: status_Bar.mediaTitle
                 artist: status_Bar.mediaArtist
                 artUrl: status_Bar.mediaArtUrl
 
                 maxWidth: status_Bar.maxMediaWidth
-                minWidth: Math.min(220, status_Bar.maxMediaWidth)
+                minWidth: Math.min(status_Bar.fluid ? 130 : 220, status_Bar.maxMediaWidth)
 
                 leftOpensPanel: status_Bar.mediaLeftOpensPanel
                 volumeAvailable: status_Bar.mediaVolumeAvailable
@@ -756,6 +855,8 @@ Item {
             vertical: status_Bar.vertical
             Layout.alignment: status_Bar.crossAlign
             transform: Translate { y: status_Bar.liftY }
+            downloadBps: status_Bar.downloadBps
+            uploadBps: status_Bar.uploadBps
             cpuPercent: status_Bar.cpuPercent
             memPercent: status_Bar.memPercent
             barPosition: status_Bar.barPosition
@@ -817,6 +918,18 @@ Item {
             layoutCode: status_Bar.keyboardLayoutCode
             barPosition: status_Bar.barPosition
             onClicked: status_Bar.keyboardLayoutClicked()
+        }
+
+        BarNotice {
+            id: barNoticeItem
+            parent: status_Bar.zoneItem("notifications")
+            Layout.row: status_Bar.vertical ? Math.max(0, status_Bar.slotOf("notifications") - 1) : 0
+            Layout.column: status_Bar.vertical ? 0 : Math.max(0, status_Bar.slotOf("notifications") - 1)
+            Layout.alignment: status_Bar.crossAlign
+            transform: Translate { y: status_Bar.liftY }
+            visible: !status_Bar.vertical && (showing || width > 1)
+            quiet: status_Bar.notificationsMuted
+            onOpened: status_Bar.noticeOpened()
         }
 
         NotificationBadge {

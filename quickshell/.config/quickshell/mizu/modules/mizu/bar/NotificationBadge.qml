@@ -43,7 +43,7 @@ Item {
             color: pill.capsule ? mt.capInk : (root.doNotDisturb ? mt.ink : mt.accentInk)
             anchors.centerIn: parent
             size: 18
-            name: root.doNotDisturb ? "notifications_off" : "notifications_active"
+            name: root.doNotDisturb ? "notifications_off" : (pill.fluid ? "notifications" : "notifications_active")
         }
 
         Rectangle {

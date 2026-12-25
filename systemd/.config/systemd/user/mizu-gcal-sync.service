@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync Google Calendar (.ics) into mizu desktop calendar cache
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.config/quickshell/mizu/scripts/sync/gcal-sync.py

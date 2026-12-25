@@ -17,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "niri/.config/niri/scripts/mizu-l2d"
 MIZU_DIR = ROOT / "quickshell/.config/quickshell/mizu"
+# The mizu-l2d checkout these tests read; point MIZU_L2D_REPO at it when it lives elsewhere (CI does).
+L2D_REPO = Path(os.environ.get("MIZU_L2D_REPO") or Path.home() / "Projects/Tools/mizu-l2d")
 
 DESKTOP_WIDGETS = [
     "CalendarCardWidget.qml",
@@ -75,6 +77,8 @@ class MizuL2DIntegrationTest(unittest.TestCase):
             path = widgets_dir / name
             self.assertTrue(path.is_file(), f"missing widget file: {path}")
             content = path.read_text(encoding="utf-8")
+            if "DeskCard {" in content:        # the window they share
+                content = (widgets_dir / "DeskCard.qml").read_text(encoding="utf-8")
             self.assertIn(
                 "WallpaperService.covered(",
                 content,
@@ -124,19 +128,14 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("function l2dLock(locked: bool)", content)
         self.assertIn("function l2dToggleLock()", content)
 
-    def test_settings_page_desktop_has_live2d_card(self):
-        page_file = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        self.assertTrue(page_file.is_file())
-        content = page_file.read_text(encoding="utf-8")
-        self.assertIn('title: "Live2D"', content)
-        self.assertIn("L2dService.toggle()", content)
-        self.assertIn("L2dService.setOutputs(", content)
-        self.assertIn("L2dService.setModel(", content)
-        self.assertIn("L2dService.previewFor(", content)
-        self.assertIn("L2dService.resetCamera()", content)
-        self.assertIn("L2dService.zoomCamera(", content)
-        self.assertIn("L2dService.toggleTips()", content)
-        self.assertIn("L2dService.togglePlacementLocked()", content)
+    def test_settings_have_the_live2d_controls(self):
+        settings = MIZU_DIR / "modules/mizu/settings"
+        links = (settings / "SettingsLinks.qml").read_text(encoding="utf-8")
+        for call in ("toggle()", "setOutputs(", "toggleTips()", "togglePlacementLocked()"):
+            self.assertIn("L2dService." + call, links)
+        browser = (settings / "BlockModels.qml").read_text(encoding="utf-8")
+        for call in ("setModel(", "downloadModel(", "previewFor(", "resetCamera()", "zoomCamera("):
+            self.assertIn("L2dService." + call, browser)
 
     def test_l2d_service_defines_tips_and_camera(self):
         service_file = MIZU_DIR / "services/L2dService.qml"
@@ -166,11 +165,11 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn('"wallpaper.gazeFollow": true', content)
 
     def test_ctl_script_accepts_gaze_and_lang(self):
-        ctl_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-ctl.py")
+        ctl_file = L2D_REPO / "wall/mizu-l2d-ctl.py"
         content = ctl_file.read_text(encoding="utf-8")
         self.assertIn('"gaze"', content)
         self.assertIn('"lang"', content)
-        wall_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall_file = L2D_REPO / "wall/mizu-l2d-wall.py"
         wall_content = wall_file.read_text(encoding="utf-8")
         self.assertIn("set_media_playback_requires_user_gesture(False)", wall_content)
 
@@ -197,28 +196,23 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         tiles_file = MIZU_DIR / "modules/common/functions/QuickTiles.js"
         content = tiles_file.read_text(encoding="utf-8")
         self.assertIn('"l2d"', content)
-        face_file = MIZU_DIR / "modules/mizu/quickPanel/QuickPanelFace.qml"
-        content = face_file.read_text(encoding="utf-8")
-        self.assertIn('case "l2d"', content)
-        self.assertIn("property bool l2dOn", content)
-        self.assertIn("signal l2dToggled()", content)
-        panel_file = MIZU_DIR / "modules/mizu/quickPanel/QuickPanel.qml"
-        content = panel_file.read_text(encoding="utf-8")
-        self.assertIn("onL2dToggled: root.source.toggleL2d()", content)
+        control = (MIZU_DIR / "modules/mizu/oneplus/OnePlusControl.qml").read_text(encoding="utf-8")
+        self.assertRegex(control, r'l2d: \{[^}]*on: root\.source\.l2dOn, tap: \(\) => root\.source\.toggleL2d\(\) \}')
+        catalogue = (MIZU_DIR / "modules/mizu/oneplus/TileCatalog.js").read_text(encoding="utf-8")
+        self.assertIn('{ id: "l2d", icon: "person", en: "Live2D"', catalogue)
         source_file = MIZU_DIR / "services/QuickSource.qml"
         content = source_file.read_text(encoding="utf-8")
         self.assertIn("function toggleL2d()", content)
         self.assertIn("L2dService.toggle()", content)
 
-    def test_settings_page_desktop_defines_layout_and_theme(self):
-        page_file = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        content = page_file.read_text(encoding="utf-8")
+    def test_settings_have_layout_and_theme(self):
+        content = (MIZU_DIR / "modules/mizu/settings/SettingsLinks.qml").read_text(encoding="utf-8")
         self.assertIn("L2dService.setLayout(", content)
         self.assertIn("L2dService.toggleLiveTheme()", content)
         self.assertIn("L2dService.applyPalette(true)", content)
 
     def test_fetch_model_is_manifest_driven(self):
-        scripts = Path("/home/thuanc177/Projects/Tools/mizu-l2d/scripts")
+        scripts = L2D_REPO / "scripts"
         sh = (scripts / "fetch-model.sh").read_text(encoding="utf-8")
         self.assertIn("exec python3 -I -B", sh)
         self.assertIn("fetch-model.py", sh)
@@ -230,7 +224,7 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("l2d_ledger.set_bytes(", py)
 
     def test_cache_tool_guards_eviction(self):
-        cache = Path("/home/thuanc177/Projects/Tools/mizu-l2d/scripts/mizu-l2d-cache.py")
+        cache = L2D_REPO / "scripts/mizu-l2d-cache.py"
         content = cache.read_text(encoding="utf-8")
         self.assertIn("def guard_evictable(", content)
         self.assertIn("is the active model", content)
@@ -239,7 +233,7 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("--dry-run", content)
 
     def test_wall_host_touches_ledger(self):
-        wall = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall = L2D_REPO / "wall/mizu-l2d-wall.py"
         content = wall.read_text(encoding="utf-8")
         self.assertIn("def touch_last_used(", content)
         self.assertIn("touch_last_used(prefab)", content)
@@ -258,11 +252,9 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn("function l2dCacheStatus(): string", ipc)
         self.assertIn("function l2dCacheEvict(prefab: string): void", ipc)
         self.assertIn("function l2dCacheClean(): void", ipc)
-        page = MIZU_DIR / "modules/mizu/settings/SettingsPageDesktop.qml"
-        content = page.read_text(encoding="utf-8")
-        self.assertIn("Model storage", content)
-        self.assertIn("L2dService.cacheClean()", content)
-        self.assertIn("L2dService.cacheStatusText()", content)
+        links = (MIZU_DIR / "modules/mizu/settings/SettingsLinks.qml").read_text(encoding="utf-8")
+        self.assertIn("L2dService.cacheClean()", links)
+        self.assertRegex((MIZU_DIR / "modules/mizu/settings/Catalog.js").read_text(encoding="utf-8"), r'"l2dClean"')
 
     def test_palette_tooling_exists(self):
         palette_dir = MIZU_DIR / "palette"
@@ -278,13 +270,13 @@ class MizuL2DIntegrationTest(unittest.TestCase):
         self.assertIn('--accent', content)
 
     def test_wall_host_handles_mirror(self):
-        wall_file = Path("/home/thuanc177/Projects/Tools/mizu-l2d/wall/mizu-l2d-wall.py")
+        wall_file = L2D_REPO / "wall/mizu-l2d-wall.py"
         content = wall_file.read_text(encoding="utf-8")
         self.assertIn("mirror", content)
         self.assertIn("def make_surface(self, monitor, source=None)", content)
         self.assertIn("Gtk.WidgetPaintable", content)
         self.assertIn("isinstance(view, WebKit.WebView)", content)
-        example = Path("/home/thuanc177/Projects/Tools/mizu-l2d/docs/config.example.toml")
+        example = L2D_REPO / "docs/config.example.toml"
         self.assertIn("mirror", example.read_text(encoding="utf-8"))
 
 
