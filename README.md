@@ -25,7 +25,7 @@ Featuring a dual-shell architecture (**Mizu** via Quickshell & **Noctalia** fall
 |---|---|---|
 | **Mizu Lite** | [`main`](https://github.com/AtelierMizumi/dotfiles) | Clean, minimal rice — static image wallpaper with dynamic Material You palette. |
 | **Mizu Full** | [`feat/mizu-l2d`](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d) | Everything in Lite + interactive [mizu-l2d](https://github.com/AtelierMizumi/mizu-l2d) wallpaper daemon, model browser, and live character theming. |
-| **Mizu OnePlus 13** | [`feat/oneplus-phone`](https://github.com/AtelierMizumi/dotfiles/tree/feat/oneplus-phone) | Replaces the 2.5D classic phone with a custom Blender-modeled **OnePlus 13** (free 3D rotation, working side keys, ColorOS 17-style controls) + isolated SDDM session `Niri (OnePlus 13)`. |
+| **Mizu v3 Glass & OnePlus 13** | [`feat/design-v3-desktop`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3-desktop) | Unified single-pass `GlassPane` aesthetic across the glass bar, desktop widgets, landscape Settings, and custom Blender-modeled 3D **OnePlus 13** with floating glass side panels + isolated SDDM session `Niri (OnePlus 13)`. |
 
 ---
 
@@ -33,37 +33,43 @@ Featuring a dual-shell architecture (**Mizu** via Quickshell & **Noctalia** fall
 
 <div align="center">
 
-### Desktop & Dynamic Theming
-*Every colour is automatically extracted from the wallpaper or active Live2D character.*
+### Desktop & Unified Mizu v3 Glass
+*Single-pass frosted glass tinted from the active wallpaper across every surface — dark or light.*
 
 ![Desktop](docs/screenshots/desktop.jpg)
+
+| | |
+|:---:|:---:|
+| ![Desktop Widgets on Bright Wallpaper](docs/screenshots/widgets.jpg) | ![Bar Windows Panel](docs/screenshots/bar-windows.jpg) |
+| **Bright-Wallpaper Adaptive Glass**<br/>Frameless clock, 6-hour weather forecast & vinyl disc widget | **Left Island · Open Windows**<br/>Expanding workspace-aware window switcher |
+
+### Glass Bar & Expanding Islands
+*Three fixed-edge islands that spring open into frosted panels on click without shifting neighbours.*
+
+| | |
+|:---:|:---:|
+| ![Bar Calendar & Player Panel](docs/screenshots/bar-calendar.jpg) | ![Bar System Load Panel](docs/screenshots/bar-system.jpg) |
+| **Center Island · Calendar & Player**<br/>Month view, weather summary & `MediaAura` audio glow | **Right Island · System Load**<br/>CPU/RAM/GPU cards with temp & GB, battery, scaled 60 s network graph & `CPU \| RAM` top apps |
+
+### 3D OnePlus 13 Phone & Floating Side Panels
+*Custom Blender model (`scripts/phone/make_oneplus13.py`) with right-drag free 3D rotation, working side keys (volume, power, alert slider), and Mizu v3 Glass UI.*
+
+| | |
+|:---:|:---:|
+| ![OnePlus 13 Control Centre](docs/screenshots/oneplus-control.jpg) | ![OnePlus 13 Floating Side Panel](docs/screenshots/oneplus-side-panel.jpg) |
+| **Control Centre**<br/>Wi-Fi, Bluetooth, brightness/volume, media & 12 quick tiles | **Floating Glass Side Panel**<br/>Hold/right-click any tile — EQ presets & per-app audio sliders |
+| ![OnePlus 13 App Drawer](docs/screenshots/oneplus-home.jpg) | ![OnePlus 13 Settings Widget Gallery](docs/screenshots/oneplus-settings.jpg) |
+| **App Drawer & Search**<br/>Full-bleed vertical OnePlus 13 frame with live search | **Landscape Settings · Widget Gallery**<br/>Live previews to toggle and arrange desktop widgets |
+
+![OnePlus 13 Settings Bar Page](docs/screenshots/oneplus-settings-bar.jpg)
+*Landscape Settings · Bar configuration (position, auto-hide, per-display layout & visible modules)*
 
 ### 🎬 Live2D Motion & Interaction Preview (Richelieu — 60 FPS)
 
 https://github.com/user-attachments/assets/b070eecb-941b-4eb0-bc86-1fac5ce8fecc
 
-</div>
-
-<div align="center">
-
-| | |
-|:---:|:---:|
-| ![Live2D Wallpaper](docs/screenshots/live2d-wallpaper.jpg) | ![Live2D Theme Palette](docs/screenshots/live2d-theme.jpg) |
-| **Interactive Live2D Background**<br/>Cubism Core on `wlr-layer-shell` with pointer follow | **Dynamic Palette Extraction**<br/>Tokens and niri focus rings generated from model textures |
-| ![Phone Launcher](docs/screenshots/launcher.jpg) | ![Quick Panel](docs/screenshots/quick-panel.jpg) |
-| **Legacy 2.5D Phone Launcher**<br/>Previous classic phone body (retired on `feat/oneplus-phone`) | **Legacy Quick Settings Panel**<br/>Previous panel layout |
-| ![Desktop Widgets](docs/screenshots/widgets.jpg) | ![Settings Panel](docs/screenshots/settings.jpg) |
-| **Desktop Widgets**<br/>Da Nang weather, calendar, clock, and player card | **Settings & Model Picker**<br/>Folder chips, paginated thumbnails, and placement controls |
-
-### OnePlus 13 Phone (`feat/oneplus-phone`)
-*Custom Blender model (`scripts/phone/make_oneplus13.py`) with right-drag free 3D rotation, working side keys (volume, power, alert slider), and ColorOS 17-inspired UI.*
-
-| | |
-|:---:|:---:|
-| ![OnePlus 13 App Drawer](docs/screenshots/oneplus-home.jpg) | ![OnePlus 13 Control Centre](docs/screenshots/oneplus-control.jpg) |
-| **App Drawer & Search**<br/>Full-bleed vertical OnePlus 13 frame with live search | **Control Centre**<br/>Wi-Fi, Bluetooth, audio, brightness, media & quick toggles |
-| ![OnePlus 13 Landscape Settings](docs/screenshots/oneplus-settings.jpg) | ![OnePlus 13 Display Mode](docs/screenshots/oneplus-display.jpg) |
-| **Landscape Settings**<br/>Phone rotates onto its side for Settings navigation | **Display Mode Switcher**<br/>Laptop-only, extend, mirror, or external-only output |
+![Live2D Wallpaper](docs/screenshots/live2d-wallpaper.jpg)
+*Interactive Live2D background — Cubism Core on `wlr-layer-shell` with pointer follow*
 
 </div>
 
