@@ -16,7 +16,7 @@ Desktop Arch Linux của mình: compositor cuộn ngang [niri](https://github.co
 ## Xem thử trước khi cài
 
 ```sh
-git clone -b feat/design-v3 https://github.com/AtelierMizumi/dotfiles
+git clone https://github.com/AtelierMizumi/dotfiles
 cd dotfiles
 scripts/dev/nested-shell.sh start quickshell/.config/quickshell/mizu
 scripts/dev/nested-shell.sh shot preview
