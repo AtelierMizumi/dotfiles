@@ -23,7 +23,7 @@ jobs:
       - name: Install what the tests need
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libfftw3-dev python3-numpy python3-pil
+          sudo apt-get install -y --no-install-recommends ladspa-sdk libfftw3-dev python3-numpy python3-pil
           make -C pipewire/clean-voice-pvad
           git clone --depth 1 https://github.com/AtelierMizumi/mizu-l2d "$RUNNER_TEMP/mizu-l2d"
           echo "MIZU_L2D_REPO=$RUNNER_TEMP/mizu-l2d" >> "$GITHUB_ENV"
