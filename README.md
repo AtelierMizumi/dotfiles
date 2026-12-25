@@ -19,6 +19,9 @@ Featuring a dual-shell architecture (**Mizu** via Quickshell & **Noctalia** fall
 
 ---
 
+> [!NOTE]
+> The desktop I use now is **Mizu v3**, with a new glass look and a 3D phone. It lives on [`feat/design-v3`](https://github.com/AtelierMizumi/dotfiles/tree/feat/design-v3) and has not been merged yet. This page describes the earlier version.
+
 ## 🍱 Two Rices, One Codebase
 
 | Variant | Branch | Description |
