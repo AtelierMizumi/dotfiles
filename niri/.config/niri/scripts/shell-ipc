@@ -32,6 +32,7 @@ if [[ "$shell" == "mizu" ]]; then
   fi
 fi
 
+# Nothing answers on the FIFO, so a command can be lost there unnoticed: only for actions one can simply repeat.
 try_fifo() {
   local cmd="$1"
   local runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
@@ -50,7 +51,8 @@ try_fifo() {
     real_fifo=$(realpath -m "$fifo_dir" 2>/dev/null) || return 1
     [[ "$real_fifo" == "$real_expected" ]] || return 1
   fi
-  printf '%s\n' "$cmd" >"$fifo"
+  # Opening a FIFO nobody reads blocks for good: give up soon, and let qs report the failure.
+  timeout 0.3 bash -c 'printf "%s\n" "$1" >"$2"' _ "$cmd" "$fifo" 2>/dev/null
 }
 
 run_qs() {
@@ -118,7 +120,7 @@ case "$action" in
     ;;
   lock)
     if [[ "$shell" == "mizu" ]]; then
-      mizu_call lock
+      run_qs lock      # must not fail silently: never through the FIFO
     else
       exec noctalia msg session lock
     fi

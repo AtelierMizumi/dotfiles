@@ -234,6 +234,43 @@ t_shell_ipc_falls_back_to_qs_when_fifo_pid_is_stale_or_different_shell() {
   grep -qE 'qs:.*args: -c mizu ipc call mizu launcher' "$LOG" || fail "mismatched shell dir did not fall back to qs (got: $(cat "$LOG"))"
 }
 
+t_shell_ipc_never_sends_lock_through_the_fifo() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo "mizu" >"$TMP/config/niri/shell"
+  mkdir -p "$TMP/run/mizu" "$TMP/config/quickshell/mizu"
+  : >"$TMP/config/quickshell/mizu/shell.qml"
+  mkfifo "$TMP/run/mizu/ipc.fifo"
+  exec 3<>"$TMP/run/mizu/ipc.fifo"
+  printf '%s\n%s\n' "$$" "$TMP/config/quickshell/mizu" >"$TMP/run/mizu/ipc.meta"
+  : >"$LOG"
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" lock
+  exec 3>&-
+  grep -qE 'qs:.*args: -c mizu ipc call mizu lock' "$LOG" || fail "lock must be acknowledged by qs ipc (got: $(cat "$LOG"))"
+}
+
+t_shell_ipc_falls_back_to_qs_when_nobody_reads_the_fifo() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo "mizu" >"$TMP/config/niri/shell"
+  mkdir -p "$TMP/run/mizu" "$TMP/config/quickshell/mizu"
+  : >"$TMP/config/quickshell/mizu/shell.qml"
+  mkfifo "$TMP/run/mizu/ipc.fifo"
+  printf '%s\n%s\n' "$$" "$TMP/config/quickshell/mizu" >"$TMP/run/mizu/ipc.meta"
+  : >"$LOG"
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" timeout 3 bash "$SHELL_IPC" quick || fail "hung or failed without a reader"
+  grep -qE 'qs:.*args: -c mizu ipc call mizu quick' "$LOG" || fail "no fallback without a reader (got: $(cat "$LOG"))"
+}
+
+t_shell_makes_its_own_fifo_and_names_itself() {
+  local src="$ROOT/quickshell/.config/quickshell/mizu/services/MizuIpc.qml"
+  # A reader left by a crashed shell keeps the old FIFO; the pid is the shell's, not the reader's.
+  grep -qF 'rm -f "$fifo"; mkfifo -m 600 "$fifo"' "$src" || fail "the fifo is not made afresh"
+  ! grep -qF '[ -p "$fifo" ] ||' "$src" || fail "an old fifo is reused"
+  grep -qF 'Quickshell.processId' "$src" || fail "ipc.meta does not name the shell's own process"
+  ! grep -qE 'case "lock"' "$src" || fail "the fifo still accepts lock"
+}
+
 t_unknown_action_fails() {
   setup_env
   trap 'rm -rf "$TMP"' EXIT
@@ -330,6 +367,9 @@ run_test t_shell_ipc_dispatches_noctalia
 run_test t_shell_ipc_dispatches_mizu
 run_test t_shell_ipc_uses_fifo_fast_path_when_matching_shell_is_live
 run_test t_shell_ipc_falls_back_to_qs_when_fifo_pid_is_stale_or_different_shell
+run_test t_shell_ipc_never_sends_lock_through_the_fifo
+run_test t_shell_ipc_falls_back_to_qs_when_nobody_reads_the_fifo
+run_test t_shell_makes_its_own_fifo_and_names_itself
 run_test t_unknown_action_fails
 
 echo "RESULT passed=$passed failed=$failed skipped=0"

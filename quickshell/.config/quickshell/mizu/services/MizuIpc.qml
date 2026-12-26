@@ -30,7 +30,6 @@ Item {
         case "settings": root.doSettings(); break
         case "clipboard": root.doClipboard(); break
         case "dnd": root.source.toggleNotifications(); break
-        case "lock": LockState.lock(); break
         case "volumeUp": OSDSource.volumeUp(); break
         case "volumeDown": OSDSource.volumeDown(); break
         case "volumeMute": OSDSource.toggleMute(); break
@@ -46,7 +45,9 @@ Item {
     }
 
     // Kernel FIFO listener for sub-3ms keybind dispatch (shell-ipc writes here before falling back to `qs ipc`).
-    // Uses a single blocking `cat` (0% CPU when idle). Metadata stores "<pid>\n<shellDir>\n" for safe routing.
+    // Uses a single blocking `cat` (0% CPU when idle). Metadata stores "<pid of this shell>\n<shellDir>\n" for safe routing.
+    // The FIFO is made afresh: the reader of a shell that crashed may live on, and would swallow commands from the old one.
+    // `lock` is not taken here: nobody would notice if it got lost.
     Process {
         id: fifoReader
         running: true
@@ -54,10 +55,10 @@ Item {
             "sh", "-c",
             'dir="${XDG_RUNTIME_DIR:-/tmp}/mizu"; mkdir -p "$dir"; chmod 700 "$dir"; '
             + 'fifo="$dir/ipc.fifo"; meta="$dir/ipc.meta"; '
-            + '[ -p "$fifo" ] || { rm -f "$fifo"; mkfifo -m 600 "$fifo"; }; '
-            + 'printf "%s\\n%s\\n" "$$" "$1" > "$meta.tmp" && mv -f "$meta.tmp" "$meta"; '
-            + 'exec 3<>"$fifo"; exec cat <&3',
-            "sh", Quickshell.shellDir
+            + 'rm -f "$fifo"; mkfifo -m 600 "$fifo" || exit 1; '
+            + 'exec 3<>"$fifo"; printf "%s\\n%s\\n" "$2" "$1" > "$meta.tmp" && mv -f "$meta.tmp" "$meta"; '
+            + 'exec cat <&3',
+            "sh", Quickshell.shellDir, String(Quickshell.processId)
         ]
         stdout: SplitParser {
             onRead: line => root.dispatchFifo(line)
