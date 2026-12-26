@@ -1,6 +1,6 @@
 # dotfiles: niri + Noctalia rice next to KDE Plasma
 
-Install this rice from a TTY with Plasma logged out. Follow the "Install runbook" in README.md phase by phase; every
+Install this rice from a TTY with Plasma logged out. Follow the "Install runbook" in docs/rices/mizu-v3/README.md phase by phase; every
 phase ends on a gate command that must exit 0 before the next phase starts.
 
 ## Rules
@@ -9,7 +9,7 @@ phase ends on a gate command that must exit 0 before the next phase starts.
 - Keep Plasma's files (`kdeglobals`, `mimeapps.list`, `gtk-*`, `xdg-desktop-portal/*`) byte-identical. A `CHANGED:` line from `compare` stops the install.
 - Stow from the main checkout, never from a worktree under `.claude/worktrees/`.
 - Treat Noctalia's `sync_color_scheme`, its built-in and community templates and `gnome-keyring` as off limits
-  (README.md "Rules"). The only allowed template renders into `~/.config/niri/` with no hook.
+  (docs/rices/mizu-v3/README.md). The only allowed template renders into `~/.config/niri/` with no hook.
 
 ## Where am I?
 Read-only commands that tell the current phase:
@@ -24,7 +24,7 @@ Read-only commands that tell the current phase:
 | Do the tests pass? | `bash tests/run-all.sh` |
 
 ## Failure notes
-- pacman 404 on a stale sync database: stop, run `sudo pacman -Syu` as its own step, then take a new snapshot (README.md).
+- pacman 404 on a stale sync database: stop, run `sudo pacman -Syu` as its own step, then take a new snapshot (docs/rices/mizu-v3/README.md).
 - `compare` reports `CHANGED:` for a file after a Plasma login: that is Plasma rewriting it. Take a new snapshot and redo the phase without logging into Plasma.
 
 ## Shell lifecycle (never spawn duplicate bars)

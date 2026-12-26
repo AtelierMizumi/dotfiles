@@ -6,7 +6,7 @@
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-README="$ROOT/README.md"
+README="$ROOT/docs/rices/mizu-v3/README.md"
 HANDOFF="$ROOT/CLAUDE.md"
 
 fail() {
@@ -91,9 +91,21 @@ t_portal_override_is_explained() {
   grep -qF 'ScreenCast' "$README" || fail "README does not say why the override exists (ScreenCast)"
 }
 
+t_home_page_opens_every_desktop() {
+  local page link
+  for page in README.md README.vi.md docs/rices/mizu-v3/README.md docs/rices/mizu-v3/README.vi.md; do
+    while read -r link; do
+      [[ -e "$ROOT/$(dirname "$page")/$link" ]] || fail "$page links to $link, which does not exist"
+    done < <(grep -oE '\]\([^)#]+' "$ROOT/$page" | cut -c3- | grep -vE '^https?:')
+  done
+  for link in docs/rices/mizu-v3/README.md github.com/AtelierMizumi/p3r-linux-rice tree/feat/mizu-l2d; do
+    grep -qF "$link" "$ROOT/README.md" || fail "the home page has no way to $link"
+  done
+}
+
 t_handoff_points_to_the_runbook_and_keeps_the_rules() {
   [[ -f "$HANDOFF" ]] || fail "CLAUDE.md is missing"
-  grep -q 'README.md' "$HANDOFF" || fail "CLAUDE.md does not point to the README runbook"
+  grep -q 'docs/rices/mizu-v3/README.md' "$HANDOFF" || fail "CLAUDE.md does not point to the README runbook"
   grep -q 'sudo' "$HANDOFF" || fail "CLAUDE.md does not say the user runs sudo"
   grep -q 'plasmashell' "$HANDOFF" || fail "CLAUDE.md does not mention the plasmashell rule"
 }
