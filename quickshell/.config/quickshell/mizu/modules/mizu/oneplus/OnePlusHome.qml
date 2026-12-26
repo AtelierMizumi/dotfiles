@@ -1,5 +1,5 @@
 import QtQuick
-import qs.modules.common.widgets
+import qs.modules.common.glass
 
 // The home screen: the large clock with OnePlus' red 1, the eight apps used most after the four in the dock, and search.
 Item {
@@ -57,7 +57,7 @@ Item {
         Row {
             anchors.centerIn: parent
             spacing: 6
-            MaterialIcon { name: "search"; size: 17; color: OneLook.ink }
+            GlassIcon { name: "search"; size: 17; color: OneLook.ink }
             OneText { text: OneLook.t("Search", "Tìm kiếm"); size: 13 }
         }
     }

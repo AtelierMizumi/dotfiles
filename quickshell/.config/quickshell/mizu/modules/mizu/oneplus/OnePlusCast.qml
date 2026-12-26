@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import qs.modules.common.widgets
+import qs.modules.common.glass
 
 // Super+P: which screens show what. Runs niri-display-mode; 1 to 4 or Up, Down and Enter choose.
 Item {
@@ -55,7 +55,7 @@ Item {
                 opacity: lively ? 1 : 0.4
                 color: root.pick === index ? OneLook.active : OneLook.glass
                 onTapped: root.press(index)
-                MaterialIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 32; fill: 1; color: OneLook.ink }
+                GlassIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 32; color: OneLook.ink }
                 OneText { x: 78; width: 230; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name; size: 18; strong: true }
             }
         }

@@ -1,6 +1,6 @@
 import QtQuick
 import qs.services
-import qs.modules.common.widgets
+import qs.modules.common.glass
 
 // The power menu. What ends the session asks for a second tap (or Enter); Up and Down choose.
 Item {
@@ -70,7 +70,7 @@ Item {
                     height: 48
                     radius: 24
                     color: row.modelData.red ? OneLook.stop : Qt.rgba(1, 1, 1, 0.22)
-                    MaterialIcon { anchors.centerIn: parent; name: row.modelData.icon; size: 25; fill: 1; color: OneLook.ink }
+                    GlassIcon { anchors.centerIn: parent; name: row.modelData.icon; size: 25; color: OneLook.ink }
                 }
                 Column {
                     x: 74

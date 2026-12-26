@@ -22,6 +22,8 @@ PanelWindow {
     id: win
 
     required property var phone
+    // Its display and Settings are drawn scaled and into 3D textures: glass text uses Qt's own rendering here.
+    readonly property bool scaledText: true
     property int drawn: 0
     readonly property bool ready: OnePhones.body !== null && drawn >= 4      // the first frames are the slow ones
     readonly property bool shown: phone.open || body.y3 < height + 559 || !ready

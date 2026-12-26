@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Widgets
+import qs.modules.common.glass
 import qs.modules.common.widgets
 
 // The notifications, newest first. A click opens one (or clears it, when its app offers nothing to open); a drag to
@@ -85,7 +86,7 @@ Item {
                     height: 50
                     radius: 16
                     color: row.glyph || row.modelData.icon === "" ? OneLook.active : OneLook.tile
-                    MaterialIcon {
+                    GlassIcon {
                         anchors.centerIn: parent
                         visible: row.glyph || row.modelData.icon === ""
                         name: row.glyph ? row.modelData.icon.substring(9) : "notifications"

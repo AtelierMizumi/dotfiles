@@ -1,6 +1,6 @@
 import QtQuick
 import qs.services
-import qs.modules.common.widgets
+import qs.modules.common.glass
 
 // What the side keys did, on the display beside them: the volume, or the alert slider's new setting.
 Item {
@@ -41,8 +41,8 @@ Item {
                 color: OneLook.active
                 Behavior on height { NumberAnimation { duration: 120 } }
             }
-            MaterialIcon { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
-                name: !OSDSource.speakerMuted && OSDSource.speakerVolume > 0 ? "volume_up" : "volume_off"; size: 22; fill: 1; color: OneLook.ink }
+            GlassIcon { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+                name: !OSDSource.speakerMuted && OSDSource.speakerVolume > 0 ? "volume_up" : "volume_off"; size: 22; color: OneLook.ink }
         }
     }
 
@@ -63,7 +63,7 @@ Item {
             id: line
             anchors.centerIn: parent
             spacing: 9
-            MaterialIcon { name: root.source.notificationsOn ? "notifications_active" : "do_not_disturb_on"; size: 21; fill: 1; color: root.source.notificationsOn ? OneLook.ink : OneLook.one }
+            GlassIcon { name: root.source.notificationsOn ? "notifications_active" : "do_not_disturb_on"; size: 21; color: root.source.notificationsOn ? OneLook.ink : OneLook.one }
             OneText { anchors.verticalCenter: parent.verticalCenter; text: root.source.notificationsOn ? OneLook.t("Notifications on", "Bật thông báo") : OneLook.t("Do Not Disturb", "Không làm phiền"); strong: true }
         }
     }

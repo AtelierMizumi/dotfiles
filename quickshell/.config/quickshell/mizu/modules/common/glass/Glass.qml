@@ -12,6 +12,10 @@ import "MotionMath.js" as Motion
 Singleton {
     id: root
 
+    // ===== icons of the phone (GlassIcon) =====
+    readonly property string phoneIcons: phoneIconFont.status === FontLoader.Ready ? phoneIconFont.name : ""
+    FontLoader { id: phoneIconFont; source: Qt.resolvedUrl("../../../assets/phone-icons/mingcute-fill.ttf") }
+
     // ===== surfaces =====
     readonly property color base: {
         const c = T.base(Tokens.barHousing.r, Tokens.barHousing.g, Tokens.barHousing.b)
