@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // One line to type in.
 Rectangle {
@@ -24,7 +25,7 @@ Rectangle {
         selectionColor: Glass.blue
         selectedTextColor: Glass.ink
         font { family: Glass.font; pixelSize: Glass.textSize; weight: Font.Medium }
-        renderType: Text.NativeRendering
+        renderType: (QsWindow.window && QsWindow.window.scaledText === true) ? Text.QtRendering : Text.NativeRendering
         activeFocusOnTab: true
         clip: true
         onAccepted: root.accepted()
