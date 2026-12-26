@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.modules.common.glass
 import qs.modules.common.widgets
 import qs.modules.mizu.launcher
@@ -90,6 +91,12 @@ Item {
 
     WheelScroll { anchors.fill: grid; scroller: grid }
 
+    ScriptModel {
+        id: drawerModel
+        values: root.entries
+        objectProp: "key"
+    }
+
     GridView {
         id: grid
         x: 14
@@ -103,7 +110,8 @@ Item {
         cellHeight: 108
         topMargin: 8                // room for the picked one's highlight
         bottomMargin: 40
-        model: root.shown ? root.entries : []
+        cacheBuffer: 432
+        model: drawerModel
         reuseItems: true
         enabled: root.active && !more.cardShown
         keyNavigationEnabled: false
@@ -155,5 +163,13 @@ Item {
         field.cursorPosition = text.length
     }
     Component.onCompleted: Qt.callLater(fill)
-    Connections { target: root.phone; function onWantedTextChanged() { root.fill() } }
+    Connections {
+        target: root.phone
+        function onWantedTextChanged() { root.fill() }
+        function onDrawerOpenSeqChanged() {
+            root.clear()
+            grid.currentIndex = 0
+            grid.positionViewAtBeginning()
+        }
+    }
 }

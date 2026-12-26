@@ -244,6 +244,13 @@ Scope {
         return app.id || ((app.name || "") + "\u0001" + (app.icon || ""))
     }
 
+    function _warmIcons() {
+        const list = root.entries
+        const limit = Math.min(20, list.length)
+        for (let i = 0; i < limit; i++)
+            root.iconFor(list[i].icon)
+    }
+
     function _restoreUsage(raw) {
         const now = Date.now()
         const disk = Frecency.parse(raw)
@@ -254,6 +261,7 @@ Scope {
         root._cache.orderNowMs = now
         root._usageLoaded = true
         root._usageRev++
+        Qt.callLater(root._warmIcons)
         if (hasPending)
             usageSaver.save(Frecency.serialize(root._cache.usage))
     }

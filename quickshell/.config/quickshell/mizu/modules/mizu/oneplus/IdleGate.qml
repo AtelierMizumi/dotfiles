@@ -10,18 +10,33 @@ Scope {
     id: gate
 
     property bool activeUse: false
-    property int timeoutSec: Number(SettingsService.get("panel.idleUnloadSec") ?? 300)
+    property int timeoutSec: Number(SettingsService.get("panel.idleUnloadSec") ?? 0)
+    property bool forceUnload: false
     property bool loaded: false
 
     function wake() {
         unloadTimer.stop()
         gcTimer.stop()
+        if (gate.forceUnload && !gate.activeUse)
+            return
         if (!gate.loaded)
             gate.loaded = true
     }
 
     function scheduleIfIdle() {
-        if (!gate.activeUse && gate.timeoutSec > 0) {
+        if (gate.activeUse) {
+            unloadTimer.stop()
+            return
+        }
+        if (gate.forceUnload) {
+            unloadTimer.stop()
+            if (gate.loaded) {
+                gate.loaded = false
+                gcTimer.restart()
+            }
+            return
+        }
+        if (gate.timeoutSec > 0) {
             if (gate.loaded)
                 unloadTimer.restart()
         } else {
@@ -36,6 +51,8 @@ Scope {
             gate.scheduleIfIdle()
     }
 
+    onForceUnloadChanged: gate.scheduleIfIdle()
+
     onTimeoutSecChanged: gate.scheduleIfIdle()
 
     Component.onCompleted: {
@@ -47,7 +64,7 @@ Scope {
         id: unloadTimer
         interval: Math.max(1000, gate.timeoutSec * 1000)
         onTriggered: {
-            if (!gate.activeUse && gate.timeoutSec > 0) {
+            if (!gate.activeUse && (gate.forceUnload || gate.timeoutSec > 0)) {
                 gate.loaded = false
                 gcTimer.restart()
             }

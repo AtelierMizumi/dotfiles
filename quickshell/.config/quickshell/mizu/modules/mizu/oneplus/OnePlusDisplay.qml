@@ -19,13 +19,23 @@ Item {
 
     property string sheet: "control"              // the sheet on screen now, or the last one
     property bool dragging: false
+    property bool settledOpen: false
     property real pull: G.isSheet(place) ? 1 : 0  // 0: no sheet, 1: all the way down
     property real rise: place === "drawer" ? 1 : 0
     readonly property bool covered: place === "power" || place === "cast"
     property real cover: covered ? 1 : 0
-    Behavior on cover { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    Behavior on pull { enabled: !root.dragging; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
-    Behavior on rise { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on cover { enabled: root.settledOpen; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on pull { enabled: !root.dragging && root.settledOpen; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    Behavior on rise { enabled: root.settledOpen; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Connections {
+        target: root.phone
+        function onOpenChanged() {
+            if (root.phone.open)
+                Qt.callLater(() => { if (root.phone.open) root.settledOpen = true })
+            else
+                root.settledOpen = false
+        }
+    }
     onPlaceChanged: {
         if (G.isSheet(place))
             sheet = place
@@ -34,7 +44,12 @@ Item {
         side?.hide()
     }
     readonly property var side: phone.win ? phone.win.side : null
-    Component.onCompleted: if (G.isSheet(place)) sheet = place
+    Component.onCompleted: {
+        if (G.isSheet(place))
+            sheet = place
+        if (root.phone.open)
+            Qt.callLater(() => { if (root.phone.open) root.settledOpen = true })
+    }
 
     function listen() { drawer.listen() }
     function back() {
@@ -108,18 +123,27 @@ Item {
             onSearchRequested: root.phone.go("drawer")
         }
 
-        // The blurred wallpaper everything but home stands on.
+        // The blurred wallpaper everything but home stands on (low-res copy for cheap GPU blur).
+        Image {
+            id: blurWall
+            anchors.fill: parent
+            visible: false
+            source: wall.source
+            sourceSize.height: 360
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
         Item {
             anchors.fill: parent
             opacity: Math.min(1, Math.max(root.pull * 3, root.rise * 2, root.cover * 2))
             visible: opacity > 0
             MultiEffect {
                 anchors.fill: parent
-                source: wall
+                source: blurWall
                 blurEnabled: true
                 blur: 1
-                blurMax: 64
-                blurMultiplier: 1.4
+                blurMax: 32
+                blurMultiplier: 1.0
                 saturation: 0.5
                 autoPaddingEnabled: false
             }

@@ -125,6 +125,7 @@ const PAGES = [
         ] },
         { t: ["Control centre", "Trung tâm điều khiển"], rows: [Object.assign(block("BlockTiles", ["Control centre tiles", "Ô trong trung tâm điều khiển"]), { keeps: ["control.tiles"] })] },
         { t: ["Opening it", "Mở điện thoại"], rows: [
+            { kind: "choice", k: "phone.openMotion", icon: "bolt", t: ["Opening style", "Kiểu mở"], o: [["spin", "3D spin", "Xoay 3D"], ["snappy", "Snappy", "Nhanh"], ["instant", "Instant", "Tức thì"]] },
             sw("panel.hotEdge", "swipe_up", ["Rest the pointer at the bottom centre", "Để chuột ở giữa mép dưới"]),
             { kind: "range", k: "panel.hotDwell", icon: "timer", t: ["For how long", "Chờ bao lâu"], r: [40, 800, 20, " ms"] }
         ] },

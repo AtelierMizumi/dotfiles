@@ -72,11 +72,13 @@ Singleton {
         "battery.alerts": true,
         "panel.hotEdge": true,
         "panel.hotDwell": 140,
-        // Seconds after closing the Quick Panel or LauncherPhone before its window and face tree unload (0 = keep resident).
-        "panel.idleUnloadSec": 300,
+        // Seconds after closing the OnePlus phone before its window unloads (0 = keep resident for instant open; auto-unloads in Game Mode or lockscreen).
+        "panel.idleUnloadSec": 0,
         // Which phone it is (an id from OnePhones.qml) and which of its colours, "" = its first.
         "phone.model": "oneplus-13",
         "phone.finish": "",
+        // How the phone opens on Super+S / Super+D: spin | snappy | instant.
+        "phone.openMotion": "spin",
         // A plain letter typed while the phone is up on Quick starts a search on the Apps screen.
         "panel.typeToSearch": true,
         // Which window opens when you pick the avatar or banner: auto (kdialog, else zenity, else yad) | kdialog | zenity (the desktop portal's dialog) | yad.

@@ -50,7 +50,7 @@ FocusScope {
     }
 
     readonly property int corner: 54             // of the display
-    Rectangle { anchors.fill: parent; radius: root.corner; color: Qt.alpha(Glass.base, 0.86) }
+    Rectangle { anchors.fill: parent; radius: root.corner; color: Glass.base }
     Rectangle { width: 398; height: parent.height; topLeftRadius: root.corner; bottomLeftRadius: root.corner; color: Glass.fill }
 
     // A click beside a control leaves the field it was in; it is not a click beside the phone.

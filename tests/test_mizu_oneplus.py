@@ -164,11 +164,48 @@ class OnePhoneTest(unittest.TestCase):
         self.assertIn("phone.toggleScreen()", keys)
         self.assertNotRegex(keys, r"\.(sleep|lock|powerOff)\(")
 
-    def test_the_window_is_unloaded_when_idle(self):
-        self.assertRegex(read("services/SettingsService.qml"), r'"panel\.idleUnloadSec"\s*:\s*300\b')
+    def test_the_window_is_resident_and_unloads_for_game_mode_or_lock(self):
+        settings = read("services/SettingsService.qml")
+        self.assertRegex(settings, r'"panel\.idleUnloadSec"\s*:\s*0\b')
+        self.assertRegex(settings, r'"phone\.openMotion"\s*:\s*"spin"')
         gate = read("modules/mizu/oneplus/IdleGate.qml")
-        for need in ("property bool activeUse", "property int timeoutSec", "property bool loaded", "function wake()"):
+        for need in ("property bool activeUse", "property int timeoutSec", "property bool loaded", "property bool forceUnload", "function wake()"):
             self.assertIn(need, gate)
+
+    def test_phone_prewarms_after_boot(self):
+        phone = code("modules/mizu/oneplus/OnePlusPhone.qml")
+        self.assertIn("prewarmTimer", phone)
+        self.assertIn("forceUnload: GameModeService.enabled || LockState.desktopAsleep", phone)
+        phones = code("modules/mizu/oneplus/OnePhones.qml")
+        self.assertNotIn("onWantedChanged: if (!wanted) body = null", phones)
+
+    def test_super_d_clears_search_field_every_open(self):
+        phone = code("modules/mizu/oneplus/OnePlusPhone.qml")
+        self.assertIn("property int drawerOpenSeq", phone)
+        self.assertIn("drawerOpenSeq++", phone)
+        drawer = code("modules/mizu/oneplus/OnePlusDrawer.qml")
+        self.assertIn("onDrawerOpenSeqChanged", drawer)
+        self.assertIn("root.clear()", drawer)
+
+    def test_instant_open_mode_and_immediate_focus(self):
+        window = code("modules/mizu/oneplus/OnePlusWindow.qml")
+        self.assertIn("phone.openMotion", window)
+        self.assertIn("instantOpen", window)
+        self.assertIn("openSnap", window)
+        self.assertIn("Qt.callLater(win.listen)", window)
+        display = code("modules/mizu/oneplus/OnePlusDisplay.qml")
+        self.assertIn("settledOpen", display)
+        self.assertIn("blurWall", display)
+
+    def test_media_devices_are_lazy_loaded(self):
+        window = code("modules/mizu/oneplus/OnePlusWindow.qml")
+        self.assertIn("id: mirrorCamLoader", window)
+        self.assertIn("active: win.mirrorLive", window)
+
+    def test_drawer_uses_script_model_without_clearing_on_hide(self):
+        drawer = code("modules/mizu/oneplus/OnePlusDrawer.qml")
+        self.assertIn("ScriptModel", drawer)
+        self.assertNotIn("model: root.shown ? root.entries : []", drawer)
 
 
 class ClockTest(unittest.TestCase):

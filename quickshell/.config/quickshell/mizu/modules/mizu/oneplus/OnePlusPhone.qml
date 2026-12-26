@@ -20,6 +20,7 @@ Scope {
     property bool screenOff: false              // the power key: only the clock glows
     property string settingsPage: ""            // the page Settings should turn to
     property string wantedText: ""              // what the search field should hold ("clip ", "calc ", ...)
+    property int drawerOpenSeq: 0               // bumped on every normal Super+D open so the search field always clears
     property var targetScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
     readonly property string screenName: targetScreen ? targetScreen.name : ""
     property var builtScreen: null              // the monitor the living window is on
@@ -37,11 +38,17 @@ Scope {
         place = name
     }
 
-    function openOn(screen, name) {
+    function openOn(screen, name, keepText) {
         if (screen)
             targetScreen = screen
         screenOff = false
-        place = name || "home"
+        const want = name || "home"
+        if (!keepText) {
+            wantedText = ""
+            if (want === "drawer")
+                drawerOpenSeq++
+        }
+        place = want
         now = Date.now()
         if (win && builtScreen !== targetScreen) {
             // It cannot move to another monitor: build a new one there.
@@ -50,8 +57,8 @@ Scope {
         } else if (!rebuilding) {
             builtScreen = targetScreen
         }
-        if (appSource)
-            appSource.sync()
+        if (want === "drawer" && appSource)
+            syncTimer.restart()
         open = true
     }
 
@@ -60,9 +67,15 @@ Scope {
         const want = name || "control"
         if (here && place === want)
             close()
-        else if (here)
+        else if (here) {
+            if (want === "drawer") {
+                wantedText = ""
+                drawerOpenSeq++
+                if (appSource)
+                    syncTimer.restart()
+            }
             go(want)
-        else
+        } else
             openOn(screen, want)
     }
 
@@ -70,7 +83,7 @@ Scope {
 
     // The search field, holding this: a card's word ("clip ", "emoji ", ...) or anything else.
     function openWithText(screen, text) {
-        openOn(screen, "drawer")
+        openOn(screen, "drawer", true)
         wantedText = ""
         wantedText = text
     }
@@ -98,6 +111,37 @@ Scope {
     function focused() { return Compositor.focusedScreen() }
 
     Timer { id: snipTimer; interval: 450; onTriggered: root.source.runTileAction("screenSnip") }
+    Timer { id: syncTimer; interval: 35; onTriggered: if (root.open && root.appSource) root.appSource.sync() }
+    Timer { id: toolsTimer; interval: 40; onTriggered: { if (root.open) for (const tool of root.tools) tool.watched = true } }
+    Timer {
+        id: prewarmTimer
+        interval: 1500
+        running: !GameModeService.enabled && !LockState.desktopAsleep
+        onTriggered: {
+            if (gate.loaded || root.rebuilding || GameModeService.enabled || LockState.desktopAsleep)
+                return
+            const scr = root.focused() ?? root.targetScreen
+            if (!scr)
+                return
+            root.targetScreen = scr
+            root.builtScreen = scr
+            gate.wake()
+        }
+    }
+    Connections {
+        target: GameModeService
+        function onEnabledChanged() {
+            if (!GameModeService.enabled && !LockState.desktopAsleep)
+                prewarmTimer.restart()
+        }
+    }
+    Connections {
+        target: LockState
+        function onDesktopAsleepChanged() {
+            if (!LockState.desktopAsleep && !GameModeService.enabled)
+                prewarmTimer.restart()
+        }
+    }
     Timer { interval: 30000; repeat: true; running: root.open; onTriggered: root.now = Date.now() }
 
     // A monitor came or went: a window that lost its screen must not be mapped again. An open phone comes back, on its own
@@ -130,6 +174,7 @@ Scope {
     IdleGate {
         id: gate
         activeUse: root.open || (root.win !== null && root.win.shown)
+        forceUnload: GameModeService.enabled || LockState.desktopAsleep
     }
     Binding { target: OnePhones; property: "wanted"; value: gate.loaded }
 
@@ -197,10 +242,15 @@ Scope {
     readonly property real hotHeight: 4
     property double hotBlockedUntil: 0
     onOpenChanged: {
-        for (const tool of tools)
-            tool.watched = open
-        if (!open)
+        if (open) {
+            toolsTimer.restart()
+        } else {
+            toolsTimer.stop()
+            syncTimer.stop()
+            for (const tool of tools)
+                tool.watched = false
             hotBlockedUntil = Date.now() + 1200
+        }
     }
 
     Variants {

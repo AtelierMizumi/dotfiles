@@ -25,7 +25,10 @@ PanelWindow {
     // Its display and Settings are drawn scaled and into 3D textures: glass text uses Qt's own rendering here.
     readonly property bool scaledText: true
     property int drawn: 0
-    readonly property bool ready: OnePhones.body !== null && drawn >= 4      // the first frames are the slow ones
+    readonly property bool ready: OnePhones.body !== null && drawn >= 1      // warm up at least one frame before showing
+    readonly property string openMotion: SettingsService.flag("motion.reduced") ? "instant" : (SettingsService.get("phone.openMotion") || "spin")
+    readonly property bool instantOpen: openMotion === "instant"
+    readonly property bool snappyOpen: openMotion === "snappy"
     readonly property bool shown: phone.open || body.y3 < height + 559 || !ready
     readonly property bool turned: S.angle(hand.q) > 0.01        // it is being looked at from another side
     readonly property bool wide: phone.place === "settings"  // Settings: it lies on its side
@@ -46,84 +49,10 @@ PanelWindow {
     onMirrorLiveChanged: listen()
     onLeanChanged: if (!win.wide) faceFront()
 
-    // Live v4l2loopback capture (udev now exposes :capture: once scrcpy holds the writer).
-    MediaDevices {
-        id: mediaDevices
-    }
-    readonly property var mirrorDevice: {
-        const list = mediaDevices.videoInputs
-        for (let i = 0; i < list.length; i++) {
-            const dev = list[i]
-            const id = String(dev.id || "")
-            const desc = String(dev.description || "")
-            if (id.includes("video10") || desc.includes("OnePlus13"))
-                return dev
-        }
-        return null
-    }
-    // scrcpy says the sink is up before it has set the device's format, and a
-    // camera opened in that gap fails for good: open a little later, and again
-    // if no frame has arrived.
+    // Lazy v4l2loopback capture: initialized only while scrcpy mirror mode is active.
     readonly property bool camWanted: win.mirrorLive && PhoneLinkService.sinkReady
-    property bool camOpen: false
-    property bool camSeen: false
-    property int camTries: 0
-    onCamWantedChanged: {
-        camOpen = false
-        camSeen = false
-        camTries = 0
-        if (camWanted)
-            camTimer.restart()
-        else
-            camTimer.stop()
-    }
-    // Device first, then the format: choosing a device resets the format. With no
-    // writer yet the sink offers every format there is and Qt takes the first
-    // (BGR4), which shows black, so ask for the one scrcpy writes.
-    function aimCamera() {
-        if (mirrorDevice === null)
-            return
-        phoneCam.cameraDevice = mirrorDevice
-        const yuv420p = 13                      // QVideoFrameFormat::Format_YUV420P
-        const format = mirrorDevice.videoFormats.find(f => f.pixelFormat === yuv420p)
-        if (format !== undefined)
-            phoneCam.cameraFormat = format
-    }
-    Timer {
-        id: camTimer
-        interval: win.camOpen ? 2000 : 600
-        onTriggered: {
-            if (!win.camOpen) {
-                win.aimCamera()
-                win.camOpen = true
-                win.camTries++
-                restart()
-            } else if (!win.camSeen && win.camTries < 6) {
-                win.camOpen = false
-                restart()
-            }
-        }
-    }
-    Connections {
-        target: phoneVideo.videoSink
-        enabled: !win.camSeen
-        function onVideoFrameChanged() {
-            if (phoneVideo.videoSink.videoSize.width > 0)
-                win.camSeen = true
-        }
-    }
-    // Open only while scrcpy is feeding the device.
-    Camera {
-        id: phoneCam
-        // never the laptop's webcam: only the device that is the phone's sink
-        readonly property bool onPhone: win.mirrorDevice !== null && String(cameraDevice.id) === String(win.mirrorDevice.id)
-        active: win.camOpen && win.camWanted && onPhone
-        onErrorOccurred: (err, errStr) => console.warn("phone camera:", errStr)
-    }
-    CaptureSession {
-        camera: phoneCam
-        videoOutput: phoneVideo
-    }
+    readonly property bool hasMirrorDevice: mirrorCamLoader.item ? mirrorCamLoader.item.hasDevice : false
+    readonly property bool camActive: mirrorCamLoader.item ? mirrorCamLoader.item.camActive : false
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -193,9 +122,10 @@ PanelWindow {
         id: body
 
         readonly property bool up: win.phone.open && win.ready
-        property real yaw: up ? 360 : 205             // it turns once, back to front, on its way up
-        property real pitch: up ? 0 : 16
-        property real roll: up ? win.lean : -13
+        readonly property bool openSnap: win.instantOpen && !win.turned && !win.wide && !win.lying
+        property real yaw: up ? 360 : (win.instantOpen ? 360 : (win.snappyOpen ? 342 : 205))             // spin: turns once, back to front
+        property real pitch: up ? 0 : (win.instantOpen ? 0 : (win.snappyOpen ? 4 : 16))
+        property real roll: up ? win.lean : (win.instantOpen ? win.lean : (win.snappyOpen ? -3 : -13))
         property real size: win.lying ? win.kWide : win.kUp
         property real x3: win.turned && !win.lying ? win.handX : win.restX
         property real y3: up ? win.restY : win.height + 560
@@ -203,15 +133,16 @@ PanelWindow {
             && roll === win.lean && size === (win.lying ? win.kWide : win.kUp)
         onStillChanged: if (still) win.listen()
 
-        Behavior on yaw { NumberAnimation { duration: body.up ? 900 : 420; easing.type: body.up ? Easing.OutQuint : Easing.InQuad } }
-        Behavior on pitch { NumberAnimation { duration: 900; easing.type: Easing.OutQuint } }
-        Behavior on roll { NumberAnimation { duration: 620; easing.type: Easing.OutQuint } }
+        Behavior on yaw { enabled: !body.openSnap; NumberAnimation { duration: body.up ? (win.snappyOpen ? 220 : 900) : (win.snappyOpen ? 160 : 420); easing.type: body.up ? (win.snappyOpen ? Easing.OutCubic : Easing.OutQuint) : Easing.InQuad } }
+        Behavior on pitch { enabled: !body.openSnap; NumberAnimation { duration: win.snappyOpen ? 220 : 900; easing.type: win.snappyOpen ? Easing.OutCubic : Easing.OutQuint } }
+        Behavior on roll { NumberAnimation { duration: win.snappyOpen ? 200 : 620; easing.type: Easing.OutQuint } }
         Behavior on size { enabled: body.up; NumberAnimation { duration: 620; easing.type: Easing.OutQuint } }
         Behavior on x3 { enabled: body.up; NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
         Behavior on y3 {
+            enabled: !body.openSnap
             NumberAnimation {
-                duration: body.up ? 700 : 360
-                easing { type: body.up ? Easing.OutBack : Easing.InCubic; overshoot: 0.55 }
+                duration: body.up ? (win.snappyOpen ? 200 : 700) : (win.snappyOpen ? 160 : 360)
+                easing { type: body.up ? (win.snappyOpen ? Easing.OutCubic : Easing.OutBack) : Easing.InCubic; overshoot: 0.55 }
             }
         }
     }
@@ -256,7 +187,12 @@ PanelWindow {
     }
     Connections {
         target: win.phone
-        function onOpenChanged() { win.faceFront(); win.side.hide() }
+        function onOpenChanged() {
+            win.faceFront()
+            win.side.hide()
+            if (win.phone.open)
+                Qt.callLater(win.listen)
+        }
         function onScreenOffChanged() { win.side.hide() }
     }
 
@@ -300,6 +236,11 @@ PanelWindow {
                 hand.q = S.turn(hand.q, dx, dy, hand.perPixel)
             }
         }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            enabled: win.turned
+            onDoubleTapped: win.faceFront()
+        }
         WheelHandler {
             enabled: win.turned
             onWheel: event => hand.zoom = Math.max(0.7, Math.min(1.7, hand.zoom * Math.exp(event.angleDelta.y / 900)))
@@ -308,10 +249,10 @@ PanelWindow {
         // Beside the phone; and the phone itself while it is turned.
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            acceptedButtons: Qt.LeftButton
             cursorShape: win.turned ? Qt.OpenHandCursor : Qt.ArrowCursor
             onPressed: mouse => {
-                if (!win.turned || mouse.button !== Qt.LeftButton)
+                if (!win.turned)
                     return
                 const hit = win.touched(mouse.x, mouse.y)
                 if (hit === "power" || hit === "slider")
@@ -325,8 +266,7 @@ PanelWindow {
             }
             onReleased: sideKeys.release(false)
             onCanceled: sideKeys.release(true)
-            onDoubleClicked: mouse => { if (mouse.button === Qt.RightButton) win.faceFront() }
-            onClicked: mouse => { if (!win.turned && !home.running && mouse.button === Qt.LeftButton) win.phone.close() }
+            onClicked: mouse => { if (!win.turned && !home.running) win.phone.close() }
         }
 
         RectangularShadow {
@@ -358,7 +298,7 @@ PanelWindow {
             environment: SceneEnvironment {
                 backgroundMode: SceneEnvironment.Transparent
                 antialiasingMode: SceneEnvironment.MSAA
-                antialiasingQuality: SceneEnvironment.High
+                antialiasingQuality: SceneEnvironment.Medium
                 specularAAEnabled: true
                 lightProbe: Texture { source: "file://" + Directories.asset("images/studio.hdr") }      // made by scripts/dev/make_studio.py
                 probeExposure: 0.95
@@ -400,6 +340,7 @@ PanelWindow {
         }
 
         // What the body wears. Copies, never the screens themselves: an item given to a 3D texture stops getting the mouse.
+        readonly property real dpr: win.screen ? win.screen.devicePixelRatio : 1
         ShaderEffectSource {
             id: picture
             x: -9000
@@ -407,7 +348,7 @@ PanelWindow {
             height: 917
             sourceItem: display
             live: win.shown && !body.still && !win.mirrorLive
-            textureSize: Qt.size(840, 1834)
+            textureSize: Qt.size(Math.max(420, Math.round(420 * win.kUp * stage.dpr)), Math.max(917, Math.round(917 * win.kUp * stage.dpr)))
             mipmap: true
         }
         ShaderEffectSource {
@@ -454,19 +395,103 @@ PanelWindow {
             color: "black"
             scale: here ? body.size : 1
 
-            VideoOutput {
-                id: phoneVideo
+            Loader {
+                id: mirrorCamLoader
                 anchors.fill: parent
-                // the frame and the glass differ by 1 %: filled whole, a press lands
-                // where the picture shows it
-                fillMode: VideoOutput.Stretch
+                active: win.mirrorLive
+                sourceComponent: Item {
+                    id: camHost
+                    readonly property bool hasDevice: camHost.mirrorDevice !== null
+                    readonly property bool camActive: phoneCam.active
+
+                    MediaDevices {
+                        id: mediaDevices
+                    }
+                    readonly property var mirrorDevice: {
+                        const list = mediaDevices.videoInputs
+                        for (let i = 0; i < list.length; i++) {
+                            const dev = list[i]
+                            const id = String(dev.id || "")
+                            const desc = String(dev.description || "")
+                            if (id.includes("video10") || desc.includes("OnePlus13"))
+                                return dev
+                        }
+                        return null
+                    }
+                    property bool camOpen: false
+                    property bool camSeen: false
+                    property int camTries: 0
+                    function syncWanted() {
+                        camOpen = false
+                        camSeen = false
+                        camTries = 0
+                        if (win.camWanted)
+                            camTimer.restart()
+                        else
+                            camTimer.stop()
+                    }
+                    Component.onCompleted: syncWanted()
+                    Connections {
+                        target: win
+                        function onCamWantedChanged() { camHost.syncWanted() }
+                    }
+                    function aimCamera() {
+                        if (camHost.mirrorDevice === null)
+                            return
+                        phoneCam.cameraDevice = camHost.mirrorDevice
+                        const yuv420p = 13                      // QVideoFrameFormat::Format_YUV420P
+                        const format = camHost.mirrorDevice.videoFormats.find(f => f.pixelFormat === yuv420p)
+                        if (format !== undefined)
+                            phoneCam.cameraFormat = format
+                    }
+                    Timer {
+                        id: camTimer
+                        interval: camHost.camOpen ? 2000 : 600
+                        onTriggered: {
+                            if (!camHost.camOpen) {
+                                camHost.aimCamera()
+                                camHost.camOpen = true
+                                camHost.camTries++
+                                restart()
+                            } else if (!camHost.camSeen && camHost.camTries < 6) {
+                                camHost.camOpen = false
+                                restart()
+                            }
+                        }
+                    }
+                    Connections {
+                        target: phoneVideo.videoSink
+                        enabled: !camHost.camSeen
+                        function onVideoFrameChanged() {
+                            if (phoneVideo.videoSink.videoSize.width > 0)
+                                camHost.camSeen = true
+                        }
+                    }
+                    Camera {
+                        id: phoneCam
+                        readonly property bool onPhone: camHost.mirrorDevice !== null && String(cameraDevice.id) === String(camHost.mirrorDevice.id)
+                        active: camHost.camOpen && win.camWanted && onPhone
+                        onErrorOccurred: (err, errStr) => console.warn("phone camera:", errStr)
+                    }
+                    CaptureSession {
+                        camera: phoneCam
+                        videoOutput: phoneVideo
+                    }
+                    VideoOutput {
+                        id: phoneVideo
+                        anchors.fill: parent
+                        // the frame and the glass differ by 1 %: filled whole, a press lands
+                        // where the picture shows it
+                        fillMode: VideoOutput.Stretch
+                    }
+                }
             }
 
             // Placeholder while scrcpy initializes the v4l2 stream.
             Text {
                 anchors.centerIn: parent
-                visible: !phoneCam.active
-                text: win.mirrorDevice === null
+                visible: !win.camActive
+                text: !win.hasMirrorDevice
                     ? OneLook.t("No /dev/video10", "Chưa có /dev/video10")
                     : OneLook.t("Connecting video…", "Đang kết nối hình ảnh…")
                 color: Qt.rgba(1, 1, 1, 0.72)
