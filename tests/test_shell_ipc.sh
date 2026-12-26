@@ -179,14 +179,59 @@ t_shell_ipc_dispatches_mizu() {
     local action="${item%%|*}"
     local pattern="${item#*|}"
     : >"$LOG"
-    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" bash "$SHELL_IPC" "$action"
+    PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" "$action"
     grep -qE "$pattern" "$LOG" || fail "$action did not match: $pattern (got: $(cat "$LOG"))"
   done
 
   # Test with wallpaper argument
   : >"$LOG"
-  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" bash "$SHELL_IPC" wallpaper "/path/to/wall.png"
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" wallpaper "/path/to/wall.png"
   grep -qE 'qs:.*args: -c mizu ipc call mizu wallpaper /path/to/wall.png' "$LOG" || fail "wallpaper path not passed"
+}
+
+t_shell_ipc_uses_fifo_fast_path_when_matching_shell_is_live() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo "mizu" >"$TMP/config/niri/shell"
+  mkdir -p "$TMP/run/mizu" "$TMP/config/quickshell/mizu"
+  : >"$TMP/config/quickshell/mizu/shell.qml"
+  local fifo="$TMP/run/mizu/ipc.fifo"
+  mkfifo "$fifo"
+  local received="$TMP/fifo.log"
+  exec 3<>"$fifo"
+  (timeout 2 head -n 2 <&3 >"$received") &
+  local reader_pid=$!
+  printf '%s\n%s\n' "$reader_pid" "$TMP/config/quickshell/mizu" >"$TMP/run/mizu/ipc.meta"
+
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" quick
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" launcher
+  wait "$reader_pid" || true
+  exec 3>&-
+
+  [[ "$(cat "$received")" == $'quick\nlauncher' ]] || fail "expected quick and launcher on fifo, got: $(cat "$received")"
+  [[ ! -s "$LOG" ]] || fail "expected qs not to be called when fifo fast path succeeds, got: $(cat "$LOG")"
+}
+
+t_shell_ipc_falls_back_to_qs_when_fifo_pid_is_stale_or_different_shell() {
+  setup_env
+  trap 'rm -rf "$TMP"' EXIT
+  echo "mizu" >"$TMP/config/niri/shell"
+  mkdir -p "$TMP/run/mizu" "$TMP/config/quickshell/mizu"
+  : >"$TMP/config/quickshell/mizu/shell.qml"
+  local fifo="$TMP/run/mizu/ipc.fifo"
+  mkfifo "$fifo"
+
+  # Stale PID
+  printf '99999999\n%s\n' "$TMP/config/quickshell/mizu" >"$TMP/run/mizu/ipc.meta"
+  : >"$LOG"
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" quick
+  grep -qE 'qs:.*args: -c mizu ipc call mizu quick' "$LOG" || fail "stale fifo pid did not fall back to qs (got: $(cat "$LOG"))"
+
+  # Live PID, but different shell dir
+  printf '%s\n/some/other/shell\n' "$$" >"$TMP/run/mizu/ipc.meta"
+  : >"$LOG"
+  PATH="$TMP/bin:$PATH" HOME="$TMP" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" XDG_RUNTIME_DIR="$TMP/run" MIZU_SHELL_PATH="" bash "$SHELL_IPC" launcher
+  grep -qE 'qs:.*args: -c mizu ipc call mizu launcher' "$LOG" || fail "mismatched shell dir did not fall back to qs (got: $(cat "$LOG"))"
 }
 
 t_unknown_action_fails() {
@@ -283,6 +328,8 @@ run_test t_shell_start_defaults_to_noctalia
 run_test t_shell_start_runs_mizu_when_configured
 run_test t_shell_ipc_dispatches_noctalia
 run_test t_shell_ipc_dispatches_mizu
+run_test t_shell_ipc_uses_fifo_fast_path_when_matching_shell_is_live
+run_test t_shell_ipc_falls_back_to_qs_when_fifo_pid_is_stale_or_different_shell
 run_test t_unknown_action_fails
 
 echo "RESULT passed=$passed failed=$failed skipped=0"

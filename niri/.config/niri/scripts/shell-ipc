@@ -5,8 +5,9 @@ config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 shell_choice_file="$config_home/niri/shell"
 
 shell="noctalia"
-if [[ -f "$shell_choice_file" ]]; then
-  configured=$(tr -d '[:space:]' < "$shell_choice_file")
+if [[ -r "$shell_choice_file" ]]; then
+  read -r configured <"$shell_choice_file" || configured=""
+  configured="${configured//[[:space:]]/}"
   if [[ "$configured" == "mizu" ]]; then
     shell="mizu"
   fi
@@ -15,36 +16,87 @@ fi
 action="${1-}"
 shift || true
 
-qs_cmd="qs"
-if ! command -v qs >/dev/null 2>&1 && command -v quickshell >/dev/null 2>&1; then
-  qs_cmd="quickshell"
+mizu_selector=(-c mizu)
+expected_dir="$config_home/quickshell/mizu"
+if [[ "$shell" == "mizu" ]]; then
+  active_path="${MIZU_SHELL_PATH:-}"
+  if [[ -z "$active_path" ]]; then
+    state_file="${XDG_STATE_HOME:-$HOME/.local/state}/mizu/active-shell-path"
+    if [[ -r "$state_file" ]]; then
+      read -r active_path <"$state_file" || active_path=""
+    fi
+  fi
+  if [[ -n "$active_path" && -f "$active_path/shell.qml" ]]; then
+    mizu_selector=(-p "$active_path")
+    expected_dir="$active_path"
+  fi
 fi
+
+try_fifo() {
+  local cmd="$1"
+  local runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
+  local fifo="$runtime_dir/mizu/ipc.fifo"
+  local meta="$runtime_dir/mizu/ipc.meta"
+  [[ -p "$fifo" && -r "$meta" ]] || return 1
+  local fifo_pid="" fifo_dir=""
+  {
+    read -r fifo_pid || true
+    read -r fifo_dir || true
+  } <"$meta"
+  [[ -n "$fifo_pid" && "$fifo_pid" =~ ^[0-9]+$ && -d "/proc/$fifo_pid" ]] || return 1
+  if [[ "$fifo_dir" != "$expected_dir" ]]; then
+    local real_expected real_fifo
+    real_expected=$(realpath -m "$expected_dir" 2>/dev/null) || return 1
+    real_fifo=$(realpath -m "$fifo_dir" 2>/dev/null) || return 1
+    [[ "$real_fifo" == "$real_expected" ]] || return 1
+  fi
+  printf '%s\n' "$cmd" >"$fifo"
+}
+
+run_qs() {
+  local qs_cmd="qs"
+  if ! command -v qs >/dev/null 2>&1 && command -v quickshell >/dev/null 2>&1; then
+    qs_cmd="quickshell"
+  fi
+  exec "$qs_cmd" "${mizu_selector[@]}" ipc call mizu "$@"
+}
+
+mizu_call() {
+  local method="$1"
+  shift || true
+  if [[ $# -eq 0 ]]; then
+    try_fifo "$method" && exit 0
+  elif [[ "$method" == "wallpaper" && $# -eq 1 && "$1" != *$'\n'* ]]; then
+    try_fifo "wallpaper $1" && exit 0
+  fi
+  run_qs "$method" "$@"
+}
 
 case "$action" in
   launcher)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu launcher
+      mizu_call launcher
     else
       exec noctalia msg panel-toggle launcher
     fi
     ;;
   quick)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu quick
+      mizu_call quick
     else
       exec noctalia msg panel-toggle control-center
     fi
     ;;
   settings)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu settings
+      mizu_call settings
     else
       exec noctalia msg settings-toggle
     fi
     ;;
   display)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu display
+      mizu_call display
     else
       # Noctalia has no display phone: the zenity menu of niri-display-mode stands in.
       exec "${NIRI_DISPLAY_MODE:-$(dirname "$(readlink -f "$0")")/niri-display-mode}" menu
@@ -52,105 +104,105 @@ case "$action" in
     ;;
   clipboard)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu clipboard
+      mizu_call clipboard
     else
       exec noctalia msg panel-toggle clipboard
     fi
     ;;
   dnd)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu dnd
+      mizu_call dnd
     else
       exec noctalia msg notification-dnd-toggle
     fi
     ;;
   lock)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu lock
+      mizu_call lock
     else
       exec noctalia msg session lock
     fi
     ;;
   volume-up)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu volumeUp
+      mizu_call volumeUp
     else
       exec noctalia msg volume-up
     fi
     ;;
   volume-down)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu volumeDown
+      mizu_call volumeDown
     else
       exec noctalia msg volume-down
     fi
     ;;
   volume-mute)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu volumeMute
+      mizu_call volumeMute
     else
       exec noctalia msg volume-mute
     fi
     ;;
   mic-mute)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu micMute
+      mizu_call micMute
     else
       exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
     fi
     ;;
   brightness-up)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu brightnessUp
+      mizu_call brightnessUp
     else
       exec noctalia msg brightness-up
     fi
     ;;
   brightness-down)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu brightnessDown
+      mizu_call brightnessDown
     else
       exec noctalia msg brightness-down
     fi
     ;;
   media-play)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu mediaPlay
+      mizu_call mediaPlay
     else
       exec noctalia msg media toggle
     fi
     ;;
   media-next)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu mediaNext
+      mizu_call mediaNext
     else
       exec noctalia msg media next
     fi
     ;;
   media-prev)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu mediaPrev
+      mizu_call mediaPrev
     else
       exec noctalia msg media previous
     fi
     ;;
   wallpaper-next)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu wallpaperNext
+      mizu_call wallpaperNext
     else
       exec noctalia msg wallpaper-random
     fi
     ;;
   wallpaper)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu wallpaper "$@"
+      mizu_call wallpaper "$@"
     else
       exec noctalia msg wallpaper-set "$@"
     fi
     ;;
   palette)
     if [[ "$shell" == "mizu" ]]; then
-      exec "$qs_cmd" -c mizu ipc call mizu palette
+      mizu_call palette
     else
       exec noctalia theme
     fi

@@ -9,6 +9,65 @@ Item {
     required property var phone
     required property var source      // QuickSource
 
+    function doLauncher(): void { root.phone.toggleOn(Compositor.focusedScreen(), "drawer") }
+    function doDisplay(): void { root.phone.toggleOn(Compositor.focusedScreen(), "cast") }
+    function doQuick(): void { root.phone.toggleOn(Compositor.focusedScreen(), "control") }
+    function doSettings(): void { root.phone.open && root.phone.place === "settings" ? root.phone.close() : root.phone.openSettings(Compositor.focusedScreen(), "") }
+    function doClipboard(): void { root.phone.openMode("clip", true) }
+
+    function dispatchFifo(raw: string): void {
+        const line = raw.trim()
+        if (line === "")
+            return
+        if (line.startsWith("wallpaper ")) {
+            WallpaperService.setWallpaper(line.slice(10), "")
+            return
+        }
+        switch (line) {
+        case "launcher": root.doLauncher(); break
+        case "display": root.doDisplay(); break
+        case "quick": root.doQuick(); break
+        case "settings": root.doSettings(); break
+        case "clipboard": root.doClipboard(); break
+        case "dnd": root.source.toggleNotifications(); break
+        case "lock": LockState.lock(); break
+        case "volumeUp": OSDSource.volumeUp(); break
+        case "volumeDown": OSDSource.volumeDown(); break
+        case "volumeMute": OSDSource.toggleMute(); break
+        case "micMute": OSDSource.toggleMicMute(); break
+        case "brightnessUp": OSDSource.brightnessUp(); break
+        case "brightnessDown": OSDSource.brightnessDown(); break
+        case "mediaPlay": MediaSource.togglePlaying(); break
+        case "mediaNext": MediaSource.next(); break
+        case "mediaPrev": MediaSource.previous(); break
+        case "wallpaperNext": WallpaperService.next(1); break
+        case "palette": WallpaperService.runPalette(); break
+        }
+    }
+
+    // Kernel FIFO listener for sub-3ms keybind dispatch (shell-ipc writes here before falling back to `qs ipc`).
+    // Uses a single blocking `cat` (0% CPU when idle). Metadata stores "<pid>\n<shellDir>\n" for safe routing.
+    Process {
+        id: fifoReader
+        running: true
+        command: [
+            "sh", "-c",
+            'dir="${XDG_RUNTIME_DIR:-/tmp}/mizu"; mkdir -p "$dir"; chmod 700 "$dir"; '
+            + 'fifo="$dir/ipc.fifo"; meta="$dir/ipc.meta"; '
+            + '[ -p "$fifo" ] || { rm -f "$fifo"; mkfifo -m 600 "$fifo"; }; '
+            + 'printf "%s\\n%s\\n" "$$" "$1" > "$meta.tmp" && mv -f "$meta.tmp" "$meta"; '
+            + 'exec 3<>"$fifo"; exec cat <&3',
+            "sh", Quickshell.shellDir
+        ]
+        stdout: SplitParser {
+            onRead: line => root.dispatchFifo(line)
+        }
+    }
+
+    Component.onDestruction: {
+        fifoReader.running = false
+    }
+
     IpcHandler {
         target: "mizu"
 
@@ -66,11 +125,11 @@ Item {
             L2dService.cacheClean()
         }
 
-        function launcher(): void { root.phone.toggleOn(Compositor.focusedScreen(), "drawer") }
-        function display(): void { root.phone.toggleOn(Compositor.focusedScreen(), "cast") }
-        function quick(): void { root.phone.toggleOn(Compositor.focusedScreen(), "control") }
-        function settings(): void { root.phone.open && root.phone.place === "settings" ? root.phone.close() : root.phone.openSettings(Compositor.focusedScreen(), "") }
-        function clipboard(): void { root.phone.openMode("clip", true) }
+        function launcher(): void { root.doLauncher() }
+        function display(): void { root.doDisplay() }
+        function quick(): void { root.doQuick() }
+        function settings(): void { root.doSettings() }
+        function clipboard(): void { root.doClipboard() }
 
         function dnd(): void {
             root.source.toggleNotifications()
