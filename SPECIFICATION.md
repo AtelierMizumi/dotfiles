@@ -106,7 +106,7 @@ To guarantee 100% isolation when running side-by-side on the same machine:
 
 ## 4. The Two-Rice Matrix (`main` vs `feat/mizu-l2d`)
 
-> This table compares the two editions of the earlier Mizu. `main` now holds Mizu v3; see the [README](README.md).
+> This table compares the two editions of the earlier Mizu. `main` now holds Mizu v3; see [its page](docs/rices/mizu-v3/README.md).
 
 The codebase supports two distinct operational modes:
 
@@ -193,7 +193,7 @@ dotfiles/
 │   ├── check-plasma-intact.sh          # Plasma integrity snapshot and verification suite
 │   └── switch-shell.sh                 # Safe shell switcher CLI
 ├── tests/                              # Automated test suite (Python + Bash)
-├── README.md                           # Visual showcase & quickstart guide
+├── README.md                           # Home page: pick a desktop
 └── SPECIFICATION.md                    # This document
 ```
 

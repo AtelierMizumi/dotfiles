@@ -20,7 +20,7 @@ Mỗi thư mục cấp đầu (trừ `docs/`, `scripts/`, `tests/`, `system/`) l
 | `tests/` | `run-all.sh`, `test_*.sh`, `test_*.py`, `js/`, `stubs/` | không stow |
 | `docs/` | `USAGE.md` (người dùng), `PERFORMANCE.md`, `KERNEL-TUNING.md`, `adr/`, `research/`, `superpowers/` (plan/spec), `baseline/`, `screenshots/`, `videos/` | không stow |
 
-Ở cấp gốc: `README.md` (runbook cài đặt, phase + gate), `SPECIFICATION.md` (spec chi tiết), `CHANGELOG.md`,
+Ở cấp gốc: `README.md` (trang chọn desktop), `SPECIFICATION.md` (spec chi tiết), `CHANGELOG.md`,
 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` (cùng nội dung, chỉ quy tắc ngắn).
 
 ## 2. Tìm file: lệnh nhanh
@@ -60,7 +60,7 @@ Quy tắc:
 | Firewall | `scripts/setup-firewall.sh` (test: `tests/test_setup_firewall.sh`) |
 | Kernel/tuning | `scripts/apply-kernel-tuning.sh`, `docs/KERNEL-TUNING.md` |
 | Kiểm tra Plasma không bị hỏng | `scripts/check-plasma-intact.sh` |
-| Cài đặt từ TTY | `README.md` mục "Install runbook" (phase + gate), `SPECIFICATION.md` §10 |
+| Cài đặt từ TTY | `docs/rices/mizu-v3/README.md` mục "Install runbook" (phase + gate), `SPECIFICATION.md` §10 |
 | Hiệu năng | `docs/PERFORMANCE.md`, `scripts/dev/measure-idle.sh` |
 | Quyết định kiến trúc | `docs/adr/` |
 
