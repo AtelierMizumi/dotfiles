@@ -37,7 +37,7 @@ Singleton {
                 const found = []
                 for (const line of text.split("\n")) {
                     const cut = line.indexOf("\t")
-                    const name = /"format":1,"name":"((?:[^"\\]|\\.)*)"/.exec(line)
+                    const name = /"format":[12],"name":"((?:[^"\\]|\\.)*)"/.exec(line)
                     if (cut < 0 || !name)
                         continue
                     const folder = line.slice(0, cut), id = folder.split("/").pop()
@@ -49,15 +49,14 @@ Singleton {
         }
     }
 
-    onWantedChanged: if (!wanted) body = null
     onFolderChanged: body = null
 
     FileView {
-        path: root.wanted && root.folder !== "" ? root.folder + "/phone.json" : ""
+        path: root.folder !== "" && (root.wanted || root.body !== null) ? root.folder + "/phone.json" : ""
         onLoaded: {
             try {
                 const b = JSON.parse(text())
-                if (b.format !== 1 || !Array.isArray(b.parts) || !Array.isArray(b.looks) || !Array.isArray(b.display))
+                if ((b.format !== 1 && b.format !== 2) || !Array.isArray(b.parts) || !Array.isArray(b.looks) || !Array.isArray(b.display))
                     throw new Error("not a phone")
                 root.body = b
                 root.error = ""

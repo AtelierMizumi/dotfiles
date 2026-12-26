@@ -21,6 +21,9 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qssg_mesh  # noqa: E402
+
 args = sys.argv[sys.argv.index("--") + 1:]
 src, out = args[0], args[1]
 opt = dict(a.split("=", 1) for a in args[2:])
@@ -165,24 +168,56 @@ for o in sorted(objects, key=lambda ob: ob.name):
             idx.append(part["seen"][row])
         part["i"] += idx
 
-rows = []
-for (key, mi), p in parts.items():
-    del p["seen"]
-    if not looks[mi].get("map") and not looks[mi].get("roughMap"):
-        del p["t"]
-    rows.append({"key": key, "look": mi, **p})
+meshes_dir = os.path.join(out, "meshes")
+os.makedirs(meshes_dir, exist_ok=True)
+# Remove stale meshes from a prior build so orphans don't linger.
+for old in os.listdir(meshes_dir):
+    if old.endswith(".mesh"):
+        os.remove(os.path.join(meshes_dir, old))
+
 # see-through parts last
-rows.sort(key=lambda r: looks[r["look"]].get("alpha", 1) < 1)
+items = sorted(parts.items(), key=lambda kv: looks[kv[0][1]].get("alpha", 1) < 1)
+rows = []
+total_verts = 0
+total_tris = 0
+for idx, ((key, mi), p) in enumerate(items):
+    pos = p["p"]
+    has_uv = bool(looks[mi].get("map") or looks[mi].get("roughMap"))
+    mesh_rel = f"meshes/part-{idx:02d}.mesh"
+    mesh_name = key if key else looks[mi]["name"]
+    qssg_mesh.write_mesh(
+        os.path.join(out, mesh_rel),
+        pos,
+        p["n"],
+        p["i"],
+        p["t"] if has_uv else None,
+        name=mesh_name,
+    )
+    n_v = len(pos) // 3
+    xs, ys, zs = pos[0::3], pos[1::3], pos[2::3]
+    total_verts += n_v
+    total_tris += len(p["i"]) // 3
+    row = {
+        "key": key,
+        "look": mi,
+        "mesh": mesh_rel,
+        "bounds": {
+            "x": round(sum(xs) / n_v, 2),
+            "y": round((min(ys) + max(ys)) / 2, 2),
+            "z": round((min(zs) + max(zs)) / 2, 2),
+            "tall": round(max(ys) - min(ys), 2),
+        },
+    }
+    rows.append(row)
 
 w = box[1] - box[0]
 d = [float(v) for v in opt["display"].split(",")] if "display" in opt else [round(w - 20, 1), TALL - 20, 30]
 if len(d) != 3 or d[0] > w or d[1] > TALL:
     sys.exit("import_phone: display must be W,H,R and fit on the phone")
-data = {"format": 1, "name": opt.get("name", os.path.splitext(os.path.basename(src))[0]), "size": [round(w, 2), TALL, round(box[5] - box[4], 2)],
+data = {"format": 2, "name": opt.get("name", os.path.splitext(os.path.basename(src))[0]), "size": [round(w, 2), TALL, round(box[5] - box[4], 2)],
         "front": round(float(opt.get("glass", box[5])), 2), "display": d, "looks": looks, "parts": rows}
 if "finish" in opt:
     data["finishes"] = [dict(zip(("name", "color"), f.rsplit(":", 1))) for f in opt["finish"].split(",")]
 with open(os.path.join(out, "phone.json"), "w", encoding="utf-8") as f:
     json.dump(data, f, separators=(",", ":"))
-n = sum(len(r["p"]) // 3 for r in rows)
-print(f"OK {data['name']}: {len(rows)} parts, {n} vertices, {sum(len(r['i']) // 3 for r in rows)} triangles, {data['size']}")
+print(f"OK {data['name']}: {len(rows)} parts, {total_verts} vertices, {total_tris} triangles, {data['size']}")

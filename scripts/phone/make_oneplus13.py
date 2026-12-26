@@ -285,56 +285,56 @@ def strip(name, x0, x1, mat, y=CY, w=7.2):
     add(name, top, [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], mat, weighted=False, back=True)
 
 
-strip("line_long", -207, CX - 146, "polished")
-strip("line_short", CX + 146, 207, "polished")
+strip("line_long", -207, CX - 131, "polished")
+strip("line_short", CX + 131, 207, "polished")
 strip("line_gap_l", -214.5, -207, "line_end")
 strip("line_gap_r", 207, 214.5, "line_end")
 
-# the camera: a soft foot, a polished chamfer, a brushed disc
-turned("cam_foot", [(149.8, -22), (149.8, -26.4)] + arc((146.4, -26.4), (3.4, 3.6), 0, -90, 6) + [(141.6, -30.2), (140.9, -31.2)], "satin", at, sharp=50, back=True)
-turned("cam_wall", [(140.9, -30), (140.7, -40.6)] + arc((135.6, -40.6), (5.1, 6.8), 0, -78, 8) + [(131.4, -47.5)], "polished", at, sharp=60, back=True)
-turned("cam_lip", [(131.6, -46.8), (131.4, -49.2), (130.4, -49.9), (129.2, -49.7), (128.7, -46.6)], "polished", at, sharp=70, back=True)
-disc = turned("cam_disc", [(129, -40), (129, -47.3)], "disc", at, True, True, weighted=False)
+# the camera: low-profile (~2.2 mm) slim wall transitioning sharply into a ~40° polished chamfer up to a crisp thin lip
+turned("cam_foot", [(134.0, -23.5), (133.9, -24.9), (133.6, -25.5)], "satin", at, sharp=35, back=True)
+turned("cam_wall", [(133.6, -25.4), (133.4, -32.2), (129.5, -36.8)], "polished", at, sharp=32, back=True)
+turned("cam_lip", [(129.6, -36.4), (129.5, -37.0), (129.2, -37.2), (128.9, -37.0), (128.7, -34.4)], "polished", at, sharp=48, back=True)
+disc = turned("cam_disc", [(129, -26.0), (129, -34.7)], "disc", at, True, True, weighted=False)
 # Seen from behind +x is on the left: wide and ultra wide above, telephoto and flash below.
 LENSES = [(53, 53, "wide"), (-53, 53, "ultra"), (53, -53, "tele"), (-53, -53, "flash")]
 # Radii of the front element and of the cone it sits in. Measured on a photo of the back, straightened by its four black
 # windows (radius 40.6 here): 0.265, 0.20, 0.365 and 0.363 of a window for the glass, 0.56, 0.52 and 0.49 for the cones.
 FRONT = {"wide": (10.8, 22.7), "ultra": (8.1, 21.1), "tele": (14.8, 19.9), "flash": (14.7, 14.7)}
-holes = [turned("cut", [(41.6, -36), (41.6, -60)], "dark", (CX + x, CY + y, 0), True, True, n=72, weighted=False) for x, y, _ in LENSES]
-holes.append(turned("cut", [(2.6, -44), (2.6, -60)], "dark", (CX - 111, CY, 0), True, True, n=20, weighted=False))
+holes = [turned("cut", [(41.6, -25.0), (41.6, -45.0)], "dark", (CX + x, CY + y, 0), True, True, n=48, weighted=False) for x, y, _ in LENSES]
+holes.append(turned("cut", [(2.6, -25.0), (2.6, -45.0)], "dark", (CX - 111, CY, 0), True, True, n=20, weighted=False))
 cut(disc, holes)
 disc.data.materials.clear()
 disc.data.materials.append(MAT["disc"])
 for p in disc.data.polygons:
     p.material_index = 0
 finish(disc, 30, uv=(CX, CY, 258, 258), weighted=False)
-turned("cam_mic", [(2.6, -45.6)], "dark", (CX - 111, CY, 0), True, n=20, weighted=False, back=True)
+turned("cam_mic", [(2.6, -33.0)], "dark", (CX - 111, CY, 0), True, n=20, weighted=False, back=True)
 
 for x, y, kind in LENSES:
     c = (CX + x, CY + y, 0)
-    turned(f"{kind}_rim", [(41.7, -46.6), (42.4, -47.2), (42.2, -48.0), (41.3, -48.2), (40.5, -47.5)], "polished", c, n=72, sharp=70, back=True)
+    turned(f"{kind}_rim", [(41.7, -34.0), (42.4, -34.6), (42.2, -35.4), (41.3, -35.6), (40.5, -34.9)], "polished", c, n=48, sharp=70, back=True)
     front, mouth = FRONT[kind]
     if kind == "flash":
-        turned("flash_well", [(40.8, -47.4), (front + 1, -46.8), (front - 0.3, -45.0)], "barrel", c, n=72, sharp=20, back=True)
-        turned("flash_lamp", [(front, -45.4), (front - 0.6, -46.2), (10, -46.8), (5, -47.0), (0.4, -47.1)], "flash", c, False, True, n=48, back=True)
+        turned("flash_well", [(40.8, -34.8), (front + 1, -34.2), (front - 0.3, -32.4)], "barrel", c, n=48, sharp=20, back=True)
+        turned("flash_lamp", [(front, -32.8), (front - 0.6, -33.6), (10, -34.2), (5, -34.4), (0.4, -34.5)], "flash", c, False, True, n=36, back=True)
         r = front - 1.4                             # a split window, two warm LEDs behind its left half
-        solid("flash_split", [(-0.35, -r), (0.35, -r), (0.35, r), (-0.35, r)], -46.0, -47.3, "band", c, weighted=False)
+        solid("flash_split", [(-0.35, -r), (0.35, -r), (0.35, r), (-0.35, r)], -33.4, -34.7, "band", c, weighted=False)
         for i, (lx, ly) in enumerate(((7.4, 3), (6, -7.5))):
-            turned(f"flash_led{i}", [(3.2, -46.2), (2.9, -47.3)], "led", (c[0] + lx, c[1] + ly, 0), False, True, n=24, back=True)
+            turned(f"flash_led{i}", [(3.2, -33.6), (2.9, -34.7)], "led", (c[0] + lx, c[1] + ly, 0), False, True, n=24, back=True)
     else:
-        # Mostly a flat black mask. In its middle a shallow cone, and at the bottom of that, 7 units (1.2 mm) under the
-        # pane, the small front element: clear glass over a pupil that light does not leave.
-        turned(f"{kind}_barrel", [(40.8, -47.4), (39.8, -46.9), (mouth + 0.5, -46.7)], "barrel", c, n=72, sharp=20, back=True)
-        turned(f"{kind}_ring", [(mouth + 0.6, -46.7), (mouth - 0.4, -46.3), (mouth - 1.6, -45.4)], "ring", c, n=72, sharp=50, back=True)
-        turned(f"{kind}_inner", [(mouth - 1.5, -45.5), (front + 0.3, -41.9), (front - 0.2, -36)], "barrel", c, n=72, sharp=20, back=True)
+        # Mostly a flat black mask. In its middle a shallow cone, and at the bottom of that, clear glass over a pupil
+        # that light does not leave, kept strictly clear of back glass FLAT (-24.6).
+        turned(f"{kind}_barrel", [(40.8, -34.8), (39.8, -34.3), (mouth + 0.5, -34.1)], "barrel", c, n=48, sharp=20, back=True)
+        turned(f"{kind}_ring", [(mouth + 0.6, -34.1), (mouth - 0.4, -33.7), (mouth - 1.6, -32.8)], "ring", c, n=48, sharp=50, back=True)
+        turned(f"{kind}_inner", [(mouth - 1.5, -32.9), (front + 0.3, -29.8), (front - 0.2, -25.4)], "barrel", c, n=48, sharp=20, back=True)
 
         def dome(radius, z, high):
-            return [(radius * math.cos(math.radians(a)), z - high * math.sin(math.radians(a))) for a in range(0, 90, 6)] + [(0.2, z - high)]
-        turned(f"{kind}_pupil", dome(front * 0.98, -36.6, front * 0.2), "element", c, False, True, n=64, sharp=60, back=True)
-        turned(f"{kind}_cornea", dome(front, -41.6, front * 0.24), "cornea", c, False, True, n=72, sharp=60, back=True)
+            return [(radius * math.cos(math.radians(a)), z - high * math.sin(math.radians(a))) for a in range(0, 90, 12)] + [(0.2, z - high)]
+        turned(f"{kind}_pupil", dome(front * 0.98, -25.8, front * 0.2), "element", c, False, True, n=32, sharp=60, back=True)
+        turned(f"{kind}_cornea", dome(front, -29.8, front * 0.24), "cornea", c, False, True, n=36, sharp=60, back=True)
 
 # One flat pane over all of it, let into the lip.
-turned("cam_glass", [(128.9, -49.2), (128.2, -49.5)], "cover", at, False, True, sharp=20, weighted=False, back=True)
+turned("cam_glass", [(128.9, -36.6), (128.2, -36.9)], "cover", at, False, True, sharp=20, weighted=False, back=True)
 
 
 def print_on_back(name, poly, mat="logo"):

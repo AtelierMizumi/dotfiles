@@ -5,13 +5,24 @@ Design: docs/superpowers/specs/2026-12-22-oneplus-phone-design.md
 
 import json
 import re
+import shutil
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts/phone"))
+import qssg_mesh  # noqa: E402
 SHELL = ROOT / "quickshell/.config/quickshell/mizu"
 ONE = SHELL / "modules/mizu/oneplus"
 MEMBER = re.compile(r"\b(?:property\s+(?:alias|[\w<>.]+)|function|signal)\s+(\w+)")
+
+
+def part_geometry(phone_dir: Path, part: dict) -> dict:
+    if "mesh" in part:
+        return qssg_mesh.read_mesh(phone_dir / part["mesh"])
+    return part
 
 
 def read(path):
@@ -32,31 +43,44 @@ class PhonesTest(unittest.TestCase):
         self.assertTrue((SHELL / "assets/phones" / chosen / "phone.json").is_file())
 
     def test_every_shipped_model_is_whole(self):
+        meshdebug = shutil.which("meshdebug") or "/usr/lib/qt6/bin/meshdebug"
+        has_meshdebug = Path(meshdebug).is_file()
         for path in (SHELL / "assets/phones").glob("*/phone.json"):
             text = path.read_text(encoding="utf-8")
-            self.assertRegex(text[:200], r'^\{"format":1,"name":"[^"]+"', "OnePhones.qml reads the name from the first 200 bytes")
+            self.assertRegex(text[:200], r'^\{"format":[12],"name":"[^"]+"', "OnePhones.qml reads the name from the first 200 bytes")
             data = json.loads(text)
             self.assertLessEqual(data["display"][0], data["size"][0])
             for part in data["parts"]:
-                n = len(part["p"]) // 3
-                self.assertEqual(len(part["n"]), len(part["p"]))
-                self.assertLess(max(part["i"]), n)
+                geo = part_geometry(path.parent, part)
+                n = len(geo["p"]) // 3
+                self.assertEqual(len(geo["n"]), len(geo["p"]))
+                self.assertLess(max(geo["i"]), n)
                 self.assertLess(part["look"], len(data["looks"]))
                 if data["looks"][part["look"]].get("map"):
-                    self.assertEqual(len(part["t"]), 2 * n)
+                    self.assertEqual(len(geo["t"]), 2 * n)
+                if "mesh" in part:
+                    mesh_path = path.parent / part["mesh"]
+                    self.assertTrue(mesh_path.is_file(), part["mesh"])
+                    self.assertIn("bounds", part)
+                    if has_meshdebug:
+                        res = subprocess.run([meshdebug, str(mesh_path)], capture_output=True, text=True)
+                        self.assertEqual(res.returncode, 0, res.stderr)
+                        self.assertNotIn("Failed to load", res.stdout + res.stderr, part["mesh"])
             for look in data["looks"]:
                 for key in ("map", "roughMap", "metalMap"):
                     if look.get(key):
                         self.assertTrue((path.parent / look[key]).is_file(), look[key])
 
     def test_the_oneplus_has_its_three_keys_where_they_belong(self):
-        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
-        side = {p["key"]: 1 if sum(p["p"][0::3]) > 0 else -1 for p in data["parts"] if p["key"]}
+        phone_dir = SHELL / "assets/phones/oneplus-13"
+        data = json.loads((phone_dir / "phone.json").read_text(encoding="utf-8"))
+        side = {p["key"]: 1 if sum(part_geometry(phone_dir, p)["p"][0::3]) > 0 else -1 for p in data["parts"] if p["key"]}
         self.assertEqual(side, {"power": 1, "volume": 1, "slider": -1})
 
     def test_one_flat_pane_covers_the_whole_camera(self):
-        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
-        named = {data["looks"][p["look"]]["name"]: p["p"] for p in data["parts"]}
+        phone_dir = SHELL / "assets/phones/oneplus-13"
+        data = json.loads((phone_dir / "phone.json").read_text(encoding="utf-8"))
+        named = {data["looks"][p["look"]]["name"]: part_geometry(phone_dir, p)["p"] for p in data["parts"]}
         pane = named["cover"]
         low = min(pane[2::3])
         self.assertAlmostEqual(max(pane[0::3]) - min(pane[0::3]), 257.8, delta=1)
@@ -66,8 +90,9 @@ class PhonesTest(unittest.TestCase):
     def test_the_lenses_are_as_wide_as_on_the_real_phone(self):
         """Radii as a share of the black window's, measured on a photo of the real one. In millimetres the main and the
         telephoto come out at their own entrance pupils (23 mm f/1.6 and 73 mm f/2.6), which says which one is which."""
-        data = json.loads((SHELL / "assets/phones/oneplus-13/phone.json").read_text(encoding="utf-8"))
-        named = {data["looks"][p["look"]]["name"]: p["p"] for p in data["parts"]}
+        phone_dir = SHELL / "assets/phones/oneplus-13"
+        data = json.loads((phone_dir / "phone.json").read_text(encoding="utf-8"))
+        named = {data["looks"][p["look"]]["name"]: part_geometry(phone_dir, p)["p"] for p in data["parts"]}
         xs, ys = named["cover"][0::3], named["cover"][1::3]
         cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
 

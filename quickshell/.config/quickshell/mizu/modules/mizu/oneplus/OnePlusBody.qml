@@ -19,13 +19,13 @@ Node {
     property real slider: 0           // 0 down, 1 up
     property bool lamp: false
 
-    // Where the keys are: { power: { side, y, z, length } ... }, from the model, else where a phone usually has them.
+    // Where the keys are: { power: { side, y, z, length } ... }, from precomputed bounds (format 2) or vertices (format 1).
     readonly property var keys: {
         const k = { power: { side: 1, y: 58, z: 0, length: 60 }, volume: { side: 1, y: 170, z: 0, length: 118 } }
         for (const part of root.model ? root.model.parts : []) {
             if (part.key === "" || (k[part.key] && k[part.key].own))
                 continue
-            const b = bounds(part.p)
+            const b = part.bounds ? part.bounds : bounds(part.p)
             k[part.key] = { own: true, side: b.x > 0 ? 1 : -1, y: b.y, z: b.z, length: b.tall }
         }
         return k
@@ -61,12 +61,134 @@ Node {
         return r
     }
 
-    component Picture: Texture {
-        property string file: ""
-        source: file === "" ? "" : "file://" + root.folder + "/" + file
-        generateMipmaps: true
-        mipFilter: Texture.Linear
+    property var _materials: []
+    property var _textures: ({})
+
+    Component {
+        id: pictureComponent
+        Texture {
+            property string file: ""
+            property bool spun: false
+            source: file === "" ? "" : "file://" + root.folder + "/" + file
+            generateMipmaps: true
+            mipFilter: Texture.Linear
+            pivotU: 0.5
+            pivotV: 0.5
+            rotationUV: spun ? root.shine : 0
+        }
     }
+
+    Component {
+        id: coatedComponent
+        CustomMaterial {     // glass that is seen by what it reflects
+            id: coated
+            property var coatSpec: null
+            property color tint: coatSpec ? coatSpec.tint : "white"
+            property color rim: coatSpec ? coatSpec.rim : "white"
+            property real face: coatSpec ? coatSpec.face : 0
+            property real solid: coatSpec && coatSpec.solid ? 1 : 0
+            property real flat_: coatSpec && coatSpec.flat ? 1 : 0
+            shadingMode: CustomMaterial.Shaded
+            sourceBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.SrcAlpha
+            destinationBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
+            // Alpha adds up instead: what is behind the glass is the phone, and it stays as opaque as it was.
+            sourceAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.One
+            destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
+            fragmentShader: "coat.frag"
+        }
+    }
+
+    Component {
+        id: plainComponent
+        PrincipledMaterial {
+            property var look: ({})
+            property bool packed: false
+            property var colourTex: null
+            property var metalTex: null
+            property var roughTex: null
+            readonly property bool lit: root.lamp && look.name === "flash"
+            baseColor: look.name === "back" ? root.finish : (look.color ?? "white")
+            baseColorMap: colourTex
+            metalness: look.metal ?? 0
+            metalnessMap: metalTex
+            metalnessChannel: packed ? Material.B : Material.R
+            roughness: look.rough ?? 0.5
+            roughnessMap: roughTex
+            roughnessChannel: packed ? Material.G : Material.R
+            specularAmount: Math.min(1, (look.spec ?? 0.5) * 2)
+            clearcoatAmount: look.coat ?? 0
+            clearcoatRoughnessAmount: 0.03
+            opacity: look.alpha ?? 1
+            alphaMode: (look.alpha ?? 1) < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
+            emissiveFactor: lit ? Qt.vector3d(3, 2.8, 2.3) : Qt.vector3d(0, 0, 0)
+        }
+    }
+
+    Component {
+        id: proceduralComponent
+        ProceduralMesh {
+            property var partData: null
+            positions: partData ? root.triples(partData.p) : []
+            normals: partData ? root.triples(partData.n) : []
+            uv0s: partData ? root.pairs(partData.t) : []
+            indexes: partData ? partData.i : []
+        }
+    }
+
+    function _texFor(file, spun) {
+        if (!file)
+            return null
+        const k = spun ? file + "#disc" : file
+        if (root._textures[k])
+            return root._textures[k]
+        const tex = pictureComponent.createObject(root, { file: file, spun: spun })
+        root._textures[k] = tex
+        return tex
+    }
+
+    function _clearMaterials() {
+        for (const m of root._materials) {
+            if (m)
+                m.destroy()
+        }
+        root._materials = []
+        for (const k in root._textures) {
+            if (root._textures[k])
+                root._textures[k].destroy()
+        }
+        root._textures = ({})
+    }
+
+    function _rebuildMaterials() {
+        root._clearMaterials()
+        if (!root.model || !Array.isArray(root.model.looks))
+            return
+        const built = []
+        for (const look of root.model.looks) {
+            const coat = root.coats[look.name] ?? null
+            if (coat) {
+                built.push(coatedComponent.createObject(root, { coatSpec: coat }))
+            } else {
+                const packed = !!look.roughMap && look.roughMap === look.metalMap
+                const cTex = root._texFor(look.map ?? "", look.name === "disc")
+                const mTex = root._texFor(look.metalMap ?? "", false)
+                const rTex = root._texFor(look.roughMap ?? "", false)
+                built.push(plainComponent.createObject(root, {
+                    look: look,
+                    packed: packed,
+                    colourTex: cTex,
+                    metalTex: mTex,
+                    roughTex: rTex
+                }))
+            }
+        }
+        root._materials = built
+    }
+
+    onModelChanged: root._rebuildMaterials()
+    onFolderChanged: root._rebuildMaterials()
+    Component.onCompleted: root._rebuildMaterials()
+    Component.onDestruction: root._clearMaterials()
 
     Repeater3D {
         model: root.model ? root.model.parts : []
@@ -78,7 +200,7 @@ Node {
             readonly property string key: modelData.key
             readonly property var look: root.model.looks[modelData.look]
             readonly property var at: key === "" ? null : root.keys[key]
-            readonly property bool packed: !!look.roughMap && look.roughMap === look.metalMap     // glTF's own packing
+            property var _fallbackGeo: null
 
             objectName: key !== "" ? key : look.name
             pickable: true
@@ -91,50 +213,19 @@ Node {
             }
             eulerRotation.z: key === "volume" ? root.volume * 1.1 : 0
 
-            geometry: ProceduralMesh {
-                positions: root.triples(part.modelData.p)
-                normals: root.triples(part.modelData.n)
-                uv0s: root.pairs(part.modelData.t)
-                indexes: part.modelData.i
+            source: modelData.mesh ? "file://" + root.folder + "/" + modelData.mesh : ""
+            materials: root._materials[modelData.look] ? [root._materials[modelData.look]] : []
+
+            Component.onCompleted: {
+                if (!part.modelData.mesh) {
+                    part._fallbackGeo = proceduralComponent.createObject(part, { partData: part.modelData })
+                    part.geometry = part._fallbackGeo
+                }
             }
-            readonly property var coat: root.coats[look.name] ?? null
-            materials: [coat ? coated : plain]
-            CustomMaterial {     // glass that is seen by what it reflects
-                id: coated
-                property color tint: part.coat ? part.coat.tint : "white"
-                property color rim: part.coat ? part.coat.rim : "white"
-                property real face: part.coat ? part.coat.face : 0
-                property real solid: part.coat && part.coat.solid ? 1 : 0
-                property real flat_: part.coat && part.coat.flat ? 1 : 0
-                shadingMode: CustomMaterial.Shaded
-                sourceBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.SrcAlpha
-                destinationBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
-                // Alpha adds up instead: what is behind the glass is the phone, and it stays as opaque as it was.
-                sourceAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.One
-                destinationAlphaBlend: solid ? CustomMaterial.NoBlend : CustomMaterial.OneMinusSrcAlpha
-                fragmentShader: "coat.frag"
+            Component.onDestruction: {
+                if (part._fallbackGeo)
+                    part._fallbackGeo.destroy()
             }
-            PrincipledMaterial {
-                id: plain
-                readonly property bool lit: root.lamp && part.look.name === "flash"
-                baseColor: part.look.name === "back" ? root.finish : part.look.color
-                baseColorMap: part.look.map ? colour : null
-                metalness: part.look.metal
-                metalnessMap: part.look.metalMap ? metal : null
-                metalnessChannel: part.packed ? Material.B : Material.R
-                roughness: part.look.rough
-                roughnessMap: part.look.roughMap ? rough : null
-                roughnessChannel: part.packed ? Material.G : Material.R
-                specularAmount: Math.min(1, part.look.spec * 2)
-                clearcoatAmount: part.look.coat
-                clearcoatRoughnessAmount: 0.03
-                opacity: part.look.alpha
-                alphaMode: part.look.alpha < 1 ? PrincipledMaterial.Blend : PrincipledMaterial.Opaque
-                emissiveFactor: lit ? Qt.vector3d(3, 2.8, 2.3) : Qt.vector3d(0, 0, 0)
-            }
-            Picture { id: colour; file: part.look.map ?? ""; pivotU: 0.5; pivotV: 0.5; rotationUV: part.look.name === "disc" ? root.shine : 0 }
-            Picture { id: metal; file: part.look.metalMap ?? "" }
-            Picture { id: rough; file: part.look.roughMap ?? "" }
         }
     }
 
