@@ -35,7 +35,7 @@ scripts/dev/nested-shell.sh shot preview    # saves a screenshot and prints its 
 scripts/dev/nested-shell.sh stop
 ```
 
-To install for real, follow the runbook below. Every phase ends on a check that must pass, and `scripts/check-plasma-intact.sh` confirms that Plasma's files did not change.
+On a machine without Plasma, `./install.sh mizu` does the packages and links. Next to Plasma, follow the runbook below. Every phase ends on a check that must pass, and `scripts/check-plasma-intact.sh` confirms that Plasma's files did not change.
 
 <details>
 <summary><b>Install runbook, step by step from a TTY</b></summary>

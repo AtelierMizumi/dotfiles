@@ -62,7 +62,7 @@ install_p3r() {
 }
 
 mizu_packages() {
-  echo "stow niri quickshell noctalia xwayland-satellite xdg-desktop-portal-gnome xdg-desktop-portal-gtk qt6-declarative qt6-quick3d qt6-multimedia ghostty nautilus wl-clipboard cliphist brightnessctl playerctl libnotify networkmanager bluez-utils wireplumber pipewire-pulse libpulse upower power-profiles-daemon polkit fcitx5 fcitx5-unikey fcitx5-mozc noto-fonts-cjk python curl jq bubblewrap"
+  echo "stow sddm niri quickshell noctalia xwayland-satellite xdg-desktop-portal-gnome xdg-desktop-portal-gtk qt6-declarative qt6-quick3d qt6-multimedia ghostty nautilus wl-clipboard cliphist brightnessctl playerctl libnotify networkmanager bluez-utils wireplumber pipewire-pulse libpulse upower power-profiles-daemon polkit fcitx5 fcitx5-unikey fcitx5-mozc noto-fonts-cjk python curl jq bubblewrap"
 }
 
 # Paths below the home folder that stow would have to replace.
@@ -132,6 +132,11 @@ install_mizu() {
     if [[ "$dry" -eq 1 ]]; then echo "[dry-run] write mizu to $CONFIG/niri/shell"; else echo mizu >"$CONFIG/niri/shell"; fi
   fi
   if [[ "$dry" -eq 0 ]] && have niri; then niri validate -c "$CONFIG/niri/config.kdl" || die "niri does not accept the config"; fi
+  # A fresh minimal system has no login screen at all. One that is there is left alone.
+  if [[ ! -e "${DISPLAY_MANAGER_LINK:-/etc/systemd/system/display-manager.service}" ]] && { have sddm || [[ "$dry" -eq 1 ]]; }; then
+    run sudo systemctl enable sddm.service
+    run sudo systemctl set-default graphical.target
+  fi
   say "Done"
   echo "Log out and choose Niri. Undo: stow -D --no-folding -d $ROOT -t $HOME ${STOWED[*]}"
 }

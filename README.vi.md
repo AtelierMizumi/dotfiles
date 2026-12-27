@@ -28,6 +28,22 @@ Bản Mizu trước v3: thanh trên gồm các viên màu, và tuỳ chọn hìn
 
 **[Mở Mizu Live2D →](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d#readme)**
 
+## Cài trên máy mới
+
+```sh
+git clone https://github.com/AtelierMizumi/dotfiles
+cd dotfiles
+./install.sh p3r --assets ~/p3r-assets.tar.gz    # desktop Persona 3 Reload
+./install.sh mizu                                # hoặc Mizu v3
+```
+
+`install.sh` hỏi trước khi bắt đầu, chỉ dùng `sudo` ở chỗ bắt buộc và không đụng tới desktop bạn đang có; `--dry-run` in ra những gì sẽ làm. Máy cần có `git` trước (`sudo pacman -Syu git` hoặc `sudo dnf install git`).
+
+- **P3R** chạy trên Arch và họ hàng, Fedora và openSUSE Tumbleweed. Asset lấy từ bản game của chính bạn: lưu lại trên máy đang chạy rice bằng `./install.sh p3r --export-assets ~/p3r-assets.tar.gz`, hoặc [tự dựng](https://github.com/AtelierMizumi/p3r-linux-rice/blob/main/docs/install-assets.md).
+- **Mizu v3** chỉ biết tên gói của Arch và họ hàng. Script dừng lại nếu có file của bạn nằm đúng chỗ cần dùng; `--backup` chuyển các file đó sang nơi khác.
+
+Cập nhật: `./install.sh p3r --update` hoặc `./install.sh mizu --update`.
+
 ## So sánh
 
 | | Mizu v3 | P3R | Mizu Live2D |

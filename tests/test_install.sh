@@ -17,7 +17,7 @@ setup() {
   T=$(mktemp -d -p "$W")
   mkdir -p "$T/home" "$T/bin"
   local p
-  for p in sudo pacman niri; do
+  for p in sudo pacman niri sddm systemctl; do
     printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/calls"\n' "$p" "$T" >"$T/bin/$p"
   done
   printf '#!/usr/bin/env bash\nexit 1\n' >"$T/bin/pgrep"
@@ -30,7 +30,7 @@ S
   chmod +x "$T/bin/"*
   : >"$T/calls"
 }
-go() { env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="$T/home" PATH="$T/bin:$PATH" P3R_URL="$T/p3r-origin" "$ROOT/install.sh" "$@" </dev/null 2>&1; }
+go() { env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="$T/home" PATH="$T/bin:$PATH" P3R_URL="$T/p3r-origin" DISPLAY_MANAGER_LINK="$T/display-manager.service" "$ROOT/install.sh" "$@" </dev/null 2>&1; }
 
 t_needs_a_choice() {
   setup
@@ -46,6 +46,16 @@ t_mizu_on_a_fresh_home() {
   [[ "$(readlink -f "$T/home/.config/quickshell/mizu/shell.qml")" == "$ROOT/quickshell/.config/quickshell/mizu/shell.qml" ]] || fail "the shell is not linked"
   [[ "$(cat "$T/home/.config/niri/shell")" == mizu ]] || fail "Mizu is not the chosen shell"
   go mizu --yes >"$T/out" || fail "a second run fails: $(cat "$T/out")"
+}
+
+t_mizu_brings_a_login_screen_only_where_there_is_none() {
+  setup
+  go mizu --yes >"$T/out" || fail "$(cat "$T/out")"
+  grep -qxF 'sudo systemctl enable sddm.service' "$T/calls" || fail "a machine without a login screen gets none"
+  setup
+  touch "$T/display-manager.service"
+  go mizu --yes >"$T/out" || fail "$(cat "$T/out")"
+  ! grep -q 'systemctl enable' "$T/calls" || fail "another login screen was replaced"
 }
 
 t_mizu_keeps_files_that_are_there() {

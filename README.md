@@ -28,6 +28,22 @@ The Mizu before v3: a bar of coloured pills, and an optional Live2D character as
 
 **[Open Mizu Live2D →](https://github.com/AtelierMizumi/dotfiles/tree/feat/mizu-l2d#readme)**
 
+## Install on a new machine
+
+```sh
+git clone https://github.com/AtelierMizumi/dotfiles
+cd dotfiles
+./install.sh p3r --assets ~/p3r-assets.tar.gz    # the Persona 3 Reload desktop
+./install.sh mizu                                # or Mizu v3
+```
+
+`install.sh` asks before it starts, uses `sudo` only where it must, and leaves the desktop you have alone; `--dry-run` prints what it would do. It needs `git` first (`sudo pacman -Syu git` or `sudo dnf install git`).
+
+- **P3R** runs on Arch and its relatives, Fedora and openSUSE Tumbleweed. The assets come from your own copy of the game: save them on a machine that has the desktop with `./install.sh p3r --export-assets ~/p3r-assets.tar.gz`, or [build them](https://github.com/AtelierMizumi/p3r-linux-rice/blob/main/docs/install-assets.md).
+- **Mizu v3** knows the packages of Arch and its relatives only. It stops if files of yours are in the way; `--backup` moves them aside.
+
+To update: `./install.sh p3r --update` or `./install.sh mizu --update`.
+
 ## Compare
 
 | | Mizu v3 | P3R | Mizu Live2D |
